@@ -418,6 +418,22 @@ CASES = [
       ["rgb", "S3"], ["screen_print", "0"],
       ["nxt_rgb", "S1"], ["screen_print", "0"]]),
 
+    ("infrared beacon and remote", [dev("brick", "ev3"), dev("infra", "eye", "S4")],
+     chain(pr('<block type="pb_beacon"><field name="DEV">eye</field><field name="CH">2</field>'
+              '<field name="WHAT">0</field></block>'),
+           pr('<block type="pb_beacon"><field name="DEV">eye</field><field name="CH">2</field>'
+              '<field name="WHAT">1</field></block>'),
+           pr('<block type="pb_beacon_seen"><field name="DEV">eye</field><field name="CH">1</field></block>'),
+           pr('<block type="pb_ir_remote"><field name="DEV">eye</field><field name="CH">3</field>'
+              '<field name="BTN">LEFT_UP</field></block>')),
+     [["EV3Brick"], ["InfraredSensor", "S4"], ["beacon", "S4", 2], ["screen_print", "100"],
+      ["beacon", "S4", 2], ["screen_print", "0"], ["beacon", "S4", 1], ["screen_print", "False"],
+      ["ir_buttons", "S4", 3], ["screen_print", "False"]]),
+
+    ("NXT temperature sensor", [dev("brick", "ev3"), dev("ntemp", "thermo", "S2")],
+     pr('<block type="pb_temperature"><field name="DEV">thermo</field></block>'),
+     [["EV3Brick"], ["NXTTemperatureSensor", "S2"], ["temperature", "S2"], ["screen_print", "21.5"]]),
+
     ("bluetooth server",
      [dev("brick", "ev3")],
      chain(blk("pb_bt_wait"),
@@ -452,6 +468,7 @@ CASES = [
 # Programs that never end, or that depend on a button nobody can press.
 # Running these against the stubs would hang, so the source is read instead.
 # (name, devices, body, must contain, must not contain)
+
 TEXT_CASES = [
     ("bluetooth imports and names", [dev("brick", "ev3")],
      chain(blk("pb_bt_wait"), blk("pb_bt_send", {"CH": "1"}, {"NUM": 3})),
@@ -660,6 +677,30 @@ def main():
                 print("   recibido: %s" % r["log"])
                 continue
             print("%-26s OK     %d llamadas" % (name, len(r["log"])))
+
+        # ---- EV3 or NXT on every sensor block: an older project with an NXT
+        # sensor on a shared block loads onto the NXT twin, and each block
+        # only lists its own family's sensors
+        load(xml(chain(pr(blk("pb_touch", {"DEV": "nt"})), pr('<block type="pb_reflection">'
+                 '<field name="DEV">nl</field></block>'), pr('<block type="pb_ultra">'
+                 '<field name="DEV">eu</field></block>')),
+                 [dev("ntouch", "nt", "S1"), dev("nlight", "nl", "S2"), dev("ultra", "eu", "S3")]))
+        got = page.evaluate("""() => {
+            const ws = Blockly.getMainWorkspace(), out = {};
+            ws.getAllBlocks(false).forEach(b => {
+              if (/touch|reflection|ultra/.test(b.type) && !/^pb_dev/.test(b.type))
+                out[b.type] = b.getField('DEV').getOptions().map(o => o[1]).join(',') +
+                              ' | ' + b.inputList[0].fieldRow.map(f => f.getText()).join(' ');
+            });
+            return out; }""")
+        want_types = {"pb_nxt_touch", "pb_nxt_reflection", "pb_ultra"}
+        if (set(got) == want_types and got["pb_nxt_touch"].startswith("nt |")
+                and "NXT touch sensor" in got["pb_nxt_touch"]
+                and got["pb_nxt_reflection"].startswith("nl |")
+                and got["pb_ultra"].startswith("eu |") and "EV3 ultrasonic" in got["pb_ultra"]):
+            print("%-26s OK     cada bloque dice EV3 o NXT" % "EV3 / NXT labels")
+        else:
+            fail("EV3 / NXT labels", got)
 
         # ---- the same, with the program above its set up on the page
         name, devs, body, want = CASES[8]
@@ -995,4 +1036,5 @@ def main():
     raise SystemExit(1 if bad else 0)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -6,14 +6,15 @@
 
 BrickCode Studio es un editor nativo para programar ladrillos clásicos compatibles con LEGO desde Linux y macOS, sin drivers viejos: escribes el programa, pulsas **Ejecutar** y el ladrillo lo corre.
 
-Soporta dos lenguajes, y la app cambia de uno a otro con el selector **NQC / NXC** de la barra superior:
+Escribe tres lenguajes. NQC y NXC se teclean en la app y se cambian con el selector **NQC / NXC** de la barra superior; el Python de Pybricks se arma con bloques (sección 12):
 
 - **NQC** para el RCX y el Scout. `nqc` compila el programa y lo envía por la torre USB (infrarrojo).
 - **NXC** para el NXT. `nbc` lo compila y la propia app lo sube por USB, sin driver del sistema.
+- **Python de Pybricks** para el EV3, el BOOST Move Hub, el Technic Hub, el hub SPIKE Prime y el hub Robot Inventor, por USB o Bluetooth.
 
-**Qué necesitas para conectar.** El RCX y el Scout se programan con la **torre USB de LEGO** (infrarrojo; la torre serial aún no se ha probado); el NXT se programa con un **cable USB** directo al computador.
+**Qué necesitas para conectar.** El RCX y el Scout se programan con la **torre USB de LEGO** (infrarrojo; la torre serial aún no se ha probado); el NXT se programa con un **cable USB** directo al computador. El EV3 y los hubs necesitan el firmware de Pybricks y **Chrome, Chromium o Edge** (sección 12).
 
-La app es solo una interfaz: usa `nqc` y `nbc` por debajo, así que ambos deben estar instalados. Funciona en Linux (Arch/Omarchy, Fedora, Mint y otras) y en macOS con Apple Silicon. Está disponible en inglés y español.
+Para NQC y NXC la app es solo una interfaz: usa `nqc` y `nbc` por debajo, así que ambos deben estar instalados. Funciona en Linux (Arch/Omarchy, Fedora, Mint y otras) y en macOS con Apple Silicon. Está disponible en inglés y español.
 
 ![Modo NQC](screenshot-nqc-dark-es.png)
 
@@ -99,7 +100,15 @@ En Fedora es igual cambiando los dos primeros comandos por `sudo dnf install -y 
 
 ## 3. La ventana principal
 
-La app abre en **HOME**, un panel con los tres ladrillos que sabe programar. Eliges uno y el editor se abre configurado para él: el lenguaje, el modelo y las herramientas de la barra lateral salen de ese único clic. Después puedes cambiar cualquiera de los tres.
+La app abre en **HOME**, un panel con los ocho ladrillos que sabe programar, en dos filas de cuatro.
+
+![El panel](screenshot-dashboard-en.png)
+
+| Fila | Tarjetas | Qué hace un clic |
+| --- | --- | --- |
+| Arriba | **RCX**, **SCOUT**, **NXT** | Abre el editor de código configurado para ese ladrillo: lenguaje, modelo y herramientas. |
+| Arriba | **EV3** | Abre en el navegador el editor de bloques Pybricks del EV3. |
+| Abajo | **BOOST**, **TECHNIC**, **SPIKE**, **INVENTOR** | Abre en el navegador el editor de bloques Pybricks de ese hub. |
 
 Abajo hay cuatro entradas:
 
@@ -107,7 +116,7 @@ Abajo hay cuatro entradas:
 | --- | --- |
 | **HOME** | El panel. Elige un ladrillo. |
 | **CODE** | El editor. Es la ventana que se describe abajo. |
-| **BLOCKS** | Abre un menú pequeño para elegir el editor de bloques (RCX / Scout NQC, NXT NXC o EV3 Pybricks) y luego lo abre en el navegador. Es una puerta, no una pantalla: te quedas donde estabas. Ver la sección 11. |
+| **BLOCKS** | Abre un menú pequeño para elegir el editor de bloques (RCX / Scout NQC, NXT NXC, o Pybricks para EV3, BOOST Move Hub, Technic Hub, SPIKE Prime o Robot Inventor) y luego lo abre en el navegador. Es una puerta, no una pantalla: te quedas donde estabas. Ver la sección 11. |
 | **ABOUT** | Qué es la app, qué usa, la documentación y los enlaces. |
 
 La pantalla del editor tiene una barra lateral, el editor, la consola y, cuando la pides, un panel de ajustes a la derecha. Se trabaja con un programa a la vez; para trabajar en otro, cierra la ventana (la app pregunta si hay cambios sin guardar) y ábrela de nuevo.
@@ -315,7 +324,7 @@ BrickCode Studio no está afiliado a LEGO. LEGO, Mindstorms, RCX, Scout y NXT so
 
 ## 11. El editor de bloques
 
-¿Prefieres arrastrar bloques a escribir? **BLOCKS** en la barra inferior te deja elegir cuál editor (RCX / Scout, NXT o EV3), y el botón **Block editor** del cajón de ajustes abre el del modo actual; los dos lo abren en tu navegador. Es una sola página autocontenida: Blockly, la paleta y los iconos van dentro, así que funciona sin red.
+¿Prefieres arrastrar bloques a escribir? **BLOCKS** en la barra inferior te deja elegir cuál editor (RCX / Scout, NXT, o uno de los de Pybricks de la sección 12), y el botón **Block editor** del cajón de ajustes abre el del modo actual; los dos lo abren en tu navegador. Es una sola página autocontenida: Blockly, la paleta y los iconos van dentro, así que funciona sin red.
 
 Escribe **NQC** para el RCX y el Scout o **NXC** para el NXT, y el conmutador de arriba a la derecha elige cuál. La app le pasa el lenguaje en el que ya está, así que normalmente abre en el correcto.
 
@@ -325,13 +334,83 @@ Escribe **NQC** para el RCX y el Scout o **NXC** para el NXT, y el conmutador de
 
 Los dos compiladores ignoran ese comentario. Medido: el `.rcx` y el `.rxe` que producen son byte a byte los mismos con y sin él.
 
+## 12. Pybricks: el EV3 y los hubs Powered Up
+
+Cinco tarjetas del panel abren un editor de bloques que escribe **Python de Pybricks** y lo envía solo al ladrillo. Para ellos no hay pantalla de código en la app: el editor es una página en tu navegador y funciona sin red.
+
+| Tarjeta | Página | Se conecta por |
+| --- | --- | --- |
+| EV3 | `pybricks-blocks.html` | Cable USB o Bluetooth |
+| BOOST | `boost-blocks.html` | Bluetooth |
+| TECHNIC | `technic-blocks.html` | Bluetooth |
+| SPIKE | `spike-blocks.html` | Bluetooth |
+| INVENTOR | `inventor-blocks.html` | Bluetooth |
+
+Los mismos editores están en **BLOCKS** y en el menú **Archivo**. Por ahora están solo en inglés.
+
+### Antes del primer programa
+
+1. Instala **Chrome o Chromium** (Edge también sirve). Otros navegadores no llegan al ladrillo; ahí igual puedes armar el programa y copiar el Python. En Linux, los hubs por Bluetooth necesitan además activar una vez `chrome://flags/#enable-experimental-web-platform-features`.
+2. Instala el **firmware de Pybricks** en el ladrillo, una sola vez, con el instalador de Pybricks en [code.pybricks.com](https://code.pybricks.com) (para el EV3, Pybricks 4, también en [beta.pybricks.com](https://beta.pybricks.com)). **BrickCode Studio no instala, no modifica ni distribuye el firmware.**
+
+### Correr un programa
+
+1. Haz clic en la tarjeta. La página abre con un ejemplo ya armado.
+2. Enciende el ladrillo.
+3. Pulsa **Connect hub** y elige el hub en la lista del navegador (EV3: pulsa **USB** o **Bluetooth**).
+4. Pulsa **Run on hub** / **Run on EV3**, o F5. El programa se compila en la página y se envía igual que en Pybricks Code. Lo que imprime aparece debajo del código, y **Stop** lo detiene.
+
+El programa queda guardado en el ladrillo con el nombre del proyecto (el de **Save as…** u **Open**), o `main` mientras no tenga uno. **Copy Python** copia el código al portapapeles.
+
+### Cómo funcionan los editores
+
+Un bloque **set up** arriba nombra cada dispositivo una sola vez: el ladrillo, los motores, los sensores, una base de tracción. Los demás bloques eligen un dispositivo de una lista con esos nombres, así dos motores del mismo tipo no se confunden y al renombrar uno cambia en todas partes. Los bloques de **Movement** solo necesitan la pareja de motores de las ruedas (`set movement motors to A+B`). Un bloque que apunta a algo que falta, o dos dispositivos en un mismo puerto, muestra un triángulo de aviso y el Python lo dice en una línea `# ERROR:`.
+
+Cada bloque de sensor dice de qué familia es (EV3, NXT, SPIKE, Inventor, BOOST o WeDo 2.0).
 
 ### El editor del EV3
 
-La cuarta tarjeta del panel es el **EV3**, y funciona distinto de las otras tres: no hay pantalla de código y desde aquí no se compila ni se envía nada. Su tarjeta (o **Archivo → Editor de bloques Pybricks (EV3)…**) abre en el navegador un segundo editor de bloques, `pybricks-blocks.html`, que escribe **Python de Pybricks** para el EV3. Copias el Python con **Copy Python** y lo pegas tú mismo en Pybricks.
+![Editor del EV3](screenshot-blocks-pybricks-en.png)
 
-Está organizado como el editor de Pybricks. Un bloque **set up** arriba nombra cada dispositivo una sola vez (el ladrillo, cada motor con su puerto, cada sensor con su puerto, una base de tracción), y todos los demás bloques eligen un dispositivo de una lista con esos nombres: así `arm1.run_angle(...)` dice lo que hace y dos motores del mismo tipo no se confunden. Si renombras un dispositivo, todos los bloques que lo usan lo siguen. Están los sensores del EV3 (touch, color, giroscopio, ultrasónico, infrarrojo) y los del NXT (touch, luz, color, sonido, ultrasónico).
+Motores en A a D, sensores en S1 a S4: los del EV3 (touch, color, giroscopio, ultrasónico, infrarrojo con su beacon y control) y los del NXT (touch, luz, color, sonido, ultrasónico, temperatura).
 
-Un bloque que apunta a un dispositivo que no está en el set up, dos dispositivos en un mismo puerto o dos con el mismo nombre muestran un triángulo de aviso, y el archivo generado lo dice en una línea `# ERROR:` arriba.
+**Conexión.** **USB** usa el cable en el puerto PC del EV3. **Bluetooth** necesita que el EV3 esté emparejado antes: el EV3 muestra los pasos en su pantalla y luego se empareja desde los ajustes de Bluetooth de la computadora.
 
-El EV3 no es compatible con code.pybricks.com. Pega el Python en **labs.pybricks.com** por USB, o guárdalo como `main.py` para el build de ev3dev. Por ahora el editor está solo en inglés.
+Con el Pybricks viejo de la **microSD** (ev3dev), pulsa **Copy Python** y guárdalo como `main.py`. Dos bloques solo existen ahí, **show image** y los buzones de **Bluetooth**; Run on EV3 no envía un programa que los use y lo avisa.
+
+### El editor del Robot Inventor
+
+![Editor del Robot Inventor](screenshot-blocks-inventor-en.png)
+
+Para el hub de LEGO MINDSTORMS Robot Inventor (51515). Motores y sensores en A a F. Bloques para las luces de 5 × 5 (íconos incluidos, un dibujo que haces con clics, texto, números, luces sueltas), la luz del botón y el altavoz, los botones, la inclinación y el giro del hub, y los sensores de color, distancia y fuerza, además de los de BOOST y WeDo 2.0.
+
+La categoría **Remote Control** lee un **control de Xbox** o el **control remoto Powered Up de LEGO**. El programa se conecta al arrancar, así que enciéndelo y ponlo en modo de emparejamiento antes.
+
+### El editor del SPIKE Prime
+
+![Editor del SPIKE Prime](screenshot-blocks-spike-en.png)
+
+El mismo editor preparado para `PrimeHub`. Los dos hubs usan el mismo Pybricks y comparten todos los bloques, así que un proyecto guardado en uno abre en el otro.
+
+### El editor del Technic Hub
+
+![Editor del Technic Hub](screenshot-blocks-technic-en.png)
+
+Motores y sensores en A a D: los de SPIKE, BOOST y WeDo 2.0, la luz, la inclinación y el giro del hub, y Remote Control. El hub no tiene matriz de luces ni altavoz, así que **Display** solo tiene `print` y no hay bloques de sonido. Su único botón detiene el programa.
+
+### El editor del BOOST Move Hub
+
+![Editor del BOOST Move Hub](screenshot-blocks-boost-en.png)
+
+Los dos motores internos del hub están en A y B, así que los bloques de Movement manejan un robot BOOST tal cual; los motores y sensores externos van en C y D. El Pybricks del Move Hub es el más pequeño: solo números enteros (÷ descarta el resto y un decimal en un bloque es error), sin control de Xbox ni ángulo de giro (yaw). El control remoto Powered Up sí funciona.
+
+### Cuando algo no funciona
+
+| Lo que ves | Qué probar |
+| --- | --- |
+| *This browser cannot reach the hub* | Abre la página en Chrome, Chromium o Edge. |
+| El hub no sale en la lista | Enciéndelo, confirma que tiene Pybricks y cierra otras páginas o apps conectadas a él (como code.pybricks.com). En Linux, revisa la opción de arriba. |
+| El EV3 no sale en la lista de Bluetooth | Emparéjalo primero con la computadora. |
+| El EV3 por USB da error de permisos en Linux | Agrega tu usuario al grupo `dialout` (`uucp` en Arch) y vuelve a iniciar sesión. |
+| Una línea `# ERROR:` arriba del Python | Busca el bloque con el triángulo y corrige lo que dice. |
+

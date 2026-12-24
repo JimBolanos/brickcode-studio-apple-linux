@@ -41,13 +41,17 @@
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.4.0"
+#define APP_VERSION  "2.5.0"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
 #define BLOCKS_RCX_HTML  "brickcode-blocks-rcx.html"
 #define BLOCKS_NXT_HTML  "brickcode-blocks-nxt.html"
 #define PYBRICKS_HTML "pybricks-blocks.html"
+#define INVENTOR_HTML "inventor-blocks.html"
+#define SPIKE_HTML "spike-blocks.html"
+#define TECHNIC_HTML "technic-blocks.html"
+#define BOOST_HTML "boost-blocks.html"
 #define APP_FONT_FILE "Orbitron-ExtraBold.ttf"
 /* fontconfig exposes the typographic family, not the file name: the
  * ExtraBold face reports family "Orbitron" with style "ExtraBold",
@@ -752,8 +756,52 @@ static void open_uri_cb(GtkButton *btn, gpointer user_data) {
 /* Both editors are pages that ship beside the app and open in the browser;
  * what differs is the file, a fragment the page can read, and what to tell
  * the person once it is open. */
+/* The Pybricks editors send programs with Web Bluetooth (Robot Inventor) and
+ * Web Serial (EV3), which only Chromium browsers have, so they are opened in
+ * Chrome or Chromium when one is installed. On Linux Chrome keeps Web Bluetooth behind a flag; it is passed
+ * here, and takes effect when this starts the browser rather than handing
+ * the page to one already open. Returns the browser's name, or NULL. */
+static char *launch_chromium(const char *path, const char *uri) {
+#ifdef __APPLE__
+    static const char *apps[] = { "Google Chrome", "Chromium", NULL };
+    (void) uri;
+    for (int i = 0; apps[i]; i++) {
+        char *argv[] = { "open", "-a", (char *) apps[i], (char *) path, NULL };
+        int status = 0;
+        if (g_spawn_sync(NULL, argv, NULL,
+                         G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL |
+                         G_SPAWN_STDERR_TO_DEV_NULL,
+                         NULL, NULL, NULL, NULL, &status, NULL) &&
+            g_spawn_check_wait_status(status, NULL))
+            return g_strdup(apps[i]);
+    }
+#else
+    static const char *bins[] = { "google-chrome", "google-chrome-stable",
+                                  "chromium", "chromium-browser", NULL };
+    (void) path;
+    for (int i = 0; bins[i]; i++) {
+        char *exe = g_find_program_in_path(bins[i]);
+        if (!exe) continue;
+        char *argv[] = { exe, "--enable-experimental-web-platform-features",
+                         (char *) uri, NULL };
+        gboolean ok = g_spawn_async(NULL, argv, NULL, 0, NULL, NULL, NULL, NULL);
+        g_free(exe);
+        if (ok) return g_strdup(strstr(bins[i], "chromium") ? "Chromium" : "Chrome");
+    }
+#endif
+    return NULL;
+}
+
+static void open_editor_in(AppState *st, const char *file, const char *fragment,
+                           const char *opened, gboolean chromium);
+
 static void open_editor(AppState *st, const char *file, const char *fragment,
                         const char *opened) {
+    open_editor_in(st, file, fragment, opened, FALSE);
+}
+
+static void open_editor_in(AppState *st, const char *file, const char *fragment,
+                           const char *opened, gboolean chromium) {
     char *path = blocks_html_path(file);
     if (!path) {
         char *msg = g_strdup_printf(
@@ -787,6 +835,23 @@ static void open_editor(AppState *st, const char *file, const char *fragment,
      * NQC and its own switch still works, so this can only ever be a
      * nicety. */
     char *full = g_strconcat(uri, fragment ? fragment : "", NULL);
+
+    if (chromium) {
+        char *which = launch_chromium(path, full);
+        if (which) {
+            char *msg = g_strdup_printf("%s %s", opened, which);
+            log_output(st, msg, "info");
+            g_free(msg);
+            g_free(which);
+            g_free(full);
+            g_free(uri);
+            g_free(path);
+            return;
+        }
+        log_output(st, "Chrome or Chromium was not found, so the editor opens in "
+                       "your usual browser: sending the program to the brick needs "
+                       "one of the two (or Edge).", "err");
+    }
 
 #ifdef __APPLE__
     char *argv[] = { "open", full, NULL };
@@ -844,14 +909,55 @@ static void open_blocks_nxt_cb(GtkButton *btn, gpointer user_data) {
     open_blocks_for(user_data, MODE_NXC);
 }
 
-/* The EV3 editor only writes Python. Getting it onto the brick is done in
- * Pybricks, so there is nothing to save and open back here. */
+/* The EV3 editor sends the program itself to an EV3 with Pybricks 4, over
+ * USB or Bluetooth (Web Serial, Chromium only), or writes the Python to copy
+ * for the microSD Pybricks. Nothing to save and open back here either way. */
 static void open_pybricks_cb(GtkButton *btn, gpointer user_data) {
     AppState *st = user_data;
     (void) btn;
-    open_editor(st, PYBRICKS_HTML, NULL,
-                "Pybricks block editor opened in your browser. Build the "
-                "program there, press Copy Python, then paste it into Pybricks.");
+    open_editor_in(st, PYBRICKS_HTML, NULL,
+                   "EV3 block editor opened. Build the program, then USB or Bluetooth "
+                   "and Run on EV3 (Pybricks 4, USB or Bluetooth), or Copy Python "
+                   "for the microSD. Opened in", TRUE);
+}
+
+/* The Robot Inventor editor sends the program itself, over Bluetooth. */
+static void open_inventor_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    open_editor_in(st, INVENTOR_HTML, NULL,
+                   "Robot Inventor block editor opened. Build the program, then "
+                   "Connect hub and Run on hub. Opened in", TRUE);
+}
+
+/* The Technic Hub editor: the Powered Up blocks without the light matrix and
+ * the speaker, ports A to D, the same Bluetooth download. */
+static void open_technic_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    open_editor_in(st, TECHNIC_HTML, NULL,
+                   "Technic Hub block editor opened. Build the program, then "
+                   "Connect hub and Run on hub. Opened in", TRUE);
+}
+
+/* The BOOST Move Hub editor: the Technic Hub's blocks with the two motors
+ * built in on A and B, less the Xbox controller and the yaw angle, which the
+ * Move Hub's Pybricks leaves out. Whole numbers only. */
+static void open_boost_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    open_editor_in(st, BOOST_HTML, NULL,
+                   "BOOST Move Hub block editor opened. Build the program, then "
+                   "Connect hub and Run on hub. Opened in", TRUE);
+}
+
+/* The SPIKE Prime editor: the Robot Inventor one, with PrimeHub. */
+static void open_spike_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    open_editor_in(st, SPIKE_HTML, NULL,
+                   "SPIKE Prime block editor opened. Build the program, then "
+                   "Connect hub and Run on hub. Opened in", TRUE);
 }
 
 static void open_file_cb(GtkButton *btn, gpointer user_data) {
@@ -2430,19 +2536,23 @@ static void apply_omarchy_style(AppState *st) {
         ".home-word { font-family: \"" APP_FONT "\", sans-serif; font-size: 21px; "
 "  font-weight: bold; color: %s; letter-spacing: 3px; }"
         ".home-sub { color: %s; font-size: 12.5px; margin-bottom: 16px; }"
-        ".home-row { margin: 0 20px 6px 20px; }"
+        ".home-row { margin: 0 18px 14px 18px; }"
         ".tools-wrap { margin: 12px 20px 20px 20px; }"
 
-        "button.brick-card { border: none; box-shadow: none; padding: 22px 22px 18px 22px; "
+        "button.brick-card { border: none; box-shadow: none; padding: 20px 16px 16px 16px; "
         "  border-radius: 22px; }"
         "button.brick-card:hover { box-shadow: 0 0 0 2px rgba(255,255,255,0.22); }"
         ".bcard-rcx   { background-image: linear-gradient(165deg, #8147D3 0%%, #7D3AA6 20%%, #82257A 50%%, #5A1A47 80%%, #3F172E 100%%); }"
         ".bcard-scout { background-image: linear-gradient(200deg, #2F6874 0%%, #5A2E5A 14%%, #85206B 40%%, #7A1753 70%%, #511539 100%%); }"
         ".bcard-nxt   { background-image: linear-gradient(175deg, #0F9D93 0%%, #257685 22%%, #4A3A5C 45%%, #5A1A40 68%%, #321528 100%%); }"
+        ".bcard-technic { background-image: radial-gradient(circle at 100%% 0%%, rgba(90, 210, 140, 0.30), rgba(90, 210, 140, 0) 55%%), linear-gradient(160deg, #3C8F5A 0%%, #2F6B57 24%%, #34475E 52%%, #2E2C55 78%%, #1F1D3E 100%%); }"
+        ".bcard-boost { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 140, 50, 0.30), rgba(255, 140, 50, 0) 55%%), linear-gradient(160deg, #D9682A 0%%, #A04E3A 24%%, #5A3E5E 52%%, #2F2C5C 78%%, #1E1D40 100%%); }"
+        ".bcard-spike { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 200, 20, 0.35), rgba(255, 200, 20, 0) 55%%), linear-gradient(160deg, #D9A400 0%%, #A86E10 22%%, #5E3F4E 52%%, #3A2A5C 78%%, #221D40 100%%); }"
+        ".bcard-inventor { background-image: radial-gradient(circle at 100%% 0%%, rgba(20, 200, 180, 0.35), rgba(20, 200, 180, 0) 55%%), linear-gradient(160deg, #0E9C8E 0%%, #176F80 24%%, #243F6E 52%%, #2B2A5C 78%%, #1E1D40 100%%); }"
         ".bcard-ev3   { background-image: radial-gradient(circle at 0%% 100%%, rgba(40, 18, 48, 0.9), rgba(40, 18, 48, 0) 60%%), linear-gradient(135deg, #1A8C90 0%%, #2C4F78 20%%, #46397A 42%%, #5A34A0 68%%, #7243BE 100%%); }"
         ".bc-lang { color: alpha(#FFFFFF,0.80); font-size: 11px; font-weight: bold; letter-spacing: 2px; }"
         ".bc-name { font-family: \"" APP_FONT "\", sans-serif; color: #FFFFFF; "
-"  font-size: 26px; font-weight: bold; letter-spacing: 1px; }"
+"  font-size: 22px; font-weight: bold; letter-spacing: 0.5px; }"
         ".bc-foot { color: alpha(#FFFFFF,0.88); font-size: 11.5px; font-weight: bold; }"
 
         ".ab-cols { margin: 12px 22px 16px 22px; }"
@@ -2455,6 +2565,9 @@ static void apply_omarchy_style(AppState *st) {
         "button.doc-row { background: none; background-image: none; border: none; "
         "  box-shadow: none; background-color: #202020; border-radius: 15px; padding: 12px 15px; }"
         "button.doc-row:hover { background-color: #2A2A2A; }"
+        "button.chip-link { background: none; background-image: none; border: none; "
+        "box-shadow: none; padding: 0; min-height: 0; min-width: 0; }"
+        "button.chip-link:hover .ab-chip { background-color: #2C2C2C; color: #FFFFFF; }"
         "button.link-row { background: none; background-image: none; border: none; "
         "  box-shadow: none; border-radius: 10px; padding: 7px 8px; }"
         "button.link-row:hover { background-color: #202020; }"
@@ -2694,7 +2807,7 @@ static void about_cb(GtkButton *btn, gpointer user_data) {
     gtk_widget_set_halign(version, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(card), version);
 
-    GtkWidget *subtitle = gtk_label_new("NQC + NXC editor  ·  Linux and macOS");
+    GtkWidget *subtitle = gtk_label_new("NQC · NXC · Pybricks  ·  Linux and macOS");
     gtk_widget_add_css_class(subtitle, "about-subtitle");
     gtk_widget_set_halign(subtitle, GTK_ALIGN_CENTER);
     gtk_widget_set_margin_top(subtitle, 6);
@@ -2718,6 +2831,7 @@ static void about_cb(GtkButton *btn, gpointer user_data) {
         {"NQC targets",  "RCX2 · RCX · Scout · Spy"},
         {"NQC link",     "IR tower (USB / serial)"},
         {"NXC link",     "USB (libusb) · Bluetooth on Linux"},
+        {"Pybricks",     "EV3 · BOOST · Technic · SPIKE · Inventor"},
         {"Highlighting", "Custom (GRegex)"},
         {"Theme",        "Light · Dark · follows Omarchy on Linux"},
     };
@@ -3658,7 +3772,9 @@ typedef struct {
 } FwSheet;
 
 static char *find_firmware(const char *name) {
+    const char *env = g_getenv("BRICKCODE_FIRMWARE");   /* the .app sets this */
     char *dirs[] = {
+        g_strdup(env && *env ? env : "/nonexistent"),
         g_build_filename(g_get_home_dir(), ".local", "brickcode", "share", "firmware", NULL),
         g_strdup("/usr/local/share/brickcode-studio/firmware"),
         g_strdup("/usr/share/brickcode-studio/firmware"),
@@ -4184,10 +4300,18 @@ typedef struct { AppState *st; int mode; int target; } BrickPick;
 
 /* The EV3 has no code screen here: its card goes straight to the editor. */
 #define BRICK_PYBRICKS 99
+#define BRICK_INVENTOR 98
+#define BRICK_SPIKE 97
+#define BRICK_TECHNIC 96
+#define BRICK_BOOST 95
 
 static void brick_picked_cb(GtkButton *b, gpointer data) {
     BrickPick *p = data;
     if (p->mode == BRICK_PYBRICKS) { open_pybricks_cb(b, p->st); return; }
+    if (p->mode == BRICK_INVENTOR) { open_inventor_cb(b, p->st); return; }
+    if (p->mode == BRICK_SPIKE) { open_spike_cb(b, p->st); return; }
+    if (p->mode == BRICK_TECHNIC) { open_technic_cb(b, p->st); return; }
+    if (p->mode == BRICK_BOOST) { open_boost_cb(b, p->st); return; }
     /* One click answers what the toolbar switch and the Target dropdown
      * used to ask separately. */
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(p->st->seg_btn[p->mode]), TRUE);
@@ -4220,8 +4344,10 @@ static GtkWidget *brick_card(AppState *st, const char *css, const char *lang,
 
     GtkWidget *art = gtk_drawing_area_new();
     gtk_widget_set_vexpand(art, TRUE);
-    gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(art), 180);
-    gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(art), 230);
+    /* Two rows of four: the cards are wide and less tall than when they all
+     * shared one row, and the drawing still grows with the card. */
+    gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(art), 200);
+    gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(art), 150);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(art), brick_draw_cb, draw, NULL);
     gtk_box_append(GTK_BOX(box), art);
 
@@ -4270,12 +4396,13 @@ static GtkWidget *home_screen(AppState *st) {
     gtk_widget_add_css_class(sub, "home-sub");
     gtk_box_append(GTK_BOX(page), sub);
 
-    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 18);
+    /* Two rows of four: the bricks NQC and NXC program and the EV3 on top,
+     * the Powered Up hubs below. Within a row the cards are all one width
+     * (homogeneous): otherwise each is as wide as its footer wants and the
+     * drawings inside come out different sizes. */
+    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14);
     gtk_widget_add_css_class(row, "home-row");
     gtk_widget_set_vexpand(row, TRUE);
-    /* Without this each card is as wide as its footer line wants, the EV3's
-     * being the longest, and the drawing inside grows with the card's width:
-     * the four bricks came out four different sizes. */
     gtk_box_set_homogeneous(GTK_BOX(row), TRUE);
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-rcx", "NQC", "RCX",
         "USB tower  ·  3 sensors, 3 motors", bk_draw_rcx, MODE_NQC, 0));
@@ -4284,8 +4411,26 @@ static GtkWidget *home_screen(AppState *st) {
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-nxt", "NXC", "NXT",
         "USB or Bluetooth  ·  encoders", bk_draw_nxt, MODE_NXC, -1));
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-ev3", "PYBRICKS", "EV3",
-        "Blocks only  ·  paste the Python into Pybricks", bk_draw_ev3,
+        "Blocks  ·  runs over USB or Bluetooth", bk_draw_ev3,
         BRICK_PYBRICKS, -1));
+    gtk_box_append(GTK_BOX(page), row);
+
+    row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14);
+    gtk_widget_add_css_class(row, "home-row");
+    gtk_widget_set_vexpand(row, TRUE);
+    gtk_box_set_homogeneous(GTK_BOX(row), TRUE);
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-boost", "PYBRICKS", "BOOST",
+        "Move Hub  ·  runs over Bluetooth", bk_draw_boost,
+        BRICK_BOOST, -1));
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-technic", "PYBRICKS", "TECHNIC",
+        "Hub  ·  runs over Bluetooth", bk_draw_technic,
+        BRICK_TECHNIC, -1));
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-spike", "PYBRICKS", "SPIKE",
+        "Prime  ·  runs over Bluetooth", bk_draw_spike,
+        BRICK_SPIKE, -1));
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-inventor", "PYBRICKS", "INVENTOR",
+        "Blocks  ·  runs over Bluetooth", bk_draw_inventor,
+        BRICK_INVENTOR, -1));
     gtk_box_append(GTK_BOX(page), row);
     return page;
 }
@@ -4367,6 +4512,20 @@ static GtkWidget *doc_row(AppState *st, const char *colour, const char *title,
         g_object_set_data_full(G_OBJECT(b), "uri", guide_uri(anchor), g_free);
         g_signal_connect(b, "clicked", G_CALLBACK(open_uri_cb), st);
     }
+    return b;
+}
+
+/* A small rounded chip that opens https://<url> when pressed. */
+static GtkWidget *chip_link(AppState *st, const char *url) {
+    GtkWidget *l = gtk_label_new(url);
+    gtk_widget_add_css_class(l, "ab-chip");
+    GtkWidget *b = gtk_button_new();
+    gtk_button_set_child(GTK_BUTTON(b), l);
+    gtk_widget_add_css_class(b, "chip-link");
+    gtk_widget_set_cursor_from_name(b, "pointer");
+    gtk_widget_set_tooltip_text(b, url);
+    g_object_set_data_full(G_OBJECT(b), "uri", g_strconcat("https://", url, NULL), g_free);
+    g_signal_connect(b, "clicked", G_CALLBACK(open_uri_cb), st);
     return b;
 }
 
@@ -4464,13 +4623,23 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_widget_add_css_class(ver, "ab-ver");
     gtk_label_set_xalign(GTK_LABEL(ver), 0.0);
     gtk_box_append(GTK_BOX(hero), ver);
-    GtkWidget *h1 = gtk_label_new("NQC + NXC editor");
+    GtkWidget *h1 = gtk_label_new("NQC · NXC · Pybricks");
     gtk_widget_add_css_class(h1, "ab-h1");
     gtk_label_set_xalign(GTK_LABEL(h1), 0.0);
     gtk_box_append(GTK_BOX(hero), h1);
     GtkWidget *p = gtk_label_new(
         "Write NQC for the RCX and Scout, or NXC for the NXT, press F5,\n"
         "and the program compiles, downloads and runs on the brick.");
+    gtk_widget_add_css_class(p, "ab-k");
+    gtk_label_set_xalign(GTK_LABEL(p), 0.0);
+    gtk_box_append(GTK_BOX(hero), p);
+    /* The two Pybricks editors run on the Pybricks firmware, which the user
+     * installs with Pybricks' own tools: say so where people look first. */
+    p = gtk_label_new(
+        "For the EV3, BOOST, Technic Hub, SPIKE Prime and\n"
+        "Robot Inventor, build Pybricks programs with blocks\n"
+        "and send them over USB or Bluetooth. Those bricks\n"
+        "run the Pybricks firmware, from Pybricks' own tools.");
     gtk_widget_add_css_class(p, "ab-k");
     gtk_label_set_xalign(GTK_LABEL(p), 0.0);
     gtk_box_append(GTK_BOX(hero), p);
@@ -4484,8 +4653,32 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_box_append(GTK_BOX(uses), about_row("NQC link", "IR tower (USB / serial)"));
     gtk_box_append(GTK_BOX(uses), about_row("NXC link", "USB (libusb) · Bluetooth on Linux"));
     gtk_box_append(GTK_BOX(uses), about_row("Highlighting", "Custom (GRegex)"));
+    gtk_box_append(GTK_BOX(uses), about_row("Pybricks", "EV3 · BOOST · Technic · SPIKE · Inventor"));
+    gtk_box_append(GTK_BOX(uses), about_row("Pybricks link", "USB · Bluetooth (Chrome)"));
+    gtk_box_append(GTK_BOX(uses), about_row("Pybricks compiler", "mpy-cross (WebAssembly)"));
     gtk_box_append(GTK_BOX(uses), about_row("Platforms", "Linux and macOS · GTK4"));
     gtk_box_append(GTK_BOX(left), uses);
+    /* Thanks, in plain sight: the Pybricks editors stand on the work of the
+     * Pybricks authors and their community. */
+    GtkWidget *thanks = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    gtk_widget_add_css_class(thanks, "ab-card");
+    gtk_box_append(GTK_BOX(thanks), section("Thank you"));
+    GtkWidget *ty = gtk_label_new(
+        "Pybricks, by Laurens Valk, David Lechner and the\n"
+        "Pybricks community: the firmware, the protocol and\n"
+        "mpy-cross that the Pybricks editors use. Without\n"
+        "their work this part would not exist. BrickCode\n"
+        "never installs or changes the firmware.");
+    gtk_widget_add_css_class(ty, "ab-k");
+    gtk_label_set_xalign(GTK_LABEL(ty), 0.0);
+    gtk_box_append(GTK_BOX(thanks), ty);
+    GtkWidget *ty2 = gtk_label_new(
+        "Dave Baum (nqc), John Hansen (nbc), the Blockly\n"
+        "team, and COPERNICON from Eurobricks for testing.");
+    gtk_widget_add_css_class(ty2, "ab-k");
+    gtk_label_set_xalign(GTK_LABEL(ty2), 0.0);
+    gtk_box_append(GTK_BOX(thanks), ty2);
+    gtk_box_append(GTK_BOX(left), thanks);
     gtk_box_append(GTK_BOX(cols), left);
 
     /* ---- middle: documentation, and who made it ---- */
@@ -4514,6 +4707,9 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_box_append(GTK_BOX(docs), doc_row(st, "dot-red", "Block editor",
         "Drag blocks instead of typing. Programs keep their blocks.",
         "!blocks"));
+    gtk_box_append(GTK_BOX(docs), doc_row(st, "dot-cyan", "EV3, BOOST, Technic, SPIKE, Robot Inventor",
+        "Pybricks blocks, sent to the brick over USB or Bluetooth.",
+        "the-ev3-editor"));
     gtk_box_append(GTK_BOX(mid), docs);
 
     GtkWidget *who = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 18);
@@ -4537,15 +4733,13 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_label_set_xalign(GTK_LABEL(bio), 0.0);
     gtk_box_append(GTK_BOX(wcol), bio);
     GtkWidget *chips = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 9);
-    GtkWidget *c1 = gtk_label_new("github.com/JimBolanos");
-    gtk_widget_add_css_class(c1, "ab-chip");
-    GtkWidget *c2 = gtk_label_new("rebrickable.com/users/jimmy.bolanos");
-    gtk_widget_add_css_class(c2, "ab-chip");
-    gtk_box_append(GTK_BOX(chips), c1);
-    gtk_box_append(GTK_BOX(chips), c2);
+    /* The two chips are links: they open the page they name. */
+    gtk_box_append(GTK_BOX(chips), chip_link(st, "github.com/JimBolanos"));
+    gtk_box_append(GTK_BOX(chips), chip_link(st, "rebrickable.com/users/jimmy.bolanos"));
     gtk_box_append(GTK_BOX(wcol), chips);
     gtk_box_append(GTK_BOX(who), wcol);
     gtk_box_append(GTK_BOX(mid), who);
+
     gtk_box_append(GTK_BOX(cols), mid);
 
     /* ---- right: links and the small print ---- */
@@ -4565,6 +4759,10 @@ static GtkWidget *about_screen(AppState *st) {
         "bricxcc.sourceforge.net/nqc", NULL));
     gtk_box_append(GTK_BOX(links), link_row(st, "NXC guide",
         "bricxcc.sourceforge.net/nbc", NULL));
+    gtk_box_append(GTK_BOX(links), link_row(st, "Pybricks",
+        "pybricks.com", NULL));
+    gtk_box_append(GTK_BOX(links), link_row(st, "Pybricks firmware and code",
+        "code.pybricks.com", NULL));
     gtk_box_append(GTK_BOX(right), links);
 
     GtkWidget *legal = gtk_box_new(GTK_ORIENTATION_VERTICAL, 9);
@@ -4575,13 +4773,15 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_label_set_xalign(GTK_LABEL(lic), 0.0);
     gtk_box_append(GTK_BOX(legal), lic);
     GtkWidget *cred = gtk_label_new(
-        "Blockly 13.4.0, Apache 2.0.\nnqc by Dave Baum · nbc by John Hansen.");
+        "Blockly 13.4.0, Apache 2.0.\nnqc by Dave Baum · nbc by John Hansen.\n"
+        "Pybricks protocol and mpy-cross by\nThe Pybricks Authors, MIT.");
     gtk_widget_add_css_class(cred, "ab-k");
     gtk_label_set_xalign(GTK_LABEL(cred), 0.0);
     gtk_box_append(GTK_BOX(legal), cred);
     GtkWidget *tm = gtk_label_new(
-        "Not affiliated with or endorsed by the LEGO Group.\n"
-        "LEGO, MINDSTORMS, RCX, Scout and NXT are trademarks\nof the LEGO Group.");
+        "Not affiliated with or endorsed by the LEGO Group\n"
+        "or by Pybricks. LEGO, MINDSTORMS, RCX, Scout, NXT\n"
+        "and EV3 are trademarks of the LEGO Group.");
     gtk_widget_add_css_class(tm, "ab-fine");
     gtk_label_set_xalign(GTK_LABEL(tm), 0.0);
     gtk_box_append(GTK_BOX(legal), tm);
@@ -4625,6 +4825,14 @@ static GtkWidget *bottom_nav(AppState *st) {
                                                     G_CALLBACK(open_blocks_nxt_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("EV3  \u00b7  Pybricks (Python) blocks",
                                                     G_CALLBACK(open_pybricks_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("BOOST Move Hub  \u00b7  Pybricks blocks, run over Bluetooth",
+                                                    G_CALLBACK(open_boost_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("Technic Hub  \u00b7  Pybricks blocks, run over Bluetooth",
+                                                    G_CALLBACK(open_technic_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("SPIKE Prime  \u00b7  Pybricks blocks, run over Bluetooth",
+                                                    G_CALLBACK(open_spike_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("Robot Inventor  \u00b7  Pybricks blocks, run over Bluetooth",
+                                                    G_CALLBACK(open_inventor_cb), st, pop));
             gtk_popover_set_child(GTK_POPOVER(pop), list);
             g_object_set_data(G_OBJECT(b), "blocks-pop", pop);
         }
@@ -4704,6 +4912,14 @@ static void activate(GtkApplication *app, gpointer user_data) {
                                                  G_CALLBACK(open_blocks_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (EV3)…",
                                                  G_CALLBACK(open_pybricks_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (BOOST Move Hub)…",
+                                                 G_CALLBACK(open_boost_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (Technic Hub)…",
+                                                 G_CALLBACK(open_technic_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (SPIKE Prime)…",
+                                                 G_CALLBACK(open_spike_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (Robot Inventor)…",
+                                                 G_CALLBACK(open_inventor_cb), st, file_pop));
     gtk_popover_set_child(GTK_POPOVER(file_pop), file_list);
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(kebab), file_pop);
     gtk_box_append(GTK_BOX(tab), st->badge_label);
@@ -5276,8 +5492,10 @@ int main(int argc, char **argv) {
     /* A GUI started from Finder or a launcher has a minimal PATH: add the
      * places where nqc and nbc usually live. */
     const char *home = g_get_home_dir();
-    char *extra = g_strdup_printf("%s/.local/brickcode/bin:%s/.local/bin:"
-        "/opt/homebrew/bin:/usr/local/bin:%s", home, home,
+    const char *own = g_getenv("BRICKCODE_BIN");   /* the .app's own nqc and nbc */
+    char *extra = g_strdup_printf("%s%s%s/.local/brickcode/bin:%s/.local/bin:"
+        "/opt/homebrew/bin:/usr/local/bin:%s",
+        own && *own ? own : "", own && *own ? ":" : "", home, home,
         g_getenv("PATH") ? g_getenv("PATH") : "/usr/bin:/bin");
     g_setenv("PATH", extra, TRUE);
     g_free(extra);

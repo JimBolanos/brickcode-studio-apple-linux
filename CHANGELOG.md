@@ -2,6 +2,107 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.5.0 — 2026-12-23
+
+### Added
+
+- **BOOST Move Hub: a card and its own page, and the dashboard in two
+  rows.** The dashboard is now two rows of four: RCX, Scout, NXT and EV3 on
+  top; BOOST, Technic, SPIKE and Inventor below. The BOOST card draws the
+  Move Hub from a photo (white, studded, the green button and the light
+  slit) and opens `boost-blocks.html`: the Technic Hub's blocks for
+  `MoveHub`, with the two built-in motors on A and B, so the Movement blocks
+  drive it as they are, and the SPIKE, BOOST and WeDo 2.0 sensors on C and
+  D. The Move Hub's Pybricks has no floats, no `urandom`, no Xbox controller
+  and no yaw angle, and the page follows it: ÷ becomes `//`, a decimal left
+  in the code is an `# ERROR`, the random block brings its own small
+  generator, and the Xbox and yaw blocks are left out of the palette (an
+  `# ERROR` if a project brings them). Menus list the hubs in the
+  dashboard's order.
+- **Movement motors on the Technic Hub page**: the choices are now A+B, C+D,
+  B+A and D+C; they offered E and F, which the hub does not have.
+- **Robot Inventor: a card on the dashboard and its own block editor.**
+  The card draws the hub (white, teal port housings, the 5 × 5 lights
+  smiling) and opens `inventor-blocks.html` in Chrome or Chromium. Same
+  palette and layout as the EV3 editor, built from the same source
+  (`pybricks/build.py` writes both pages). Blocks for the light matrix (36
+  built-in icons, a picture you draw, text, numbers, single lights,
+  orientation), the hub's light, speaker, buttons, tilt and yaw, the colour,
+  distance and force sensors, and motors on ports A to F. SPIKE Prime hubs
+  work too (the hub block has a dropdown).
+- **Technic Hub: a card after the EV3 and its own page.** The hub drawn
+  from a photo (light grey, green button, light strip, four mounting tabs),
+  opening `technic-blocks.html`: the Powered Up editor for `TechnicHub`,
+  ports A to D, the same sensors (SPIKE, BOOST, WeDo 2.0), light, tilt and
+  yaw, Remote Control and the same Bluetooth download, without sound blocks
+  and with only `print` in Display (it has no light matrix or speaker).
+- **About: the author's two links open their pages.** They were labels.
+- **SPIKE Prime: a card and its own page.** The same hub drawing with
+  yellow port housings, opening `spike-blocks.html`: the Robot Inventor
+  editor set up for `PrimeHub` (the two hubs run the same Pybricks and share
+  every block, so projects move between the two pages).
+- **EV3 or NXT on every sensor block** of the EV3 page, the way Pybricks
+  Code splits "EV3 sensors" and "NXT sensors": "EV3 touch sensor", "NXT
+  colour or light sensor", and so on, in Setup and in Sensors, each block
+  listing only its own family's sensors. Blocks that read both got an NXT
+  twin with the same code; an older project with an NXT sensor on a shared
+  block is moved onto the twin as it loads.
+- **The family on every sensor block** of the Robot Inventor and SPIKE Prime
+  pages too: the kit's own sensors ("Inventor colour sensor" / "SPIKE colour
+  sensor", the distance sensor; the force sensor is "SPIKE force sensor"),
+  "BOOST colour and distance sensor" and "WeDo tilt / infrared sensor", in
+  Setup and in Sensors (split into the kit's sensors, BOOST sensor and WeDo
+  2.0 sensors). The colour blocks got a BOOST twin; older projects with a
+  BOOST sensor on them are moved onto it as they load.
+- **EV3: the infrared beacon and remote, and the NXT temperature sensor.**
+  "infrared sensor sees the beacon on channel N?", "beacon channel N
+  distance % / angle °" and "remote channel N button … pressed?"
+  (`InfraredSensor.beacon` / `buttons`), and the NXT temperature sensor in °C
+  (`nxtdevices.TemperatureSensor`). With them the EV3 page has every sensor
+  Pybricks Code lists for the EV3 and the NXT.
+- **BOOST and WeDo 2.0 sensors** on the Robot Inventor and SPIKE Prime
+  pages, like Pybricks' own "Powered Up sensors": the colour and distance
+  sensor (`ColorDistanceSensor`: colour, reflection, ambient, hue, distance
+  %, its light), the tilt sensor (`TiltSensor`: pitch, roll) and the infrared
+  motion sensor (`InfraredSensor`: distance %, reflection %, objects
+  counted), from the pybricks-api signatures.
+- **Remote Control category** (Robot Inventor): the Xbox controller
+  (`iodevices.XboxController`: sticks, buttons, triggers, rumble) and the
+  LEGO Powered Up remote (`pupdevices.Remote`: buttons, light). Both are
+  declared for you, with a comment on how to pair them.
+- **Run on hub over Bluetooth.** The Robot Inventor editor compiles the
+  program with Pybricks' mpy-cross (WebAssembly, vendored and inlined) and
+  sends it with the Pybricks Bluetooth protocol, as code.pybricks.com does;
+  the hub's output shows in the page. Tested against a pretend hub in
+  `pybricks/test/gen_inventor.py`, not yet on a real hub.
+
+- **Run on EV3, over USB or Bluetooth.** The EV3 editor opens in Chrome or
+  Chromium and sends the program to an EV3 with Pybricks 4 (installed from
+  code.pybricks.com or beta.pybricks.com): Web Serial, the same COBS-framed
+  Pybricks profile on the USB cable and on Bluetooth Classic. The page's
+  COBS is tested against the firmware's own `cobs.c`, and the download
+  against a pretend EV3 (`pybricks/test/run_on_ev3.py`), and it works on a
+  real EV3. Copy Python stays for the microSD Pybricks; Run on EV3 refuses the
+  two things Pybricks 4 lacks (built-in pictures, Bluetooth mailboxes).
+  On every brick (EV3, Robot Inventor, SPIKE Prime) the program is stored
+  under the project's name (from Save as or Open), as Pybricks Code names it
+  after the file; "main" until it has one.
+  The EV3 page has a **USB** and a **Bluetooth** button, each listing only
+  that kind of connection.
+
+- **Credits to Pybricks** in the README, the editors' README and a new
+  "Thank you" card in About, which also lists the Pybricks editors, links
+  and licences: what comes from Pybricks, what BrickCode made, and that the
+  firmware is installed with Pybricks' own tools, never by BrickCode.
+
+### Fixed
+
+- The example programs of the Pybricks editors no longer draw one stack on
+  top of another.
+- The Pybricks block editors showed broken images where the zoom buttons and
+  the bin go: the sprite was never put in the page.
+- `PKGBUILD` did not list `bricks.inc`, which the program includes.
+
 ## 2.4.0 — 2026-11-06
 
 ### Added

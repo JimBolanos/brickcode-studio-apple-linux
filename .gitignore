@@ -16,3 +16,9 @@ Claude outputs/
 blocks/shots/
 blocks/test/__pycache__/
 blocks/test/.venv/
+__pycache__/
+*.pyc
+pybricks/test/out/
+brickcode-studio/brickcode-studio
+*.dmg
+dist/

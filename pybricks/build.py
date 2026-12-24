@@ -1,6 +1,20 @@
 #!/usr/bin/env python3
-"""Build the single-file page: inline Blockly, the Spanish messages and the
-icon sprite, so the result works offline from a file:// URL."""
+"""Build the single-file pages: inline Blockly, the icon sprite and the
+mpy-cross compiler, so each page works offline from a file:// URL.
+
+One source, four pages:
+  pybricks-blocks.html   the EV3: copy the Python for the microSD Pybricks, or
+                         Run on EV3 (Pybricks 4) over USB or Bluetooth
+  inventor-blocks.html   the Robot Inventor hub, data-hub="inventor" on its
+                         <html>, with Run on hub over Bluetooth
+  spike-blocks.html      the SPIKE Prime hub, data-hub="prime": the same
+                         blocks, PrimeHub instead of InventorHub
+  technic-blocks.html    the Technic Hub, data-hub="technic": the same
+                         blocks less the light matrix and the speaker
+  boost-blocks.html      the BOOST Move Hub, data-hub="boost": the Technic
+                         Hub's blocks less the Xbox controller and the yaw
+                         angle; whole numbers only
+"""
 
 import base64
 import io
@@ -12,35 +26,55 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # of them was upgraded.
 SHARED = os.path.join(os.path.dirname(HERE), "blocks")
 MEDIA = os.path.join(SHARED, "sprites.svg")
-OUT = os.path.join(HERE, "pybricks-blocks.html")
+MPY = os.path.join(HERE, "vendor", "mpy-cross")
+PAGES = (("ev3", "pybricks-blocks.html"), ("inventor", "inventor-blocks.html"),
+         ("prime", "spike-blocks.html"), ("technic", "technic-blocks.html"),
+         ("boost", "boost-blocks.html"))
 
 
-def read(name):
-    folder = SHARED if name == "blockly.min.js" else HERE
-    with io.open(os.path.join(folder, name), encoding="utf-8") as fh:
+def read(path):
+    with io.open(path, encoding="utf-8") as fh:
         return fh.read()
 
 
-html = read("index.html")
+def script(js, name):
+    if "</script" in js:
+        raise SystemExit("cannot inline, the file closes the tag: " + name)
+    return "<script>\n" + js + "\n</script>"
+
+
+src = read(os.path.join(HERE, "index.html"))
 
 # 1. the icon sprite as a data URI
 with open(MEDIA, "rb") as fh:
     sprite = base64.b64encode(fh.read()).decode("ascii")
-html = html.replace("__SPRITES_DATA_URI__", "data:image/svg+xml;base64," + sprite)
+src = src.replace("__SPRITES_DATA_URI__", "data:image/svg+xml;base64," + sprite)
 
-# 2. Blockly itself (and the Spanish messages, when the page asks for them)
-for tag, name in (
-    ('<script src="blockly.min.js"></script>', "blockly.min.js"),
-    ('<script src="es.js"></script>', "es.js"),
-):
-    if tag not in html:
-        continue
-    js = read(name)
-    if "</script" in js:
-        raise SystemExit("cannot inline, the file closes the tag: " + name)
-    html = html.replace(tag, "<script>\n" + js + "\n</script>")
+# 2. Blockly itself
+tag = '<script src="blockly.min.js"></script>'
+if tag not in src:
+    raise SystemExit("no encuentro " + tag)
+src = src.replace(tag, script(read(os.path.join(SHARED, "blockly.min.js")), "blockly.min.js"))
 
-with io.open(OUT, "w", encoding="utf-8") as fh:
-    fh.write(html)
+MPY_TAG = '<script src="vendor/mpy-cross/mpy-cross-v6.js"></script>'
+if MPY_TAG not in src:
+    raise SystemExit("no encuentro " + MPY_TAG)
+HTML_TAG = '<html lang="en">'
+if HTML_TAG not in src:
+    raise SystemExit("no encuentro " + HTML_TAG)
 
-print("escrito", OUT, "-", round(os.path.getsize(OUT) / 1024), "KB")
+# 3. the compiler, and the wasm it runs, as base64: both pages send programs
+with open(os.path.join(MPY, "mpy-cross-v6.wasm"), "rb") as fh:
+    wasm = base64.b64encode(fh.read()).decode("ascii")
+src = src.replace(MPY_TAG,
+    script(read(os.path.join(MPY, "mpy-cross-v6.js")), "mpy-cross-v6.js") +
+    '\n<script>var MPY_CROSS_WASM = "' + wasm + '";</script>')
+
+for hub, name in PAGES:
+    html = src
+    if hub != "ev3":
+        html = html.replace(HTML_TAG, '<html lang="en" data-hub="%s">' % hub, 1)
+    out = os.path.join(HERE, name)
+    with io.open(out, "w", encoding="utf-8") as fh:
+        fh.write(html)
+    print("escrito", out, "-", round(os.path.getsize(out) / 1024), "KB")

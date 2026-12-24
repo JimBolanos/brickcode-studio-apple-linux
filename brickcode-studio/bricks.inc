@@ -17,6 +17,23 @@
  *           the middle, lit red from underneath. Grey foot with the name.
  *           Drawn from a photograph for the proportions only; there is no
  *           logo on it, the LEGO one is not ours to draw.
+ *   Robot Inventor - white, portrait, teal port housings along the sides.
+ *           The four screw holes in the corners, a plain square where the
+ *           logo sits (left blank, same reason) and the round Bluetooth
+ *           button up top, the port letters A C E / B D F down the edges,
+ *           the 5 x 5 light matrix in the middle (lit with a smile: it is
+ *           invisible when off) and the round centre button between the
+ *           left and right arrows at the foot.
+ *   SPIKE Prime - the same hub with yellow port housings instead of teal.
+ *   Technic Hub - light grey and nearly square: a raised middle panel with
+ *           the light strip at the top and the green button, port marks
+ *           D B on the left and C A on the right, a wider foot with a blank
+ *           square where the logo is, and four dark grey mounting tabs with
+ *           two pin holes each at the corners.
+ *   BOOST Move Hub - white and long, drawn from above: a plate four studs
+ *           wide down the whole length, with the green button and the light
+ *           slit set into it a third of the way down, on a hub that is six
+ *           studs wide at the top and the foot and narrower between them.
  *
  * Cairo rather than SVG on purpose: loading SVG into GTK4 would mean
  * librsvg as a new dependency on both Linux and macOS, and this program
@@ -73,7 +90,7 @@ static void bk_text(cairo_t *cr, const char *hex, double x, double y,
 
 /* How much of the card a brick takes up. Below 1.0 it sits in its own
  * breathing room instead of touching the edges. */
-#define BK_SCALE 0.50
+#define BK_SCALE 0.80
 
 /* Fit a design-space box of dw x dh into the widget, centred. */
 static void bk_begin(cairo_t *cr, int w, int h, double dw, double dh) {
@@ -523,6 +540,249 @@ static void bk_draw_ev3(cairo_t *cr, int w, int h) {
     cairo_new_path(cr);
     bk_text(cr, "#E1E2E4", 23, 235.4, 14.5, TRUE, FALSE, "EV3");
     cairo_new_path(cr);
+
+    cairo_restore(cr);
+}
+
+/* ------------------------------------------------------- Robot Inventor */
+
+static void bk_ring(cairo_t *cr, const char *hex, double cx, double cy,
+                    double r, double width) {
+    bk_hex(cr, hex);
+    cairo_set_line_width(cr, width);
+    cairo_new_path(cr);
+    cairo_arc(cr, cx, cy, r, 0, 2 * G_PI);
+    cairo_stroke(cr);
+}
+
+/* One lit LED of the matrix: white, with a soft cold halo so it reads as
+ * light on a white hub. */
+static void bk_led_glow(cairo_t *cr, double cx, double cy, double r) {
+    cairo_pattern_t *p = cairo_pattern_create_radial(cx, cy, 0, cx, cy, r);
+    cairo_pattern_add_color_stop_rgba(p, 0.00, 1.00, 1.00, 1.00, 1.0);
+    cairo_pattern_add_color_stop_rgba(p, 0.45, 0.74, 0.86, 1.00, 0.70);
+    cairo_pattern_add_color_stop_rgba(p, 1.00, 0.62, 0.78, 0.98, 0.0);
+    cairo_set_source(cr, p);
+    cairo_new_path(cr);
+    cairo_arc(cr, cx, cy, r, 0, 2 * G_PI);
+    cairo_fill(cr);
+    cairo_pattern_destroy(p);
+}
+
+/* The Robot Inventor and the SPIKE Prime hub are the same hub in two
+ * colours: teal port housings on the one, yellow on the other. */
+static void bk_draw_pup_hub(cairo_t *cr, int w, int h,
+                            const char *side, const char *side_dark) {
+    static const char *smile[5] = { "11011", "11011", "00000", "10001", "01110" };
+    cairo_save(cr);
+    bk_begin_n(cr, w, h, 5, 179, 0, 257);
+
+    /* the port housings, showing either side of the body */
+    bk_fill(cr, side, 5,   26, 10, 78, 3);
+    bk_fill(cr, side, 169, 26, 10, 78, 3);
+    bk_fill(cr, side, 5,   150, 10, 78, 3);
+    bk_fill(cr, side, 169, 150, 10, 78, 3);
+    bk_fill(cr, side_dark, 5,   60, 10, 10, 1);
+    bk_fill(cr, side_dark, 169, 60, 10, 10, 1);
+    bk_fill(cr, side_dark, 5,   184, 10, 10, 1);
+    bk_fill(cr, side_dark, 169, 184, 10, 10, 1);
+
+    bk_fill(cr, "#BDBFC3", 10, 3, 164, 254, 11);      /* the edge below */
+    cairo_save(cr);
+    bk_rrect(cr, 10, 0, 164, 254, 11);
+    cairo_clip(cr);
+    bk_vgrad(cr, "#FBFBFC", "#EEEFF1", 10, 0, 164, 254, 0);
+    cairo_restore(cr);
+
+    /* the screw holes in the corners */
+    const double hole[4][2] = { {23, 13}, {161, 13}, {23, 241}, {161, 241} };
+    for (int i = 0; i < 4; i++) {
+        bk_dot(cr, "#D3D5D9", hole[i][0], hole[i][1], 6.6);
+        bk_dot(cr, "#B4B7BC", hole[i][0], hole[i][1], 4.6);
+        bk_dot(cr, "#E7E8EA", hole[i][0] + 0.6, hole[i][1] + 0.8, 3.4);
+    }
+
+    /* where the logo sits: a plain square, left blank */
+    bk_fill(cr, "#E1E3E6", 39, 24, 21, 21, 2.5);
+    bk_fill(cr, "#F4F5F6", 40.2, 25.2, 18.6, 18.6, 1.8);
+
+    /* the Bluetooth button: a grey ring with the rune faintly on it */
+    bk_dot(cr, "#F7F8F9", 144, 35, 12.5);
+    bk_ring(cr, "#C3C6CB", 144, 35, 12.5, 2.2);
+    bk_hex(cr, "#C9CCD1");
+    cairo_set_line_width(cr, 1.1);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+    cairo_new_path(cr);
+    cairo_move_to(cr, 140.5, 31.5); cairo_line_to(cr, 147, 38);
+    cairo_line_to(cr, 143.5, 41);   cairo_line_to(cr, 143.5, 29);
+    cairo_line_to(cr, 147, 32);     cairo_line_to(cr, 140.5, 38.5);
+    cairo_stroke(cr);
+
+    /* the port letters down both edges */
+    const char *left[3] = { "A", "C", "E" }, *right[3] = { "B", "D", "F" };
+    for (int i = 0; i < 3; i++) {
+        bk_text(cr, "#D2D4D8", 23,  84 + i * 46, 9, TRUE, TRUE, left[i]);
+        cairo_new_path(cr);
+        bk_text(cr, "#D2D4D8", 161, 84 + i * 46, 9, TRUE, TRUE, right[i]);
+        cairo_new_path(cr);
+    }
+
+    /* the 5 x 5 light matrix, smiling */
+    for (int r = 0; r < 5; r++)
+        for (int c = 0; c < 5; c++) {
+            double x = 52 + c * 16.4, y = 74 + r * 16.4;
+            if (smile[r][c] == '1') {
+                bk_led_glow(cr, x + 6.5, y + 6.5, 12);
+                bk_fill(cr, "#FFFFFF", x, y, 13, 13, 2.6);
+            } else {
+                bk_fill(cr, "#DFE2E6", x, y, 13, 13, 2.6);
+            }
+        }
+
+    /* the foot: left and right arrows in one pill, the centre button
+     * standing out of it */
+    bk_fill(cr, "#D6D9DD", 34, 205, 116, 24, 12);
+    bk_fill(cr, "#F6F7F8", 35.2, 206.2, 113.6, 21.6, 10.8);
+    bk_hex(cr, "#C2C5CA");
+    cairo_set_line_width(cr, 1.3);
+    cairo_new_path(cr);
+    cairo_move_to(cr, 52, 213.5); cairo_line_to(cr, 47.5, 217); cairo_line_to(cr, 52, 220.5);
+    cairo_move_to(cr, 132, 213.5); cairo_line_to(cr, 136.5, 217); cairo_line_to(cr, 132, 220.5);
+    cairo_stroke(cr);
+    bk_dot(cr, "#E9EBEE", 92, 217, 19.5);
+    bk_ring(cr, "#BFC2C7", 92, 217, 17.2, 3.2);
+    bk_dot(cr, "#FDFDFD", 92, 217, 14.6);
+    bk_dot(cr, "#F1F2F4", 92, 219, 10);
+    bk_dot(cr, "#FFFFFF", 91, 215.5, 8.5);
+
+    cairo_restore(cr);
+}
+
+static void bk_draw_inventor(cairo_t *cr, int w, int h) {
+    bk_draw_pup_hub(cr, w, h, "#1A9C95", "#127A74");
+}
+
+static void bk_draw_spike(cairo_t *cr, int w, int h) {
+    bk_draw_pup_hub(cr, w, h, "#F4C20D", "#C89A00");
+}
+
+/* ------------------------------------------------------------ Technic Hub */
+
+static void bk_tab(cairo_t *cr, double x, double y0, double y1) {
+    bk_fill(cr, "#8E9298", x, y0, 22, y1 - y0, 4);
+    bk_fill(cr, "#A3A7AC", x + 1.2, y0 + 1.2, 19.6, y1 - y0 - 2.4, 3.2);
+    bk_fill(cr, "#7C8086", x + 5, y0 + 20, 12, y1 - y0 - 40, 2);   /* the recess */
+    double hy[2] = { y0 + 11, y1 - 11 };
+    for (int i = 0; i < 2; i++) {
+        bk_dot(cr, "#6F737A", x + 11, hy[i], 7.4);
+        bk_dot(cr, "#F2F3F5", x + 11, hy[i], 4.8);
+    }
+}
+
+static void bk_draw_technic(cairo_t *cr, int w, int h) {
+    cairo_save(cr);
+    bk_begin_n(cr, w, h, -22, 230, -24, 236);
+
+    /* the mounting tabs, behind the body */
+    bk_tab(cr, 0,   1,   62);
+    bk_tab(cr, 186, 1,   62);
+    bk_tab(cr, 0,   140, 201);
+    bk_tab(cr, 186, 140, 201);
+
+    /* the upper body: side panels a shade darker than the raised middle */
+    bk_fill(cr, "#BFC3C8", 21, 3, 166, 138, 3);
+    bk_fill(cr, "#D6D9DD", 21, 1, 166, 137, 3);
+    bk_fill(cr, "#C7CACF", 42.4, 0, 124.4, 138, 2.5);
+    bk_vgrad(cr, "#E8EAED", "#DEE1E4", 43.6, 0, 122, 137, 2);
+
+    /* the light strip at the top */
+    bk_fill(cr, "#C9CCD0", 97, 0, 13, 30, 1.5);
+    bk_vgrad(cr, "#F7F8F9", "#E9EBED", 98.2, 0, 10.6, 28.6, 1);
+
+    /* the port marks, embossed: D B on the left, C A on the right */
+    const char *pl[2] = { "D", "B" }, *pr[2] = { "C", "A" };
+    for (int i = 0; i < 2; i++) {
+        double y = 18 + i * 52;
+        cairo_set_line_width(cr, 0.9);
+        bk_hex(cr, "#CDD0D4");
+        cairo_new_path(cr);
+        bk_rrect(cr, 43, y, 11, 22, 2);
+        cairo_stroke(cr);
+        cairo_new_path(cr);
+        bk_rrect(cr, 155, y, 11, 22, 2);
+        cairo_stroke(cr);
+        cairo_new_path(cr);
+        bk_text(cr, "#C3C7CC", 48.5, y + 15, 8, TRUE, TRUE, pl[i]);
+        cairo_new_path(cr);
+        bk_text(cr, "#C3C7CC", 160.5, y + 15, 8, TRUE, TRUE, pr[i]);
+        cairo_new_path(cr);
+    }
+
+    /* the green button in its white frame */
+    bk_fill(cr, "#D2D5D9", 87.4, 42.4, 33, 33, 5);
+    bk_fill(cr, "#F6F7F8", 88.4, 43.4, 31, 31, 4.5);
+    bk_fill(cr, "#36A86B", 91.6, 46.6, 24.6, 24.6, 3.2);
+    bk_vgrad(cr, "#5FD192", "#43BE7D", 92.4, 47.4, 23, 23, 2.8);
+
+    /* the foot: wider, with a blank square where the logo sits */
+    bk_fill(cr, "#BDC1C6", 21, 138, 166, 76, 4);
+    bk_vgrad(cr, "#ECEEF0", "#E1E4E7", 21, 136, 166, 76, 4);
+    bk_fill(cr, "#D0D3D7", 92, 155, 24, 24, 1.5);
+    bk_fill(cr, "#E9EBEE", 93, 156, 22, 22, 1);
+
+    cairo_restore(cr);
+}
+
+/* ------------------------------------------------------------ BOOST Move Hub */
+
+static void bk_stud(cairo_t *cr, double cx, double cy, const char *base) {
+    bk_dot(cr, "#C9CCD0", cx + 0.6, cy + 1.2, 8.4);
+    bk_dot(cr, base, cx, cy, 8.0);
+    bk_ring(cr, "#D9DCDF", cx, cy, 6.2, 1.0);
+    bk_dot(cr, "#FFFFFF", cx - 2.4, cy - 2.6, 2.0);
+}
+
+static void bk_draw_boost(cairo_t *cr, int w, int h) {
+    cairo_save(cr);
+    bk_begin_n(cr, w, h, 0, 144, 0, 392);
+    const double u = 24;
+
+    /* the hub under the plates: full width at the top and the foot,
+     * narrower round the middle */
+    bk_fill(cr, "#BFC3C8", 0, 3, 144, 128, 4);
+    bk_vgrad(cr, "#EEF0F2", "#E2E5E8", 0, 0, 144, 128, 4);
+    bk_fill(cr, "#C6C9CE", 12, 128, 120, 120, 2);
+    bk_fill(cr, "#BFC3C8", 0, 250, 144, 142, 4);
+    bk_vgrad(cr, "#EEF0F2", "#E2E5E8", 0, 248, 144, 142, 4);
+
+    /* studs on the outer columns, top block and foot */
+    for (int r = 0; r < 5; r++) {
+        bk_stud(cr, 12, 14 + r * u, "#F0F2F4");
+        bk_stud(cr, 132, 14 + r * u, "#F0F2F4");
+    }
+    for (int r = 0; r < 5; r++) {
+        bk_stud(cr, 12, 272 + r * u, "#F0F2F4");
+        bk_stud(cr, 132, 272 + r * u, "#F0F2F4");
+    }
+
+    /* the raised plate down the middle, four studs wide */
+    bk_fill(cr, "#C3C6CB", 24, 2, 96, 390, 3);
+    bk_vgrad(cr, "#FAFBFC", "#F0F2F4", 24, 0, 96, 388, 3);
+    for (int r = 0; r < 4; r++)
+        for (int c = 0; c < 4; c++)
+            bk_stud(cr, 36 + c * u, 14 + r * u, "#F8F9FA");
+    for (int r = 0; r < 8; r++)
+        for (int c = 0; c < 4; c++)
+            bk_stud(cr, 36 + c * u, 198 + r * u, "#F8F9FA");
+
+    /* the panel with the green button and the light slit */
+    bk_fill(cr, "#DADDE0", 30, 100, 84, 88, 3);
+    bk_fill(cr, "#F4F5F7", 31, 101, 82, 86, 2.5);
+    bk_fill(cr, "#2E9C62", 58, 112, 28, 28, 3);
+    bk_vgrad(cr, "#5FCB8E", "#3FB676", 59, 113, 26, 26, 2.6);
+    bk_fill(cr, "#C9CCD0", 67.5, 152, 9, 28, 1.5);
+    bk_vgrad(cr, "#FFFFFF", "#ECEEF0", 68.5, 153, 7, 26, 1);
 
     cairo_restore(cr);
 }

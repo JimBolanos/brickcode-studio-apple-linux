@@ -81,6 +81,27 @@
     font-size: 12px; color: var(--muted); background: var(--bg);
   }
   .note b { color: var(--fg); }
+  [hidden] { display: none !important; }
+
+  /* The hub panel of the Robot Inventor page: what the hub prints, and the
+     state of the Bluetooth link. */
+  #hubBox { flex: 0 0 34%; display: flex; flex-direction: column; min-height: 0;
+            border-top: 1px solid var(--border); }
+  #hubBox .sidehead { border-bottom: 1px solid var(--border); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted);
+         display: inline-block; flex: 0 0 auto; }
+  .dot.on { background: #2FBF5B; box-shadow: 0 0 0 3px rgba(47,191,91,.18); }
+  .dot.busy { background: #F3BC00; }
+  pre#hubOut {
+    flex: 1 1 auto; margin: 0; padding: 10px 15px; overflow: auto;
+    background: var(--code-bg); color: var(--code-fg);
+    font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  pre#hubOut .sys { color: var(--muted); }
+  pre#hubOut .bad { color: #FF6B6B; }
+  button:disabled { opacity: .45; cursor: default; filter: none !important; }
+  .bar { height: 3px; background: var(--accent); width: 0; transition: width .15s; }
   footer {
     flex: 0 0 auto; background: var(--panel);
     border-top: 1px solid var(--border); padding: 7px 14px;
@@ -152,7 +173,7 @@
 <header>
   <div class="brand"><svg class="appicon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="26" height="26"><defs><linearGradient id="pbIcon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C2A4A"/><stop offset="1" stop-color="#121A30"/></linearGradient></defs><rect width="512" height="512" rx="112.64" fill="url(#pbIcon)"/><rect x="66" y="92" width="380" height="340" rx="44" fill="#787E88"/><rect x="66" y="84" width="380" height="336" rx="44" fill="#DEE2E8"/><rect x="80" y="92" width="352" height="20" rx="10" fill="#F4F6FA"/><rect x="112" y="128" width="288" height="138" rx="16" fill="#3C4048"/><rect x="122" y="138" width="268" height="118" rx="10" fill="#96B08C"/><g fill="#223422"><rect x="196" y="170" width="22" height="22" rx="3"/><rect x="296" y="170" width="22" height="22" rx="3"/><rect x="196" y="214" width="108" height="12" rx="5"/><rect x="184" y="200" width="16" height="14" rx="5"/><rect x="300" y="200" width="16" height="14" rx="5"/></g><g fill="#464C58"><rect x="112" y="292" width="64" height="48" rx="12"/><rect x="336" y="292" width="64" height="48" rx="12"/><rect x="180" y="362" width="152" height="30" rx="12"/></g><ellipse cx="256" cy="316" rx="46" ry="34" fill="#FA8C14"/><ellipse cx="256" cy="310" rx="32" ry="18" fill="#FFB046"/><g fill="#282C34"><rect x="112" y="404" width="52" height="20" rx="6"/><rect x="176" y="404" width="52" height="20" rx="6"/><rect x="240" y="404" width="52" height="20" rx="6"/><rect x="304" y="404" width="52" height="20" rx="6"/></g></svg><span class="brandname">BrickCode Studio</span></div>
   <div class="title">Pybricks Blocks</div>
-  <div class="tag">for the MINDSTORMS EV3</div>
+  <div class="tag" id="tag">for the MINDSTORMS EV3</div>
   <div class="spacer"></div>
   <button id="btnExample">Example</button>
   <button id="btnClear">Clear</button>
@@ -160,6 +181,10 @@
   <button id="btnSave" title="Save as (Ctrl/Cmd+S)">Save as…</button>
   <button id="btnTheme">Light</button>
   <button id="btnCopy" class="go">Copy Python</button>
+  <button id="btnUsb" hidden title="Connect to the EV3 on the USB cable">USB</button>
+  <button id="btnBle" hidden title="Connect to a hub running Pybricks, over Bluetooth">Connect hub</button>
+  <button id="btnStop" hidden title="Stop the program on the hub">&#9632; Stop</button>
+  <button id="btnRun" class="go" hidden title="Send the program to the hub and start it (F5)">&#9654; Run on hub</button>
 </header>
 
 <main>
@@ -168,7 +193,13 @@
     <div class="sidehead"><span>Generated Python</span>
       <span class="count" id="lines">0 lines</span></div>
     <pre id="out"></pre>
-    <div class="note">
+    <div id="hubBox" hidden>
+      <div class="sidehead"><span class="dot" id="hubDot"></span><span id="hubName">Hub</span>
+        <span class="count" id="hubState">not connected</span></div>
+      <div class="bar" id="hubBar"></div>
+      <pre id="hubOut"></pre>
+    </div>
+    <div class="note" id="note">
       The blocks only write Python. Getting it onto the brick stays your job:
       paste it into <b>labs.pybricks.com</b> over USB, or save it as
       <code>main.py</code> for the ev3dev build. The EV3 is not supported by
@@ -194,23 +225,45 @@
         <small>Open it here again to keep editing the blocks.</small></span></label>
     <label class="opt"><input type="radio" name="saveFmt" value="py">
       <span><b>Python program</b> (.py)
-        <small>The code for the EV3. It cannot be turned back into blocks.</small></span></label>
+        <small id="pyWhat">The code for the EV3. It cannot be turned back into blocks.</small></span></label>
     <div class="row"><button id="saveCancel">Cancel</button>
       <button id="saveGo" class="go">Save</button></div>
   </div>
 </div>
 
 <script src="blockly.min.js"></script>
+<script src="vendor/mpy-cross/mpy-cross-v6.js"></script>
 <script>
 (function () {
   "use strict";
+
+  /* One source, two pages. build.py writes pybricks-blocks.html for the EV3
+     inventor-blocks.html for the Robot Inventor hub (data-hub="inventor" on
+     its <html>) and spike-blocks.html for the SPIKE Prime hub
+     (data-hub="prime"). The two hubs run the same Pybricks (InventorHub is
+     PrimeHub), so they share every block: INV is either of them, and PRIME
+     only picks the hub, the names and the example. */
+  var HUB = { inventor: "inventor", prime: "prime", technic: "technic", boost: "boost" }[
+              document.documentElement.getAttribute("data-hub")] || "ev3";
+  /* technic-blocks.html (data-hub="technic") is the Technic Hub: the same
+     Powered Up blocks, ports A to D, and no light matrix or speaker. */
+  /* boost-blocks.html (data-hub="boost") is the BOOST Move Hub: the same
+     again, with its two motors built in on A and B. Its Pybricks is the
+     smallest: whole numbers only, no urandom, no Xbox controller and no
+     yaw angle. SMALL is either of the two hubs without a screen. */
+  var INV = HUB !== "ev3", PRIME = HUB === "prime", TECH = HUB === "technic";
+  var MOVEHUB = HUB === "boost", SMALL = TECH || MOVEHUB;
+  var HUB_CLS = PRIME ? "PrimeHub" : TECH ? "TechnicHub" : MOVEHUB ? "MoveHub" : "InventorHub";
+  var HUB_NAME = PRIME ? "SPIKE Prime hub" : TECH ? "Technic Hub"
+               : MOVEHUB ? "BOOST Move Hub" : "Robot Inventor hub";
+  var KIT = PRIME ? "SPIKE Prime" : SMALL ? "SPIKE and Robot Inventor" : "Robot Inventor";
 
   /* The MINDSTORMS Robot Inventor palette, the same values the NQC/NXC
      editor uses, so the two look like one family. */
   var C_EVENT = "#F3BC00", C_MOTOR = "#0085F3", C_MOVE  = "#FA4FC7",
       C_SOUND = "#B765E3", C_CTRL  = "#FFAC15", C_SENSE = "#1BC5EE", C_BT = "#14B8A6",
       C_OPS   = "#00B044", C_VAR   = "#FF8D2F", C_MYB   = "#FD4B52",
-      C_DISP  = "#8B49FC", C_SETUP = "#6E7B91";
+      C_DISP  = "#8B49FC", C_SETUP = "#6E7B91", C_REMOTE = "#0DB89E";
 
   /* Zelos, not Classic: it carries the Scratch palette, which is the one
      MINDSTORMS uses, so Variables comes out orange and My Blocks red
@@ -252,15 +305,42 @@
   /* Every field is one argument of a real Pybricks call. The signatures
      come from pybricks/pybricks-api, not from the rendered docs: the v2
      pages still say the gyro takes positive_direction, and it does not. */
-  var MPORTS = [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]];
+  var MPORTS = INV && !SMALL ? [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["E", "E"], ["F", "F"]]
+                   : [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]];
   var SPORTS = [["1", "S1"], ["2", "S2"], ["3", "S3"], ["4", "S4"]];
   var THEN   = [["hold", "HOLD"], ["brake", "BRAKE"], ["coast", "COAST"]];
   var COLORS = [["black", "BLACK"], ["blue", "BLUE"], ["green", "GREEN"],
                 ["yellow", "YELLOW"], ["red", "RED"], ["white", "WHITE"],
                 ["brown", "BROWN"], ["none", "NONE"]];
   var BT_CHANNELS = [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]];
-  var BUTTONS = [["centre", "CENTER"], ["left", "LEFT"], ["right", "RIGHT"],
-                 ["up", "UP"], ["down", "DOWN"]];
+  /* The hub's centre button stops a Pybricks program, so the Robot Inventor
+     page offers the other three. */
+  var BUTTONS = INV ? [["left \u25C0", "LEFT"], ["right \u25B6", "RIGHT"], ["Bluetooth", "BLUETOOTH"]]
+                    : [["centre", "CENTER"], ["left", "LEFT"], ["right", "RIGHT"],
+                       ["up", "UP"], ["down", "DOWN"]];
+  /* The Powered Up colour sensor tells these apart unless told otherwise. */
+  if (INV) COLORS = [["red", "RED"], ["yellow", "YELLOW"], ["green", "GREEN"],
+                     ["blue", "BLUE"], ["white", "WHITE"], ["no colour", "NONE"]];
+  var HUBCOLORS = [["red", "RED"], ["orange", "ORANGE"], ["yellow", "YELLOW"],
+                   ["green", "GREEN"], ["cyan", "CYAN"], ["blue", "BLUE"],
+                   ["violet", "VIOLET"], ["magenta", "MAGENTA"], ["white", "WHITE"],
+                   ["off", "OFF"]];
+
+  /* The icons built into Pybricks, as the docs draw them (pybricks-api,
+     parameters.Icon), so each one is shown as a picture in its dropdown. */
+  var ICONS = {"UP": ["00100", "01110", "11111", "01110", "01110"], "DOWN": ["01110", "01110", "11111", "01110", "00100"], "LEFT": ["00100", "01111", "11111", "01111", "00100"], "RIGHT": ["00100", "11110", "11111", "11110", "00100"], "ARROW_RIGHT_UP": ["00111", "00011", "00101", "01000", "10000"], "ARROW_RIGHT_DOWN": ["10000", "01000", "00101", "00011", "00111"], "ARROW_LEFT_UP": ["11100", "11000", "10100", "00010", "00001"], "ARROW_LEFT_DOWN": ["00001", "00010", "10100", "11000", "11100"], "ARROW_UP": ["00100", "01110", "10101", "00100", "00100"], "ARROW_DOWN": ["00100", "00100", "10101", "01110", "00100"], "ARROW_LEFT": ["00100", "01000", "11111", "01000", "00100"], "ARROW_RIGHT": ["00100", "00010", "11111", "00010", "00100"], "HAPPY": ["11011", "11011", "00000", "10001", "01110"], "SAD": ["11011", "11011", "00000", "01110", "10001"], "EYE_LEFT": ["00000", "00000", "11000", "11000", "00000"], "EYE_RIGHT": ["00000", "00000", "00011", "00011", "00000"], "EYE_LEFT_BLINK": ["00000", "00000", "00000", "11000", "00000"], "EYE_RIGHT_BLINK": ["00000", "00000", "00000", "00011", "00000"], "EYE_RIGHT_BROW": ["00000", "00011", "00000", "00000", "00000"], "EYE_LEFT_BROW": ["00000", "11000", "00000", "00000", "00000"], "EYE_LEFT_BROW_UP": ["11000", "00000", "00000", "00000", "00000"], "EYE_RIGHT_BROW_UP": ["00011", "00000", "00000", "00000", "00000"], "HEART": ["01010", "11111", "11111", "01110", "00100"], "PAUSE": ["00000", "01010", "01010", "01010", "00000"], "EMPTY": ["00000", "00000", "00000", "00000", "00000"], "FULL": ["11111", "11111", "11111", "11111", "11111"], "SQUARE": ["00000", "01110", "01110", "01110", "00000"], "TRIANGLE_RIGHT": ["01000", "01100", "01110", "01100", "01000"], "TRIANGLE_LEFT": ["00010", "00110", "01110", "00110", "00010"], "TRIANGLE_UP": ["00000", "00100", "01110", "11111", "00000"], "TRIANGLE_DOWN": ["00000", "11111", "01110", "00100", "00000"], "CIRCLE": ["01110", "11111", "11111", "11111", "01110"], "CLOCKWISE": ["11110", "10010", "10010", "10111", "00010"], "COUNTERCLOCKWISE": ["01111", "01001", "01001", "11101", "01000"], "TRUE": ["00001", "00010", "10100", "01000", "00000"], "FALSE": ["10001", "01010", "00100", "01010", "10001"]};
+  function gridSvg(rows, on, off, px) {
+    var s = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 25 25' width='" + px +
+            "' height='" + px + "'>";
+    for (var r = 0; r < 5; r++) for (var c = 0; c < 5; c++)
+      s += "<rect x='" + (c * 5 + .6) + "' y='" + (r * 5 + .6) + "' width='3.8' height='3.8' rx='.9' fill='" +
+           (rows[r].charAt(c) === "1" ? on : off) + "'/>";
+    return "data:image/svg+xml;utf8," + encodeURIComponent(s + "</svg>");
+  }
+  var ICON_OPTS = Object.keys(ICONS).map(function (k) {
+    return [{ src: gridSvg(ICONS[k], "#FFFFFF", "rgba(255,255,255,.22)", 30), width: 30, height: 30,
+              alt: k.toLowerCase().replace(/_/g, " ") }, k];
+  });
 
   var DEFS = [
     /* ---------------------------------------------------------- Events */
@@ -274,10 +354,12 @@
       args0: [{ type: "input_dummy" }, { type: "input_statement", name: "DO", check: "Action" }],
       colour: C_EVENT,
       tooltip: "Everything inside runs when you start the program." },
-    { type: "pb_button", message0: "is the %1 button pressed?",
+    { type: "pb_button", message0: INV ? "is the %1 button pressed?" : "is the EV3 %1 button pressed?",
       args0: [{ type: "field_dropdown", name: "BTN", options: BUTTONS }],
       output: "Boolean", colour: C_SENSE,
-      tooltip: "True while that button on the brick is held down." },
+      tooltip: INV ? "True while that button on the hub is held down. The centre button " +
+                     "is left out: in Pybricks it stops the program."
+                   : "True while that button on the brick is held down." },
     { type: "pb_wait_until", message0: "wait until %1",
       args0: [{ type: "input_value", name: "COND", check: "Boolean" }],
       previousStatement: null, nextStatement: null, colour: C_EVENT,
@@ -285,7 +367,7 @@
 
     /* ---------------------------------------------------------- Motors */
     { type: "pb_motor_for", message0: "motor %1 run for %2 %3 at %4 %% speed",
-      args0: [{ type: "field_dropdown", name: "PORT", options: [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]] },
+      args0: [{ type: "field_dropdown", name: "PORT", options: MPORTS },
               { type: "input_value", name: "AMT", check: "Number" },
               { type: "field_dropdown", name: "UNIT", options: [["seconds", "SEC"], ["degrees", "DEG"], ["rotations", "ROT"]] },
               { type: "input_value", name: "PCT", check: "Number" }],
@@ -294,23 +376,23 @@
                "own turns, so they are exact. 100 % is 1000 \u00B0/s. A negative " +
                "speed turns the other way." },
     { type: "pb_motor_on", message0: "start motor %1 at %2 %% speed",
-      args0: [{ type: "field_dropdown", name: "PORT", options: [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]] },
+      args0: [{ type: "field_dropdown", name: "PORT", options: MPORTS },
               { type: "input_value", name: "PCT", check: "Number" }],
       previousStatement: null, nextStatement: null, colour: C_MOTOR,
       tooltip: "Keeps running. The program carries on. 100 % is 1000 \u00B0/s. " +
                "A negative speed turns the other way." },
     { type: "pb_m_stop", message0: "stop motor %1 %2",
-      args0: [{ type: "field_dropdown", name: "PORT", options: [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]] },
+      args0: [{ type: "field_dropdown", name: "PORT", options: MPORTS },
               { type: "field_dropdown", name: "HOW", options:
                 [["brake", "brake"], ["coast", "stop"], ["hold", "hold"]] }],
       previousStatement: null, nextStatement: null, colour: C_MOTOR,
       tooltip: "brake slows it, coast lets it spin free, hold keeps the angle." },
     { type: "pb_motor_reset", message0: "reset motor %1 degrees counted",
-      args0: [{ type: "field_dropdown", name: "PORT", options: [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]] }],
+      args0: [{ type: "field_dropdown", name: "PORT", options: MPORTS }],
       previousStatement: null, nextStatement: null, colour: C_MOTOR,
       tooltip: "Sets the count of degrees back to 0." },
     { type: "pb_m_angle", message0: "motor %1 degrees counted",
-      args0: [{ type: "field_dropdown", name: "PORT", options: [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]] }],
+      args0: [{ type: "field_dropdown", name: "PORT", options: MPORTS }],
       output: "Number", colour: C_MOTOR,
       tooltip: "The degrees counted since the last reset." },
     { type: "pb_m_stop_all", message0: "stop all motors",
@@ -398,12 +480,19 @@
     { type: "pb_base_set",
       message0: "set movement motors to %1",
       args0: [{ type: "field_dropdown", name: "PAIR", options:
-                [["B+C", "BC"], ["A+D", "AD"], ["A+B", "AB"], ["C+D", "CD"]] }],
+                SMALL ? [["A+B", "AB"], ["C+D", "CD"], ["B+A", "BA"], ["D+C", "DC"]]
+                : INV ? [["A+B", "AB"], ["A+E", "AE"], ["E+F", "EF"], ["C+D", "CD"],
+                       ["B+A", "BA"], ["F+E", "FE"]]
+                    : [["B+C", "BC"], ["A+D", "AD"], ["A+B", "AB"], ["C+D", "CD"]] }],
       previousStatement: null, nextStatement: null, colour: C_MOVE,
-      tooltip: "The first letter is the left wheel. Without this block the " +
-               "robot uses B+C. The code assumes the wheels and axle of the EV3 " +
-               "kit (56 mm wheels, 114 mm apart); the two numbers are in the " +
-               "Python if yours differ." },
+      tooltip: INV ? "The first letter is the left wheel. Without this block the robot " +
+                     "uses A+B. The left motor is set up turning counterclockwise, as it " +
+                     "faces the other way. The code assumes 56 mm wheels 112 mm apart; " +
+                     "the two numbers are in the Python if yours differ."
+                   : "The first letter is the left wheel. Without this block the " +
+                     "robot uses B+C. The code assumes the wheels and axle of the EV3 " +
+                     "kit (56 mm wheels, 114 mm apart); the two numbers are in the " +
+                     "Python if yours differ." },
     { type: "pb_move_speed", message0: "set movement speed to %1 %%",
       args0: [{ type: "input_value", name: "PCT", check: "Number" }],
       previousStatement: null, nextStatement: null, colour: C_MOVE,
@@ -635,10 +724,12 @@
     { type: "pb_print_term", message0: "print %1 in the terminal",
       args0: [{ type: "input_value", name: "WHAT" }],
       previousStatement: null, nextStatement: null, colour: C_DISP,
-      tooltip: "Writes to the terminal of the computer the program is running " +
-               "from, not to the EV3's screen. print()." },
-    { type: "pb_light", message0: "brick light %1",
-      args0: [{ type: "field_dropdown", name: "COLOR", options:
+      tooltip: INV ? "Writes a line in the Hub panel of this page, while the hub is " +
+                     "connected and running the program. print()."
+                   : "Writes to the terminal of the computer the program is running " +
+                     "from, not to the EV3's screen. print()." },
+    { type: "pb_light", message0: SMALL ? "hub light %1" : INV ? "hub button light %1" : "brick light %1",
+      args0: [{ type: "field_dropdown", name: "COLOR", options: INV ? HUBCOLORS :
                 [["green", "GREEN"], ["orange", "ORANGE"], ["red", "RED"],
                  ["off", "OFF"]] }],
       previousStatement: null, nextStatement: null, colour: C_SOUND },
@@ -662,15 +753,15 @@
       args0: [{ type: "field_device", name: "DEV", kinds: ["touch", "ntouch"] }],
       output: "Boolean", colour: C_SENSE },
     { type: "pb_color", message0: "colour sensor %1 sees %2 ?",
-      args0: [{ type: "field_device", name: "DEV", kinds: ["color", "ncolor"] },
+      args0: [{ type: "field_device", name: "DEV", kinds: ["color", "ncolor", "cdist"] },
               { type: "field_dropdown", name: "COLOR", options: COLORS }],
       output: "Boolean", colour: C_SENSE },
     { type: "pb_reflection", message0: "colour sensor %1 reflection %%",
-      args0: [{ type: "field_device", name: "DEV", kinds: ["color", "ncolor", "nlight"] }],
+      args0: [{ type: "field_device", name: "DEV", kinds: ["color", "ncolor", "nlight", "cdist"] }],
       output: "Number", colour: C_SENSE,
       tooltip: "0 on black, 100 on white, measured with its own red light." },
     { type: "pb_ambient", message0: "colour sensor %1 ambient light %%",
-      args0: [{ type: "field_device", name: "DEV", kinds: ["color", "ncolor", "nlight"] }],
+      args0: [{ type: "field_device", name: "DEV", kinds: ["color", "ncolor", "nlight", "cdist"] }],
       output: "Number", colour: C_SENSE },
     { type: "pb_rgb", message0: "colour sensor %1 amount of %2 %%",
       args0: [{ type: "field_device", name: "DEV", kinds: ["color", "ncolor"] },
@@ -699,6 +790,33 @@
       args0: [{ type: "field_device", name: "DEV", kinds: ["infra"] }],
       output: "Number", colour: C_SENSE,
       tooltip: "0 is closest, 100 is farthest. Not millimetres." },
+    /* The EV3 infrared beacon (and remote) as the infrared sensor sees it:
+       ev3devices.InfraredSensor.beacon(channel) and buttons(channel). */
+    { type: "pb_beacon_seen", message0: "infrared sensor %1 sees the beacon on channel %2 ?",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["infra"] },
+              { type: "field_dropdown", name: "CH", options: BT_CHANNELS.slice(0, 4) }],
+      output: "Boolean", colour: C_SENSE,
+      tooltip: "True while the beacon on that channel (the red slider on it) is on and in sight." },
+    { type: "pb_beacon", message0: "infrared sensor %1 beacon channel %2 %3",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["infra"] },
+              { type: "field_dropdown", name: "CH", options: BT_CHANNELS.slice(0, 4) },
+              { type: "field_dropdown", name: "WHAT", options:
+                [["distance %", "0"], ["angle \u00B0", "1"]] }],
+      output: "Number", colour: C_SENSE,
+      tooltip: "Distance 0 to 100 %; angle from -75 to 75 degrees, 0 straight ahead. " +
+               "With no beacon in sight: distance 100, angle 0." },
+    { type: "pb_ir_remote", message0: "infrared sensor %1 remote channel %2 button %3 pressed?",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["infra"] },
+              { type: "field_dropdown", name: "CH", options: BT_CHANNELS.slice(0, 4) },
+              { type: "field_dropdown", name: "BTN", options:
+                [["left up", "LEFT_UP"], ["left down", "LEFT_DOWN"], ["right up", "RIGHT_UP"],
+                 ["right down", "RIGHT_DOWN"], ["beacon (top)", "BEACON"]] }],
+      output: "Boolean", colour: C_SENSE,
+      tooltip: "A button of the EV3 infrared remote set to that channel (the red slider)." },
+    { type: "pb_temperature", message0: "temperature sensor %1 \u00B0C",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["ntemp"] }],
+      output: "Number", colour: C_SENSE,
+      tooltip: "The NXT temperature sensor, in degrees Celsius." },
 
     /* ------------------------------------------------------- Bluetooth */
     { type: "pb_bt_wait", message0: "wait for the other EV3 to connect",
@@ -806,6 +924,327 @@
       output: "Boolean", colour: C_OPS }
   ];
 
+  /* ------------------------------------------- the Robot Inventor hub only
+     Pybricks on the hub (pybricks-api: hubs.InventorHub, pupdevices,
+     iodevices.XboxController), in the layout of the Robot Inventor app. */
+  var PAD_SVG = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'>" +
+    "<path fill='#fff' d='M9 3h14c3 0 4.600 1.600 5.700 5.200l2 8.600c.7 3-1 5.200-3.600 5.200-1.600 0-2.700-.8-3.800-2.200L21 17H11l-2.300 2.800C7.600 21.200 6.500 22 4.900 22c-2.600 0-4.300-2.200-3.600-5.200l2-8.600C4.400 4.600 6 3 9 3z'/>" +
+    "<path fill='" + C_REMOTE + "' d='M8 8.500h2v2h2v2h-2v2H8v-2H6v-2h2zM21.500 8.500a1.300 1.300 0 110 2.600 1.300 1.300 0 010-2.600zM24.500 12a1.300 1.300 0 110 2.600 1.300 1.300 0 010-2.600z'/></svg>";
+  /* the Powered Up remote: a bar with a + / red / - column either side */
+  var REMOTE_SVG = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'>" +
+    "<rect x='5' y='1.500' width='22' height='21' rx='5' fill='#fff'/>" +
+    "<g fill='" + C_REMOTE + "'><circle cx='11' cy='6.500' r='2'/><circle cx='21' cy='6.500' r='2'/>" +
+    "<circle cx='11' cy='17.500' r='2'/><circle cx='21' cy='17.500' r='2'/></g>" +
+    "<circle cx='11' cy='12' r='2.200' fill='#E23B3B'/><circle cx='21' cy='12' r='2.200' fill='#E23B3B'/>" +
+    "<circle cx='16' cy='12' r='1.500' fill='#2FBF5B'/></svg>";
+  function icon(svg, alt) {
+    return { type: "field_image", src: "data:image/svg+xml;utf8," + encodeURIComponent(svg),
+             width: 30, height: 22, alt: alt };
+  }
+  function padIcon() { return icon(PAD_SVG, "Xbox controller"); }
+  function remoteIcon() { return icon(REMOTE_SVG, "Powered Up remote"); }
+  var XB_SIDE = [["left", "left"], ["right", "right"]];
+  var XB_BUTTONS = [["A", "A"], ["B", "B"], ["X", "X"], ["Y", "Y"],
+    ["LB (left bumper)", "LB"], ["RB (right bumper)", "RB"],
+    ["left stick press", "LJ"], ["right stick press", "RJ"],
+    ["View", "VIEW"], ["Menu", "MENU"], ["Xbox", "GUIDE"],
+    ["D-pad up", "UP"], ["D-pad down", "DOWN"], ["D-pad left", "LEFT"], ["D-pad right", "RIGHT"]];
+  var RC_BUTTONS = [["left +", "LEFT_PLUS"], ["left red", "LEFT"], ["left \u2212", "LEFT_MINUS"],
+    ["right +", "RIGHT_PLUS"], ["right red", "RIGHT"], ["right \u2212", "RIGHT_MINUS"],
+    ["green", "CENTER"]];
+  var SIDES = [["top", "TOP"], ["bottom", "BOTTOM"], ["left", "LEFT"], ["right", "RIGHT"],
+               ["front", "FRONT"], ["back", "BACK"]];
+
+  /* A 5 x 5 picture you draw by clicking, like the Robot Inventor app's
+     light matrix block. The value is 25 characters of 0 and 1, row by row. */
+  class FieldMatrix extends Blockly.Field {
+    constructor(value) {
+      super(value || "0000001010000001000101110");
+      this.SERIALIZABLE = true;
+      this.CURSOR = "pointer";
+    }
+    static fromJson(o) { return new FieldMatrix(o.value); }
+    doClassValidation_(v) { return /^[01]{25}$/.test(String(v)) ? String(v) : null; }
+    rows_() {
+      var v = this.getValue() || "", out = [];
+      for (var r = 0; r < 5; r++) out.push(v.substr(r * 5, 5));
+      return out;
+    }
+    initView() {
+      this.size_ = new Blockly.utils.Size(34, 34);
+      this.img_ = Blockly.utils.dom.createSvgElement("image",
+        { height: 34, width: 34 }, this.fieldGroup_);
+      this.render_();
+    }
+    render_() {
+      if (this.img_) this.img_.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href",
+        gridSvg(this.rows_(), "#FFFFFF", "rgba(0,0,0,.28)", 34));
+      this.size_ = new Blockly.utils.Size(34, 34);
+    }
+    getText() { return this.getValue(); }
+    showEditor_() {
+      var self = this, div = document.createElement("div");
+      div.style.cssText = "display:grid;grid-template-columns:repeat(5,26px);gap:5px;padding:9px;";
+      var cells = [];
+      for (var i = 0; i < 25; i++) (function (i) {
+        var c = document.createElement("div");
+        c.style.cssText = "width:26px;height:26px;border-radius:6px;cursor:pointer;" +
+                          "border:1px solid rgba(0,0,0,.25);";
+        c.onclick = function () {
+          var v = self.getValue();
+          v = v.substr(0, i) + (v.charAt(i) === "1" ? "0" : "1") + v.substr(i + 1);
+          self.setValue(v); paint();
+        };
+        cells.push(c); div.appendChild(c);
+      })(i);
+      function paint() {
+        var v = self.getValue();
+        cells.forEach(function (c, i) {
+          c.style.background = v.charAt(i) === "1" ? "#FFFFFF" : "rgba(0,0,0,.35)"; });
+      }
+      paint();
+      Blockly.DropDownDiv.getContentDiv().appendChild(div);
+      Blockly.DropDownDiv.setColour(C_DISP, C_DISP);
+      Blockly.DropDownDiv.showPositionedByField(this);
+    }
+  }
+  Blockly.fieldRegistry.register("field_matrix", FieldMatrix);
+
+  var INV_DEFS = [
+    /* ---- Display: the 5 x 5 light matrix ---- */
+    { type: "pb_mx_icon", message0: "show %1",
+      args0: [{ type: "field_dropdown", name: "ICON", options: ICON_OPTS }],
+      previousStatement: null, nextStatement: null, colour: C_DISP,
+      tooltip: "One of the icons built into Pybricks, on the hub's 5 x 5 lights. " +
+               "It stays until something else is shown." },
+    { type: "pb_mx_image", message0: "show %1",
+      args0: [{ type: "field_matrix", name: "GRID" }],
+      previousStatement: null, nextStatement: null, colour: C_DISP,
+      tooltip: "Click the picture to draw your own: each square is one light." },
+    { type: "pb_mx_text", message0: "write %1",
+      args0: [{ type: "input_value", name: "WHAT" }],
+      previousStatement: null, nextStatement: null, colour: C_DISP,
+      tooltip: "Scrolls the text across the lights. The program waits until it is done." },
+    { type: "pb_mx_number", message0: "show number %1",
+      args0: [{ type: "input_value", name: "NUM", check: "Number" }],
+      previousStatement: null, nextStatement: null, colour: C_DISP,
+      tooltip: "A whole number from -99 to 99, without scrolling." },
+    { type: "pb_mx_pixel", message0: "turn on light row %1 column %2 at %3 %%",
+      args0: [{ type: "input_value", name: "ROW", check: "Number" },
+              { type: "input_value", name: "COL", check: "Number" },
+              { type: "input_value", name: "PCT", check: "Number" }],
+      inputsInline: true, previousStatement: null, nextStatement: null, colour: C_DISP,
+      tooltip: "Rows and columns go from 1 to 5; 1, 1 is the top left. " +
+               "Brightness from 0 to 100." },
+    { type: "pb_mx_off", message0: "turn off the lights",
+      previousStatement: null, nextStatement: null, colour: C_DISP },
+    { type: "pb_mx_orient", message0: "set the lights' up side to %1",
+      args0: [{ type: "field_dropdown", name: "SIDE", options:
+                [["top", "TOP"], ["left", "LEFT"], ["right", "RIGHT"], ["bottom", "BOTTOM"]] }],
+      previousStatement: null, nextStatement: null, colour: C_DISP,
+      tooltip: "Turns what the lights show, for a hub mounted sideways or upside down." },
+
+    /* ---- Light & Sound ---- */
+    { type: "pb_us_lights", message0: "distance sensor %1 lights at %2 %%",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["ultra"] },
+              { type: "input_value", name: "PCT", check: "Number" }],
+      previousStatement: null, nextStatement: null, colour: C_SOUND,
+      tooltip: "The four lights around the distance sensor's eyes, 0 to 100." },
+
+    { type: "pb_cds_light", message0: "colour and distance sensor %1 light %2",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["cdist"] },
+              { type: "field_dropdown", name: "COLOR", options:
+                [["red", "RED"], ["green", "GREEN"], ["blue", "BLUE"], ["off", "OFF"]] }],
+      previousStatement: null, nextStatement: null, colour: C_SOUND,
+      tooltip: "The light in the BOOST colour and distance sensor." },
+
+    /* ---- Sensors ---- */
+    { type: "pb_cds_distance", message0: "colour and distance sensor %1 distance %%",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["cdist"] }],
+      output: "Number", colour: C_SENSE,
+      tooltip: "0 % is closest, 100 % farthest, measured with infrared light." },
+    { type: "pb_tilt_sensor", message0: "tilt sensor %1 %2 angle",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["tilt"] },
+              { type: "field_dropdown", name: "AXIS", options: [["pitch", "0"], ["roll", "1"]] }],
+      output: "Number", colour: C_SENSE,
+      tooltip: "The WeDo 2.0 tilt sensor, in degrees: pitch is nose up and down, " +
+               "roll is side to side." },
+    { type: "pb_ir_reflection", message0: "infrared sensor %1 reflection %%",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["infra"] }],
+      output: "Number", colour: C_SENSE,
+      tooltip: "The WeDo 2.0 motion sensor: 0 % is no reflection, 100 % high." },
+    { type: "pb_ir_count", message0: "infrared sensor %1 objects counted",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["infra"] }],
+      output: "Number", colour: C_SENSE,
+      tooltip: "How many objects have passed in front of the sensor." },
+    { type: "pb_hsv", message0: "colour sensor %1 %2",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["color", "cdist"] },
+              { type: "field_dropdown", name: "CH", options:
+                [["hue", "h"], ["saturation %", "s"], ["brightness %", "v"]] }],
+      output: "Number", colour: C_SENSE,
+      tooltip: "Hue from 0 to 359; saturation and brightness from 0 to 100." },
+    { type: "pb_force_pressed", message0: "force sensor %1 pressed?",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["force"] }],
+      output: "Boolean", colour: C_SENSE },
+    { type: "pb_force", message0: "force sensor %1 force N",
+      args0: [{ type: "field_device", name: "DEV", kinds: ["force"] }],
+      output: "Number", colour: C_SENSE,
+      tooltip: "In newtons, up to about 10." },
+    { type: "pb_tilt", message0: "hub %1 angle",
+      args0: [{ type: "field_dropdown", name: "AXIS", options:
+                [["pitch", "0"], ["roll", "1"]] }],
+      output: "Number", colour: C_SENSE,
+      tooltip: "How far the hub is tilted, in degrees. Pitch is nose up and down, " +
+               "roll is side to side." },
+    { type: "pb_yaw", message0: "hub yaw angle",
+      output: "Number", colour: C_SENSE,
+      tooltip: "Which way the hub is turned, in degrees, counting up as it turns " +
+               "clockwise. hub.imu.heading()." },
+    { type: "pb_yaw_reset", message0: "set hub yaw angle to %1",
+      args0: [{ type: "input_value", name: "ANGLE", check: "Number" }],
+      previousStatement: null, nextStatement: null, colour: C_SENSE },
+    { type: "pb_up", message0: "is the hub's %1 side up?",
+      args0: [{ type: "field_dropdown", name: "SIDE", options: SIDES }],
+      output: "Boolean", colour: C_SENSE,
+      tooltip: "The top side has the lights and buttons; the front has the USB port." },
+
+    /* ---- Remote Control ---- */
+    { type: "pb_xb_stick", message0: "%1 joystick %2 %3",
+      args0: [padIcon(),
+              { type: "field_dropdown", name: "SIDE", options: XB_SIDE },
+              { type: "field_dropdown", name: "AXIS", options: [["x-axis", "0"], ["y-axis", "1"]] }],
+      output: "Number", colour: C_REMOTE,
+      tooltip: "Where the stick is, from -100 to 100. x: left is -100, right is 100. " +
+               "y: down is -100, up is 100. 0 when it is let go (there is a small dead zone)." },
+    { type: "pb_xb_stick_is", message0: "%1 is joystick %2 %3 ?",
+      args0: [padIcon(),
+              { type: "field_dropdown", name: "SIDE", options: XB_SIDE },
+              { type: "field_dropdown", name: "DIR", options: [["up", "UP"], ["down", "DOWN"],
+                 ["left", "LEFT"], ["right", "RIGHT"], ["centered", "CENTER"]] }],
+      output: "Boolean", colour: C_REMOTE,
+      tooltip: "True while the stick is pushed more than half way that way, " +
+               "or while it is centered." },
+    { type: "pb_xb_button", message0: "%1 is button %2 %3 ?",
+      args0: [padIcon(),
+              { type: "field_dropdown", name: "BTN", options: XB_BUTTONS },
+              { type: "field_dropdown", name: "STATE", options: [["pressed", "P"], ["released", "R"]] }],
+      output: "Boolean", colour: C_REMOTE,
+      tooltip: "True while that button on the Xbox controller is held down." },
+    { type: "pb_xb_wait", message0: "%1 wait until button %2 is pressed",
+      args0: [padIcon(), { type: "field_dropdown", name: "BTN", options: XB_BUTTONS }],
+      previousStatement: null, nextStatement: null, colour: C_REMOTE,
+      tooltip: "Holds the program here until that button is pressed." },
+    { type: "pb_xb_trigger", message0: "%1 %2 trigger",
+      args0: [padIcon(), { type: "field_dropdown", name: "SIDE", options: XB_SIDE }],
+      output: "Number", colour: C_REMOTE,
+      tooltip: "How far the trigger is pressed, from 0 to 100." },
+    { type: "pb_xb_rumble", message0: "%1 rumble at %2 %% for %3 ms",
+      args0: [padIcon(),
+              { type: "input_value", name: "POWER", check: "Number" },
+              { type: "input_value", name: "MS", check: "Number" }],
+      inputsInline: true, previousStatement: null, nextStatement: null, colour: C_REMOTE,
+      tooltip: "Makes the controller vibrate. It keeps going while the program continues." },
+    { type: "pb_rc_button", message0: "%1 is remote button %2 pressed?",
+      args0: [remoteIcon(), { type: "field_dropdown", name: "BTN", options: RC_BUTTONS }],
+      output: "Boolean", colour: C_REMOTE,
+      tooltip: "The LEGO Powered Up remote (88010): a + , red and \u2212 button on each " +
+               "side and the green one in the middle." },
+    { type: "pb_rc_wait", message0: "%1 wait until remote button %2 is pressed",
+      args0: [remoteIcon(), { type: "field_dropdown", name: "BTN", options: RC_BUTTONS }],
+      previousStatement: null, nextStatement: null, colour: C_REMOTE },
+    { type: "pb_rc_light", message0: "%1 remote light %2",
+      args0: [remoteIcon(), { type: "field_dropdown", name: "COLOR", options: HUBCOLORS }],
+      previousStatement: null, nextStatement: null, colour: C_REMOTE,
+      tooltip: "The light in the remote's green button." }
+  ];
+  if (INV) DEFS = DEFS.concat(INV_DEFS);
+  if (INV) DEFS.forEach(function (d) {
+    if (d.type === "pb_ultra") d.message0 = "distance sensor %1 distance mm";
+    if (d.type === "pb_print_term") d.message0 = "print %1 in the Hub panel";
+  });
+
+  /* The EV3 page says on every sensor block which family it reads, EV3 or
+     NXT, the way Pybricks Code splits them into "EV3 sensors" and "NXT
+     sensors". The blocks that read both get an NXT twin with the same code
+     behind it; each one lists only its own family's sensors. A project saved
+     before the split is moved onto the right twin as it loads (fromNxt). */
+  var NXT_TWIN = {};          /* base type -> its twin's type */
+  var TWIN_KINDS = {};        /* base type -> the kinds that belong on the twin */
+  if (!INV) (function () {
+    var EV3_KINDS = { pb_touch: ["touch"], pb_color: ["color"], pb_reflection: ["color"],
+                      pb_ambient: ["color"], pb_rgb: ["color"], pb_ultra: ["ultra"] };
+    var NXT_KINDS = { pb_touch: ["ntouch"], pb_color: ["ncolor"], pb_reflection: ["ncolor", "nlight"],
+                      pb_ambient: ["ncolor", "nlight"], pb_rgb: ["ncolor"], pb_ultra: ["nultra"] };
+    var EV3_ONLY = /^pb_(gyro_angle|gyro_speed|gyro_reset|infra|beacon_seen|beacon|ir_remote)$/;
+    var NXT_ONLY = /^pb_(sound_level|temperature)$/;
+    var twins = [];
+    DEFS.forEach(function (d) {
+      if (EV3_KINDS[d.type]) {
+        var t = JSON.parse(JSON.stringify(d));
+        d.args0[0].kinds = EV3_KINDS[d.type];
+        t.args0[0].kinds = NXT_KINDS[d.type];
+        t.message0 = "NXT " + (NXT_KINDS[d.type].length > 1
+          ? d.message0.replace("colour sensor", "colour or light sensor") : d.message0);
+        d.message0 = "EV3 " + d.message0;
+        t.type = d.type.replace(/^pb_/, "pb_nxt_");
+        NXT_TWIN[d.type] = t.type;
+        TWIN_KINDS[d.type] = NXT_KINDS[d.type];
+        twins.push(t);
+      } else if (EV3_ONLY.test(d.type)) d.message0 = "EV3 " + d.message0;
+      else if (NXT_ONLY.test(d.type)) d.message0 = "NXT " + d.message0;
+    });
+    DEFS = DEFS.concat(twins);
+  })();
+  /* The same on the Robot Inventor and SPIKE Prime pages: the kit's own
+     sensors (SPIKE parts, which the Robot Inventor uses too; the force
+     sensor is SPIKE only), the BOOST colour and distance sensor, and the
+     WeDo 2.0 tilt and infrared sensors. The colour blocks that read both the
+     kit's sensor and BOOST's get a BOOST twin (pb_boost_...). */
+  var FAM = PRIME || SMALL ? "SPIKE" : "Inventor";
+  if (INV) (function () {
+    var BOOST = { pb_color: 1, pb_reflection: 1, pb_ambient: 1, pb_hsv: 1 };
+    var KIT = /^pb_(ultra|us_lights)$/, SPIKE_ONLY = /^pb_force(_pressed)?$/;
+    var WEDO = /^pb_(tilt_sensor|infra|ir_reflection|ir_count)$/, CDS = /^pb_cds_/;
+    var twins = [];
+    DEFS.forEach(function (d) {
+      if (BOOST[d.type]) {
+        var t = JSON.parse(JSON.stringify(d));
+        d.args0[0].kinds = ["color"];
+        t.args0[0].kinds = ["cdist"];
+        t.message0 = d.message0.replace("colour sensor", "BOOST colour and distance sensor");
+        d.message0 = FAM + " " + d.message0;
+        t.type = d.type.replace(/^pb_/, "pb_boost_");
+        NXT_TWIN[d.type] = t.type;
+        TWIN_KINDS[d.type] = ["cdist"];
+        twins.push(t);
+      } else if (KIT.test(d.type)) d.message0 = FAM + " " + d.message0;
+      else if (SPIKE_ONLY.test(d.type)) d.message0 = "SPIKE " + d.message0;
+      else if (CDS.test(d.type)) d.message0 = d.message0.replace("colour and distance", "BOOST colour and distance");
+      else if (WEDO.test(d.type)) d.message0 = "WeDo " + d.message0;
+    });
+    DEFS = DEFS.concat(twins);
+  })();
+
+  function fromNxt(dom) {
+    var kinds = {}, all = dom.getElementsByTagName("block"), i;
+    function field(b, name) {
+      for (var c = b.firstElementChild; c; c = c.nextElementSibling)
+        if (c.tagName.toLowerCase() === "field" && c.getAttribute("name") === name)
+          return c.textContent;
+      return null;
+    }
+    for (i = 0; i < all.length; i++) {
+      var ty = all[i].getAttribute("type") || "";
+      if (/^pb_dev_/.test(ty)) kinds[field(all[i], "NAME")] = ty.slice(7);
+    }
+    for (i = 0; i < all.length; i++) {
+      var base = all[i].getAttribute("type"), twin = NXT_TWIN[base];
+      var k = twin && kinds[field(all[i], "DEV")];
+      if (k && TWIN_KINDS[base].indexOf(k) >= 0) all[i].setAttribute("type", twin);
+    }
+    return dom;
+  }
+
   /* Two kinds of statement, kept apart by their connection checks: Actions
      go under "when the program starts", Devices go under "set up". Without
      this a motor declaration could be dropped into a loop. Blockly's own
@@ -829,7 +1268,7 @@
   var ws;                      /* the workspace, assigned once it exists */
   var loading = false;         /* true while a program is being loaded */
 
-  var BUS_M = [["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"]];
+  var BUS_M = MPORTS;   /* on the hub, sensors share ports A to F with the motors */
   var BUS_S = [["S1", "S1"], ["S2", "S2"], ["S3", "S3"], ["S4", "S4"]];
 
   /* One row per kind of device. `mod` and `cls` are the Pybricks module and
@@ -837,26 +1276,43 @@
      NXT touch, colour and ultrasonic sensors share their names with the EV3
      ones and the two cannot both be imported plain. `base` is the name a
      new block starts with. */
-  var KINDS = {
+  var KINDS = INV ? {
+    hub:   { label: "hub",                cls: "InventorHub",      mod: "hubs",       base: "hub" },
+    motor: { label: "motor",              cls: "Motor",            mod: "pupdevices", base: "motor", bus: "M" },
+    color: { label: FAM + " colour sensor",   cls: "ColorSensor",      mod: "pupdevices", base: "color", bus: "M" },
+    ultra: { label: FAM + " distance sensor", cls: "UltrasonicSensor", mod: "pupdevices", base: "distance", bus: "M" },
+    force: { label: "SPIKE force sensor", cls: "ForceSensor",      mod: "pupdevices", base: "force", bus: "M" },
+    /* the Powered Up sensors from the BOOST and WeDo 2.0 sets, on the same ports */
+    cdist: { label: "BOOST colour and distance sensor", cls: "ColorDistanceSensor", mod: "pupdevices", base: "color_distance", bus: "M" },
+    tilt:  { label: "WeDo tilt sensor",   cls: "TiltSensor",       mod: "pupdevices", base: "tilt", bus: "M" },
+    infra: { label: "WeDo infrared sensor", cls: "InfraredSensor", mod: "pupdevices", base: "infrared", bus: "M" },
+    remote:{ label: "Powered Up remote",  cls: "Remote",           mod: "pupdevices", base: "remote" },
+    xbox:  { label: "Xbox controller",    cls: "XboxController",   mod: "iodevices",  base: "controller" },
+    drive: { label: "drive base",         cls: "DriveBase",        mod: "robotics",   base: "robot" },
+    car:   { label: "car",                cls: "Car",              mod: "robotics",   base: "car" }
+  } : {
     brick: { label: "EV3 brick",          cls: "EV3Brick",         mod: "hubs",       base: "ev3" },
     motor: { label: "motor",              cls: "Motor",            mod: "ev3devices", base: "motor", bus: "M" },
-    touch: { label: "touch sensor",       cls: "TouchSensor",      mod: "ev3devices", base: "touch", bus: "S" },
-    color: { label: "colour sensor",      cls: "ColorSensor",      mod: "ev3devices", base: "color", bus: "S" },
-    gyro:  { label: "gyro sensor",        cls: "GyroSensor",       mod: "ev3devices", base: "gyro", bus: "S" },
-    ultra: { label: "ultrasonic sensor",  cls: "UltrasonicSensor", mod: "ev3devices", base: "ultrasonic", bus: "S" },
-    infra: { label: "infrared sensor",    cls: "InfraredSensor",   mod: "ev3devices", base: "infrared", bus: "S" },
+    touch: { label: "EV3 touch sensor",   cls: "TouchSensor",      mod: "ev3devices", base: "touch", bus: "S" },
+    color: { label: "EV3 colour sensor",  cls: "ColorSensor",      mod: "ev3devices", base: "color", bus: "S" },
+    gyro:  { label: "EV3 gyro sensor",    cls: "GyroSensor",       mod: "ev3devices", base: "gyro", bus: "S" },
+    ultra: { label: "EV3 ultrasonic sensor", cls: "UltrasonicSensor", mod: "ev3devices", base: "ultrasonic", bus: "S" },
+    infra: { label: "EV3 infrared sensor", cls: "InfraredSensor",  mod: "ev3devices", base: "infrared", bus: "S" },
     ntouch:{ label: "NXT touch sensor",   cls: "TouchSensor",      mod: "nxtdevices", alias: "NXTTouchSensor", base: "nxt_touch", bus: "S" },
     nlight:{ label: "NXT light sensor",   cls: "LightSensor",      mod: "nxtdevices", alias: "NXTLightSensor", base: "nxt_light", bus: "S" },
     ncolor:{ label: "NXT colour sensor",  cls: "ColorSensor",      mod: "nxtdevices", alias: "NXTColorSensor", base: "nxt_color", bus: "S" },
     nsound:{ label: "NXT sound sensor",   cls: "SoundSensor",      mod: "nxtdevices", alias: "NXTSoundSensor", base: "nxt_sound", bus: "S" },
     nultra:{ label: "NXT ultrasonic sensor", cls: "UltrasonicSensor", mod: "nxtdevices", alias: "NXTUltrasonicSensor", base: "nxt_ultrasonic", bus: "S" },
+    ntemp: { label: "NXT temperature sensor", cls: "TemperatureSensor", mod: "nxtdevices", alias: "NXTTemperatureSensor", base: "thermometer", bus: "S" },
     drive: { label: "drive base",         cls: "DriveBase",        mod: "robotics",   base: "robot" },
     car:   { label: "car",                cls: "Car",              mod: "robotics",   base: "car" }
   };
   /* the order declarations are written in: a drive base needs its motors
      above it, whatever order the blocks were dragged out in */
-  var KIND_ORDER = ["brick", "motor", "touch", "color", "gyro", "ultra", "infra",
-                    "ntouch", "nlight", "ncolor", "nsound", "nultra", "drive", "car"];
+  var KIND_ORDER = INV ? ["hub", "motor", "color", "ultra", "force", "cdist", "tilt", "infra",
+                          "drive", "car", "remote", "xbox"]
+                       : ["brick", "motor", "touch", "color", "gyro", "ultra", "infra",
+                    "ntouch", "nlight", "ncolor", "nsound", "nultra", "ntemp", "drive", "car"];
 
   /* Names a device cannot have: Python's own words, and every name the
      generated file already uses. */
@@ -868,8 +1324,9 @@
    "float abs min max move_speed Motor DriveBase Car EV3Brick TouchSensor ColorSensor " +
    "UltrasonicSensor GyroSensor InfraredSensor LightSensor SoundSensor " +
    "NXTTouchSensor NXTLightSensor NXTColorSensor NXTSoundSensor " +
-   "NXTUltrasonicSensor bt_link bt_boxes bt_box bt_last BluetoothMailboxServer " +
-   "BluetoothMailboxClient NumericMailbox").split(" ").forEach(function (w) { RESERVED[w] = true; });
+   "NXTUltrasonicSensor NXTTemperatureSensor TemperatureSensor beacon_read bt_link bt_boxes bt_box bt_last BluetoothMailboxServer " +
+   "BluetoothMailboxClient NumericMailbox InventorHub PrimeHub ForceSensor Remote " +
+   "XboxController Icon Side Matrix ColorDistanceSensor TiltSensor").split(" ").forEach(function (w) { RESERVED[w] = true; });
 
   function isDev(b) { return /^pb_dev_/.test(b.type); }
   function kindOf(b) { return b.type.slice(7); }
@@ -948,6 +1405,14 @@
       init: function () {
         var args = [{ type: "field_input", name: "NAME", text: freshName(kind) }];
         var msg = K.label + " named %1";
+        if (kind === "hub") {
+          msg = "%2 hub named %1";
+          args.push({ type: "field_dropdown", name: "MODEL", options:
+                      TECH ? [["Technic", "TechnicHub"]]
+                      : MOVEHUB ? [["BOOST Move", "MoveHub"]]
+                      : PRIME ? [["SPIKE Prime", "PrimeHub"], ["Robot Inventor", "InventorHub"]]
+                            : [["Robot Inventor", "InventorHub"], ["SPIKE Prime", "PrimeHub"]] });
+        }
         if (K.bus) {
           msg += " on port %2";
           args.push({ type: "field_dropdown", name: "PORT",
@@ -963,6 +1428,16 @@
           previousStatement: "Device", nextStatement: "Device",
           tooltip: kind === "brick"
             ? "The brick itself. Needed for the screen, sound, light and buttons."
+            : kind === "hub"
+            ? "The hub itself. The blocks add one called hub when they need it; use this " +
+              "to give it another name, or to say it is a SPIKE Prime hub. The two run " +
+              "the same Pybricks."
+            : kind === "xbox"
+            ? "The Xbox controller. The Remote Control blocks add one called controller " +
+              "for you; use this only to give it another name."
+            : kind === "remote"
+            ? "The LEGO Powered Up remote. The Remote Control blocks add one called " +
+              "remote for you; use this only to give it another name."
             : "Gives this " + K.label + " a name. Other blocks pick it by name." });
         this.getField("NAME").setValidator(nameValidator(this));
         if (K.bus) this.setFieldValue(freePort(K.bus, this), "PORT");
@@ -979,9 +1454,12 @@
                 { type: "field_device", name: "LEFT", kinds: ["motor"] },
                 { type: "field_device", name: "RIGHT", kinds: ["motor"] }],
         colour: C_SETUP, previousStatement: "Device", nextStatement: "Device",
-        tooltip: "Two motors driving a robot. The code assumes the wheels and " +
-                 "axle of the EV3 kit (56 mm wheels, 114 mm apart); the two " +
-                 "numbers are in the Python if yours differ."
+        tooltip: INV ? "Two motors driving a robot. The code assumes 56 mm wheels 112 mm " +
+                       "apart; the two numbers are in the Python if yours differ. Set the " +
+                       "left motor up turning counterclockwise if it faces the other way."
+                     : "Two motors driving a robot. The code assumes the wheels and " +
+                       "axle of the EV3 kit (56 mm wheels, 114 mm apart); the two " +
+                       "numbers are in the Python if yours differ."
       });
       this.getField("NAME").setValidator(nameValidator(this));
       var m = deviceOptions(["motor"], null);
@@ -1085,7 +1563,7 @@
     };
   });
 
-  var devs, refs, needs, usesEv3, brickName, theWs, funcs;
+  var devs, refs, needs, usesEv3, brickName, theWs, funcs, singles, tankUsed, lacks;
   var autoPorts, base, baseUsed, setupBase, picsDone, hasSpeed, btUsed, btLinked, btHelpers;
 
   /* The declarations are read straight off the blocks here, not as the
@@ -1094,17 +1572,18 @@
   py.init = function (w) {
     theWs = w; funcs = []; refs = [];
     needs = { Port: true };
-    usesEv3 = false; brickName = "ev3"; devs = [];
+    usesEv3 = false; brickName = "ev3"; devs = []; singles = {}; tankUsed = false; lacks = {};
     autoPorts = {}; baseUsed = false; picsDone = {}; hasSpeed = false;
     btUsed = false; btLinked = false; btHelpers = false;
-    base = { pair: "BC", wheel: 56, axle: 114, name: "robot" };
+    base = INV ? { pair: "AB", wheel: 56, axle: 112, name: "robot" }
+               : { pair: "BC", wheel: 56, axle: 114, name: "robot" };
     var setBase = false;
     w.getAllBlocks(true).forEach(function (b) {
       /* the first "set movement motors" block on the page is the one used,
          wherever it sits: it describes the robot, not a step */
       if (b.type === "pb_base_set" && !setBase) {
         setBase = true;
-        base.pair = b.getFieldValue("PAIR") || "BC";
+        base.pair = b.getFieldValue("PAIR") || base.pair;
       }
       if (b.type === "pb_move_speed") hasSpeed = true;
       if (!isDev(b)) return;
@@ -1117,8 +1596,9 @@
       if (d.kind === "drive") {
         d.left = ident(b.getFieldValue("LEFT") || "");
         d.right = ident(b.getFieldValue("RIGHT") || "");
-        d.wheel = 56; d.axle = 114;   // the EV3 kit's wheels, not asked for
+        d.wheel = base.wheel; d.axle = base.axle;   // the kit's wheels, not asked for
       }
+      if (d.kind === "hub") d.model = b.getFieldValue("MODEL") || HUB_CLS;
       if (d.kind === "car") {
         d.steer = ident(b.getFieldValue("STEER") || "");
         d.drive = ident(b.getFieldValue("DRIVE") || "");
@@ -1154,6 +1634,13 @@
 
   function need(x) { needs[x] = true; }
   function ev3() { usesEv3 = true; return brickName; }
+  /* The hub, the Xbox controller and the remote: there is one of each, so a
+     block that needs one gets it, declared in Set up or not. The name is a
+     placeholder until finish() knows which one it is. */
+  function single(kind) { singles[kind] = true; return "@@" + kind + "@@"; }
+  function brick() { return INV ? single("hub") : ev3(); }
+  function xb() { return single("xbox"); }
+  function rc() { return single("remote"); }
   /* The name a block picks its device by. Whether that name is really in
      Set up is checked at the end, once every block has been read. */
   function ref(b) {
@@ -1171,10 +1658,16 @@
     var list = devs.slice();
     var baseL, baseR;
     if (baseUsed) { baseL = motorOn(base.pair.charAt(0)); baseR = motorOn(base.pair.charAt(1)); }
-    ["A", "B", "C", "D"].forEach(function (pt) {
+    MPORTS.forEach(function (o) {
+      var pt = o[1];
       if (autoPorts[pt] && !list.some(function (x) { return x.kind === "motor" && x.port === pt; }))
-        list.push({ kind: "motor", name: "motor_" + pt.toLowerCase(), port: pt });
+        list.push({ kind: "motor", name: "motor_" + pt.toLowerCase(), port: pt,
+                    /* On the hub kits the two wheel motors face each other, so
+                       the left one turns the other way round to go forward. */
+                    dir: INV && (baseUsed || tankUsed) && pt === base.pair.charAt(0)
+                         ? "COUNTERCLOCKWISE" : "CLOCKWISE" });
     });
+    if (list.some(function (x) { return x.dir === "COUNTERCLOCKWISE"; })) need("Direction");
     if (baseUsed)
       list.push({ kind: "drive", name: base.name, port: "", left: baseL, right: baseR,
                   wheel: base.wheel, axle: base.axle });
@@ -1182,6 +1675,31 @@
     if (!bricks.length && usesEv3)
       list.push({ kind: "brick", name: "ev3", port: "" });
     if (bricks.length > 1) err("there is more than one EV3 brick in Set up.");
+    if (lacks.display) err("the " + HUB_NAME + " has no light matrix: take out the Display blocks other than print.");
+    if (lacks.speaker) err("the " + HUB_NAME + " has no speaker: take out the beep, notes and volume blocks.");
+    if (lacks.buttons) err("the " + HUB_NAME + "'s one button stops the program; it cannot be read.");
+    if (lacks.heading) err("the BOOST Move Hub cannot measure its yaw angle: take out the yaw blocks (tilt and which side is up work).");
+    /* The Move Hub's Pybricks has whole numbers only: a decimal left in the
+       code would stop it before it starts. Strings and comments are skipped. */
+    if (MOVEHUB && /(^|[^\w.])\d+\.\d+/.test((code + "\n" + funcs.join("\n")).replace(/#[^\n]*/g, "").replace(/"[^"\n]*"/g, "")))
+      err("the BOOST Move Hub only works with whole numbers: change the decimals (0.5 s can be 500 ms with wait).");
+
+    /* the hub, the controller and the remote: the one in Set up, or one
+       added under a name nothing else has */
+    var one = {};
+    if (INV) ["hub", "xbox", "remote"].forEach(function (kind) {
+      var have = list.filter(function (x) { return x.kind === kind; });
+      if (have.length > 1) err("there is more than one " + KINDS[kind].label + " in Set up.");
+      if (have.length) { one[kind] = have[0].name; return; }
+      if (!singles[kind]) return;
+      var n = KINDS[kind].base, taken = {};
+      list.forEach(function (x) { taken[x.name] = true; });
+      for (var k = 2; taken[n]; k++) n = KINDS[kind].base + k;
+      list.push({ kind: kind, name: n, port: "", model: HUB_CLS });
+      one[kind] = n;
+    });
+    if (MOVEHUB && list.some(function (x) { return x.kind === "xbox"; }))
+      err("the BOOST Move Hub cannot connect to an Xbox controller: use the LEGO Powered Up remote.");
 
     var byName = {}, byPort = {};
     list.forEach(function (x) {
@@ -1237,22 +1755,27 @@
     /* imports, each one only if something below actually uses it */
     var imp = {};
     list.forEach(function (x) {
-      var K = KINDS[x.kind];
-      (imp[K.mod] = imp[K.mod] || {})[K.alias ? K.cls + " as " + K.alias : K.cls] = true;
+      var K = KINDS[x.kind], cls = x.kind === "hub" ? x.model : K.cls;
+      (imp[K.mod] = imp[K.mod] || {})[K.alias ? cls + " as " + K.alias : cls] = true;
     });
-    var head = "#!/usr/bin/env pybricks-micropython\n" +
-               "# Written with Pybricks Blocks.\n\n";
-    ["ev3devices", "nxtdevices", "hubs"].forEach(function (m) {
+    var head = INV
+      ? "# Written with Pybricks Blocks for the " + HUB_NAME + ".\n" +
+        "# It needs Pybricks on the hub: press Run on hub, or paste it into code.pybricks.com.\n\n"
+      : "#!/usr/bin/env pybricks-micropython\n# Written with Pybricks Blocks.\n\n";
+    ["ev3devices", "nxtdevices", "pupdevices", "iodevices", "hubs"].forEach(function (m) {
       if (imp[m]) head += "from pybricks." + m + " import " +
                           Object.keys(imp[m]).sort().join(", ") + "\n";
     });
     var par = ["Port"];
-    ["Stop", "Color", "Button", "Direction"].forEach(function (k) {
+    ["Stop", "Color", "Button", "Direction", "Icon", "Side"].forEach(function (k) {
       if (needs[k]) par.push(k);
     });
     head += "from pybricks.parameters import " + par.join(", ") + "\n";
     if (needs.ImageFile) head += "from pybricks.media.ev3dev import ImageFile\n";
-    if (needs.wait) head += "from pybricks.tools import wait\n";
+    var tools = [];
+    if (needs.Matrix) tools.push("Matrix");
+    if (needs.wait) tools.push("wait");
+    if (tools.length) head += "from pybricks.tools import " + tools.join(", ") + "\n";
     var msg = [];
     if (needs.btServer) msg.push("BluetoothMailboxServer");
     if (needs.btClient) msg.push("BluetoothMailboxClient");
@@ -1270,11 +1793,22 @@
         if (x.kind !== kind) return;
         var K = KINDS[kind];
         if (kind === "brick") setup.push(x.name + " = EV3Brick()");
+        else if (kind === "hub") setup.push(x.name + " = " + x.model + "()");
+        else if (kind === "remote") {
+          setup.push("# Press the green button on the remote: the hub connects to the first");
+          setup.push("# remote it finds, and waits 10 seconds for one.");
+          setup.push(x.name + " = Remote()");
+        } else if (kind === "xbox") {
+          setup.push("# Turn the controller on and hold the pairing button on its back until the");
+          setup.push("# Xbox button flashes fast. The hub waits 10 seconds for it.");
+          setup.push(x.name + " = XboxController()");
+        }
         else if (kind === "drive") {
           if (driveOk[x.name])
             setup.push(x.name + " = DriveBase(" + x.left + ", " + x.right +
                        ", wheel_diameter=" + x.wheel + ", axle_track=" + x.axle + ")" +
-                       "   # EV3 kit: 56 mm wheels, 114 mm apart");
+                       (INV ? "   # 56 mm wheels, 112 mm apart: change them to match yours"
+                            : "   # EV3 kit: 56 mm wheels, 114 mm apart"));
         } else if (kind === "car") {
           if (carOk[x.name])
             setup.push(x.name + " = Car(" + x.steer + ", " + x.drive + ")");
@@ -1315,7 +1849,10 @@
     }
     code = code.replace(/@@STOPALL@@/g, all("stop()"))
                .replace(/@@RESETALL@@/g, all("reset_angle(0)"));
-    return head + code;
+    var out = head + code;
+    Object.keys(one).forEach(function (kind) {
+      out = out.split("@@" + kind + "@@").join(one[kind]); });
+    return out;
   };
 
   py.scrub_ = function (block, code, thisOnly) {
@@ -1354,7 +1891,7 @@
   };
   py.forBlock["pb_button"] = function (b) {
     need("Button");
-    return ["(Button." + b.getFieldValue("BTN") + " in " + ev3() +
+    return ["(Button." + b.getFieldValue("BTN") + " in " + brick() +
             ".buttons.pressed())", py.ORDER_ATOMIC];
   };
   py.forBlock["pb_wait_until"] = function (b, g) {
@@ -1455,6 +1992,7 @@
     }
     var k = rnd((u === "ROT" ? 360 : 1) * Math.PI * base.wheel / 360);
     var dist = al !== null ? String((neg ? -1 : 1) * Math.round(al * k))
+             : MOVEHUB ? (neg ? "-" : "") + "((" + bare(amt) + ") * " + Math.round(k * 100) + " // 100)"
              : (neg ? "-" : "") + "round((" + bare(amt) + ") * " + k + ")";
     return r + ".settings(straight_speed=" + absTimes(pct, 5) + ")\n" +
            r + ".straight(" + dist + ")\n";
@@ -1484,6 +2022,7 @@
   py.forBlock["pb_turn_for"] = function (b, g) { return turnFor(b, g, num(b, g, "PCT", 75)); };
   py.forBlock["pb_tank"] = function (b, g) {
     /* the two wheel motors, run directly; no drive base is made for this */
+    tankUsed = true;
     var l = setupBase ? setupBase.left : motorOn(base.pair.charAt(0));
     var r = setupBase ? setupBase.right : motorOn(base.pair.charAt(1));
     return l + ".run(" + scaled(num(b, g, "L", 50), 10) + ")\n" +
@@ -1752,23 +2291,23 @@
     return "print(" + val(b, g, "WHAT", '""') + ")\n"; };
   py.forBlock["pb_light"] = function (b) {
     var c = b.getFieldValue("COLOR");
-    if (c === "OFF") return ev3() + ".light.off()\n";
+    if (c === "OFF") return brick() + ".light.off()\n";
     need("Color");
-    return ev3() + ".light.on(Color." + c + ")\n";
+    return brick() + ".light.on(Color." + c + ")\n";
   };
 
   /* ---- Sound ---- */
   py.forBlock["pb_beep"] = function (b, g) {
-    return ev3() + ".speaker.beep(" + num(b, g, "FREQ", 500) + ", " +
+    return brick() + ".speaker.beep(" + num(b, g, "FREQ", 500) + ", " +
            num(b, g, "MS", 100) + ")\n"; };
   py.forBlock["pb_notes"] = function (b, g) {
     var raw = String(b.getFieldValue("NOTES") || "").trim().split(/\s+/);
     var list = raw.filter(function (s) { return s; })
                   .map(function (s) { return '"' + s.replace(/"/g, "") + '"'; });
-    return ev3() + ".speaker.play_notes([" + list.join(", ") + "], " +
+    return brick() + ".speaker.play_notes([" + list.join(", ") + "], " +
            num(b, g, "TEMPO", 120) + ")\n"; };
   py.forBlock["pb_volume"] = function (b, g) {
-    return ev3() + ".speaker.volume(" + num(b, g, "VOL", 70) + ")\n"; };
+    return brick() + ".speaker.volume(" + num(b, g, "VOL", 70) + ")\n"; };
 
   /* ---- Sensors ---- */
   py.forBlock["pb_touch"] = function (b) {
@@ -1789,6 +2328,28 @@
     return [ref(b) + ".angle()", py.ORDER_ATOMIC]; };
   py.forBlock["pb_gyro_speed"] = function (b) {
     return [ref(b) + ".speed()", py.ORDER_ATOMIC]; };
+  /* beacon() gives (None, None) with no beacon in sight: a small helper
+     turns that into numbers a program can compare */
+  function beaconHelper() {
+    if (funcs.some(function (f) { return /^def beacon_read\(/.test(f); })) return;
+    funcs.push("def beacon_read(sensor, channel, i, missing):\n" +
+               py.INDENT + "value = sensor.beacon(channel)[i]\n" +
+               py.INDENT + "return missing if value is None else value\n");
+  }
+  py.forBlock["pb_beacon_seen"] = function (b) {
+    return ["(" + ref(b) + ".beacon(" + b.getFieldValue("CH") + ")[0] is not None)",
+            py.ORDER_ATOMIC]; };
+  py.forBlock["pb_beacon"] = function (b) {
+    beaconHelper();
+    var i = b.getFieldValue("WHAT");
+    return ["beacon_read(" + ref(b) + ", " + b.getFieldValue("CH") + ", " + i + ", " +
+            (i === "0" ? "100" : "0") + ")", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_ir_remote"] = function (b) {
+    need("Button");
+    return ["(Button." + b.getFieldValue("BTN") + " in " + ref(b) + ".buttons(" +
+            b.getFieldValue("CH") + "))", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_temperature"] = function (b) {
+    return [ref(b) + ".temperature()", py.ORDER_ATOMIC]; };
   py.forBlock["pb_gyro_reset"] = function (b, g) {
     return ref(b) + ".reset_angle(" + num(b, g, "ANGLE", 0) + ")\n"; };
   /* ---- Bluetooth: the Pybricks mailboxes, numbers only ---- */
@@ -1834,6 +2395,114 @@
   py.forBlock["pb_sound_level"] = function (b) {
     return [ref(b) + ".intensity()", py.ORDER_ATOMIC]; };
 
+  /* ---- the Robot Inventor hub: lights, sensors, remote control ---- */
+  function oneBased(code) {
+    var n = lit(code);
+    return n === null ? "(" + bare(code) + ") - 1" : String(n - 1);
+  }
+  py.forBlock["pb_mx_icon"] = function (b) {
+    need("Icon");
+    return brick() + ".display.icon(Icon." + b.getFieldValue("ICON") + ")\n"; };
+  py.forBlock["pb_mx_image"] = function (b) {
+    need("Matrix");
+    var v = b.getFieldValue("GRID") || "", rows = [];
+    for (var r = 0; r < 5; r++) {
+      var row = [];
+      for (var c = 0; c < 5; c++) row.push(v.charAt(r * 5 + c) === "1" ? "100" : "0");
+      rows.push("[" + row.join(", ") + "]");
+    }
+    return brick() + ".display.icon(Matrix([" + rows.join(",\n" + py.INDENT + py.INDENT) + "]))\n"; };
+  py.forBlock["pb_mx_text"] = function (b, g) {
+    var v = val(b, g, "WHAT", '""');
+    return brick() + ".display.text(" + (/^"/.test(v) ? v : "str(" + bare(v) + ")") + ")\n"; };
+  py.forBlock["pb_mx_number"] = function (b, g) {
+    return brick() + ".display.number(" + num(b, g, "NUM", 0) + ")\n"; };
+  py.forBlock["pb_mx_pixel"] = function (b, g) {
+    return brick() + ".display.pixel(" + oneBased(num(b, g, "ROW", 1)) + ", " +
+           oneBased(num(b, g, "COL", 1)) + ", " + num(b, g, "PCT", 100) + ")\n"; };
+  py.forBlock["pb_mx_off"] = function () { return brick() + ".display.off()\n"; };
+  py.forBlock["pb_mx_orient"] = function (b) {
+    need("Side");
+    return brick() + ".display.orientation(Side." + b.getFieldValue("SIDE") + ")\n"; };
+  py.forBlock["pb_us_lights"] = function (b, g) {
+    return ref(b) + ".lights.on(" + num(b, g, "PCT", 100) + ")\n"; };
+  py.forBlock["pb_cds_light"] = function (b) {
+    var c = b.getFieldValue("COLOR");
+    if (c === "OFF") return ref(b) + ".light.off()\n";
+    need("Color");
+    return ref(b) + ".light.on(Color." + c + ")\n"; };
+  py.forBlock["pb_cds_distance"] = function (b) {
+    return [ref(b) + ".distance()", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_tilt_sensor"] = function (b) {
+    return [ref(b) + ".tilt()[" + b.getFieldValue("AXIS") + "]", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_ir_reflection"] = function (b) {
+    return [ref(b) + ".reflection()", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_ir_count"] = function (b) {
+    return [ref(b) + ".count()", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_hsv"] = function (b) {
+    return [ref(b) + ".hsv()." + b.getFieldValue("CH"), py.ORDER_ATOMIC]; };
+  py.forBlock["pb_force_pressed"] = function (b) {
+    return [ref(b) + ".pressed()", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_force"] = function (b) {
+    return [ref(b) + ".force()", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_tilt"] = function (b) {
+    return [brick() + ".imu.tilt()[" + b.getFieldValue("AXIS") + "]", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_yaw"] = function () {
+    return [brick() + ".imu.heading()", py.ORDER_ATOMIC]; };
+  py.forBlock["pb_yaw_reset"] = function (b, g) {
+    return brick() + ".imu.reset_heading(" + num(b, g, "ANGLE", 0) + ")\n"; };
+  py.forBlock["pb_up"] = function (b) {
+    need("Side");
+    return ["(" + brick() + ".imu.up() == Side." + b.getFieldValue("SIDE") + ")", py.ORDER_ATOMIC]; };
+
+  /* the Xbox controller */
+  py.forBlock["pb_xb_button"] = function (b) {
+    need("Button");
+    return ["(Button." + b.getFieldValue("BTN") +
+            (b.getFieldValue("STATE") === "R" ? " not in " : " in ") +
+            xb() + ".buttons.pressed())", py.ORDER_ATOMIC];
+  };
+  py.forBlock["pb_xb_stick"] = function (b) {
+    return [xb() + ".joystick_" + b.getFieldValue("SIDE") + "()[" +
+            b.getFieldValue("AXIS") + "]", py.ORDER_ATOMIC];
+  };
+  py.forBlock["pb_xb_stick_is"] = function (b) {
+    var j = xb() + ".joystick_" + b.getFieldValue("SIDE") + "()";
+    var t = { UP: j + "[1] > 50", DOWN: j + "[1] < -50", LEFT: j + "[0] < -50",
+              RIGHT: j + "[0] > 50", CENTER: j + " == (0, 0)" };
+    return ["(" + t[b.getFieldValue("DIR")] + ")", py.ORDER_ATOMIC];
+  };
+  py.forBlock["pb_xb_trigger"] = function (b) {
+    return [xb() + ".triggers()[" + (b.getFieldValue("SIDE") === "left" ? 0 : 1) + "]",
+            py.ORDER_ATOMIC];
+  };
+  py.forBlock["pb_xb_wait"] = function (b) {
+    need("Button"); need("wait");
+    return "while Button." + b.getFieldValue("BTN") + " not in " + xb() +
+           ".buttons.pressed():\n" + py.INDENT + "wait(10)\n";
+  };
+  py.forBlock["pb_xb_rumble"] = function (b, g) {
+    return xb() + ".rumble(power=" + num(b, g, "POWER", 100) + ", duration=" +
+           num(b, g, "MS", 200) + ")\n";
+  };
+  /* the Powered Up remote */
+  py.forBlock["pb_rc_button"] = function (b) {
+    need("Button");
+    return ["(Button." + b.getFieldValue("BTN") + " in " + rc() + ".buttons.pressed())",
+            py.ORDER_ATOMIC];
+  };
+  py.forBlock["pb_rc_wait"] = function (b) {
+    need("Button"); need("wait");
+    return "while Button." + b.getFieldValue("BTN") + " not in " + rc() +
+           ".buttons.pressed():\n" + py.INDENT + "wait(10)\n";
+  };
+  py.forBlock["pb_rc_light"] = function (b) {
+    var c = b.getFieldValue("COLOR");
+    if (c === "OFF") return rc() + ".light.off()\n";
+    need("Color");
+    return rc() + ".light.on(Color." + c + ")\n";
+  };
+
   /* ---- Control ---- */
   py.forBlock["pb_wait_s"] = function (b, g) {
     need("wait");
@@ -1870,7 +2539,10 @@
     return ["(" + val(b, g, "A", "0") + " " + b.getFieldValue("OP") + " " +
             val(b, g, "B", "0") + ")", py.ORDER_ATOMIC]; };
   py.forBlock["pb_arith"] = function (b, g) {
-    return ["(" + val(b, g, "A", "0") + " " + b.getFieldValue("OP") + " " +
+    var op = b.getFieldValue("OP");
+    /* whole numbers on the Move Hub: divide and drop the remainder */
+    if (MOVEHUB && op === "/") op = "//";
+    return ["(" + val(b, g, "A", "0") + " " + op + " " +
             val(b, g, "B", "0") + ")", py.ORDER_ATOMIC]; };
   py.forBlock["pb_and"] = function (b, g) {
     return ["(" + val(b, g, "A", "False") + " and " +
@@ -1881,6 +2553,20 @@
   py.forBlock["pb_not"] = function (b, g) {
     return ["(not " + val(b, g, "BOOL", "False") + ")", py.ORDER_ATOMIC]; };
   py.forBlock["pb_random"] = function (b, g) {
+    if (MOVEHUB) {
+      /* no urandom on the Move Hub: the generator the Pybricks docs give for
+         it, seeded from the battery */
+      var hub = single("hub");
+      if (!funcs.some(function (f) { return /^def randint\(/m.test(f); }))
+        funcs.push("# The Move Hub has no urandom: a small generator stands in for randint.\n" +
+                   "_rand = " + hub + ".battery.voltage() + " + hub + ".battery.current()\n" +
+                   "def randint(a, b):\n" +
+                   "    global _rand\n" +
+                   "    _rand = 75 * _rand % 65537\n" +
+                   "    return a + _rand % (b - a + 1)\n");
+      return ["randint(" + num(b, g, "LO", 1) + ", " + num(b, g, "HI", 10) + ")",
+              py.ORDER_ATOMIC];
+    }
     need("random");
     return ["randint(" + num(b, g, "LO", 1) + ", " + num(b, g, "HI", 10) + ")",
             py.ORDER_ATOMIC]; };
@@ -1928,15 +2614,24 @@
            py.INDENT + "return" + (r ? " " + r : "") + "\n"; };
 
   /* in toolbox order, for the dots */
-  var CATS = [C_SETUP, C_MOTOR, C_MOVE, C_DISP, C_SOUND, C_EVENT, C_CTRL,
-              C_SENSE, C_OPS, C_VAR, C_MYB];
+
+  Object.keys(NXT_TWIN).forEach(function (t) { py.forBlock[NXT_TWIN[t]] = py.forBlock[t]; });
+  if (SMALL) [["display", /^pb_mx_/], ["speaker", /^pb_(beep|notes|volume)$/],
+              ["buttons", /^pb_button$/]].concat(MOVEHUB ? [["heading", /^pb_yaw/]] : [])
+              .forEach(function (rule) {
+    Object.keys(py.forBlock).forEach(function (t) {
+      if (!rule[1].test(t)) return;
+      var gen = py.forBlock[t];
+      py.forBlock[t] = function (b, g) { lacks[rule[0]] = true; return gen.call(this, b, g); };
+    });
+  });
 
   /* ----------------------------------------------------------- the palette */
   function sh(n) { return { shadow: { type: "pb_number", fields: { NUM: n } } }; }
   function st(t) { return { shadow: { type: "pb_text", fields: { TEXT: t } } }; }
 
   function blk(t) { return { kind: "block", type: t }; }
-  var toolbox = { kind: "categoryToolbox", contents: [
+  var TB_EV3 = { kind: "categoryToolbox", contents: [
     { kind: "category", name: "Setup", colour: C_SETUP, contents: [
       blk("pb_setup"), blk("pb_dev_brick"), blk("pb_dev_motor"),
       { kind: "label", text: "Set up EV3 sensors" },
@@ -1944,7 +2639,7 @@
       blk("pb_dev_ultra"), blk("pb_dev_infra"),
       { kind: "label", text: "Set up NXT sensors" },
       blk("pb_dev_ntouch"), blk("pb_dev_nlight"), blk("pb_dev_ncolor"),
-      blk("pb_dev_nsound"), blk("pb_dev_nultra")
+      blk("pb_dev_nsound"), blk("pb_dev_nultra"), blk("pb_dev_ntemp")
     ]},
     { kind: "category", name: "Motors", colour: C_MOTOR, contents: [
       { kind: "block", type: "pb_motor_for", inputs: { AMT: sh(1), PCT: sh(75) } },
@@ -2013,8 +2708,9 @@
       { kind: "block", type: "pb_exit" }
     ]},
     { kind: "category", name: "Sensors", colour: C_SENSE, contents: [
+      { kind: "label", text: "EV3 brick" },
       { kind: "block", type: "pb_button" },
-      { kind: "sep", gap: 24 },
+      { kind: "label", text: "EV3 sensors" },
       { kind: "block", type: "pb_touch" },
       { kind: "block", type: "pb_color" },
       { kind: "block", type: "pb_reflection" },
@@ -2025,7 +2721,18 @@
       { kind: "block", type: "pb_gyro_speed" },
       { kind: "block", type: "pb_gyro_reset", inputs: { ANGLE: sh(0) } },
       { kind: "block", type: "pb_infra" },
-      { kind: "block", type: "pb_sound_level" }
+      { kind: "block", type: "pb_beacon_seen" },
+      { kind: "block", type: "pb_beacon" },
+      { kind: "block", type: "pb_ir_remote" },
+      { kind: "label", text: "NXT sensors" },
+      { kind: "block", type: "pb_nxt_touch" },
+      { kind: "block", type: "pb_nxt_color" },
+      { kind: "block", type: "pb_nxt_reflection" },
+      { kind: "block", type: "pb_nxt_ambient" },
+      { kind: "block", type: "pb_nxt_rgb" },
+      { kind: "block", type: "pb_nxt_ultra" },
+      { kind: "block", type: "pb_sound_level" },
+      { kind: "block", type: "pb_temperature" }
     ]},
     { kind: "category", name: "Bluetooth", colour: C_BT, contents: [
       { kind: "label", text: "first EV3" },
@@ -2052,7 +2759,131 @@
     { kind: "category", name: "My Blocks", colour: C_MYB, custom: "PROCEDURE" }
   ]};
 
+  /* The Robot Inventor page: the same Motors, Movement, Events, Control,
+     Operators, Variables and My Blocks; its own Setup, Display, Light &
+     Sound and Sensors; Remote Control instead of the EV3 mailboxes. */
+  function cat(name) {
+    return TB_EV3.contents.filter(function (c) { return c.name === name; })[0]; }
+  var TB_INV = { kind: "categoryToolbox", contents: [
+    { kind: "category", name: "Setup", colour: C_SETUP, contents: [
+      blk("pb_setup"), blk("pb_dev_hub"), blk("pb_dev_motor"),
+      { kind: "label", text: "Set up " + KIT + " sensors" },
+      blk("pb_dev_color"), blk("pb_dev_ultra"), blk("pb_dev_force"),
+      { kind: "label", text: "Set up BOOST and WeDo 2.0 sensors" },
+      blk("pb_dev_cdist"), blk("pb_dev_tilt"), blk("pb_dev_infra"),
+      { kind: "label", text: "Set up a robot" },
+      blk("pb_dev_drive"), blk("pb_dev_car"),
+      { kind: "label", text: "Set up a remote (optional: the blocks add one)" },
+      blk("pb_dev_remote"), blk("pb_dev_xbox")
+    ]},
+    cat("Motors"), cat("Movement"),
+    { kind: "category", name: "Display", colour: C_DISP, contents: [
+      { kind: "block", type: "pb_mx_icon" },
+      { kind: "block", type: "pb_mx_image" },
+      { kind: "sep", gap: 24 },
+      { kind: "block", type: "pb_mx_text", inputs: { WHAT: st("Hello") } },
+      { kind: "block", type: "pb_mx_number", inputs: { NUM: sh(42) } },
+      { kind: "block", type: "pb_mx_pixel", inputs: { ROW: sh(3), COL: sh(3), PCT: sh(100) } },
+      { kind: "block", type: "pb_mx_off" },
+      { kind: "sep", gap: 24 },
+      { kind: "block", type: "pb_mx_orient" },
+      { kind: "label", text: "On this page" },
+      { kind: "block", type: "pb_print_term", inputs: { WHAT: st("abc") } }
+    ]},
+    { kind: "category", name: "Light & Sound", colour: C_SOUND, contents: [
+      { kind: "block", type: "pb_light" },
+      { kind: "block", type: "pb_us_lights", inputs: { PCT: sh(100) } },
+      { kind: "block", type: "pb_cds_light" },
+      { kind: "sep", gap: 24 },
+      { kind: "block", type: "pb_beep", inputs: { FREQ: sh(500), MS: sh(100) } },
+      { kind: "block", type: "pb_notes", inputs: { TEMPO: sh(120) } },
+      { kind: "block", type: "pb_volume", inputs: { VOL: sh(70) } }
+    ]},
+    cat("Events"), cat("Control"),
+    { kind: "category", name: "Sensors", colour: C_SENSE, contents: [
+      { kind: "label", text: "The hub" },
+      { kind: "block", type: "pb_button" },
+      { kind: "block", type: "pb_tilt" },
+      { kind: "block", type: "pb_yaw" },
+      { kind: "block", type: "pb_yaw_reset", inputs: { ANGLE: sh(0) } },
+      { kind: "block", type: "pb_up" },
+      { kind: "label", text: KIT + " sensors" },
+      { kind: "block", type: "pb_color" },
+      { kind: "block", type: "pb_reflection" },
+      { kind: "block", type: "pb_ambient" },
+      { kind: "block", type: "pb_hsv" },
+      { kind: "block", type: "pb_ultra" },
+      { kind: "block", type: "pb_force_pressed" },
+      { kind: "block", type: "pb_force" },
+      { kind: "label", text: "BOOST sensor" },
+      { kind: "block", type: "pb_boost_color" },
+      { kind: "block", type: "pb_boost_reflection" },
+      { kind: "block", type: "pb_boost_ambient" },
+      { kind: "block", type: "pb_boost_hsv" },
+      { kind: "block", type: "pb_cds_distance" },
+      { kind: "label", text: "WeDo 2.0 sensors" },
+      { kind: "block", type: "pb_tilt_sensor" },
+      { kind: "block", type: "pb_infra" },
+      { kind: "block", type: "pb_ir_reflection" },
+      { kind: "block", type: "pb_ir_count" }
+    ]},
+    { kind: "category", name: "Remote Control", colour: C_REMOTE, contents: [
+      { kind: "label", text: "Xbox controller" },
+      { kind: "block", type: "pb_xb_stick" },
+      { kind: "block", type: "pb_xb_stick_is" },
+      { kind: "block", type: "pb_xb_button" },
+      { kind: "block", type: "pb_xb_wait" },
+      { kind: "block", type: "pb_xb_trigger" },
+      { kind: "block", type: "pb_xb_rumble", inputs: { POWER: sh(100), MS: sh(200) } },
+      { kind: "label", text: "LEGO Powered Up remote" },
+      { kind: "block", type: "pb_rc_button" },
+      { kind: "block", type: "pb_rc_wait" },
+      { kind: "block", type: "pb_rc_light" }
+    ]},
+    cat("Operators"), cat("Variables"), cat("My Blocks")
+  ]};
+  /* The Technic Hub: no light matrix and no speaker, and its one button stops
+     the program, so Display keeps only print, Light & Sound becomes Light
+     and the hub's buttons go. */
+  var TB_TECH = { kind: "categoryToolbox", contents: TB_INV.contents.map(function (c) {
+    if (c.name === "Display") return { kind: "category", name: "Display", colour: C_DISP, contents: [
+      { kind: "label", text: "The " + HUB_NAME + " has no screen: print shows on this page" },
+      { kind: "block", type: "pb_print_term", inputs: { WHAT: st("abc") } }] };
+    if (c.name === "Light & Sound") return { kind: "category", name: "Light", colour: C_SOUND,
+      contents: c.contents.filter(function (b) {
+        return !b.type || !/^pb_(beep|notes|volume)$/.test(b.type); }) };
+    if (c.name === "Sensors") return { kind: "category", name: "Sensors", colour: C_SENSE,
+      contents: c.contents.filter(function (b) { return b.type !== "pb_button"; }) };
+    return c;
+  })};
+  /* The BOOST Move Hub: what the Technic Hub has, less the Xbox controller
+     and the yaw angle, which its Pybricks leaves out. */
+  var TB_BOOST = { kind: "categoryToolbox", contents: TB_TECH.contents.map(function (c) {
+    var drop = { Setup: /^pb_dev_xbox$/, Sensors: /^pb_yaw/, "Remote Control": /^pb_xb_/ }[c.name];
+    if (!drop) return c;
+    return { kind: "category", name: c.name, colour: c.colour, contents: c.contents.filter(function (b) {
+      if (b.kind === "label" && /Xbox/.test(b.text)) return false;
+      return !b.type || !drop.test(b.type); }) };
+  })};
+  var toolbox = MOVEHUB ? TB_BOOST : TECH ? TB_TECH : INV ? TB_INV : TB_EV3;
+  var CATS = toolbox.contents.map(function (c) { return c.colour; });
+
   /* ------------------------------------------------------------- wiring */
+  /* Blockly draws the zoom buttons and the bin from ./sprites.svg, which is
+     not next to the page. build.py puts the sprite in here as a data URI and
+     every image that points at the file is pointed at it instead, the way
+     the NQC/NXC editor does it. */
+  var SPRITES = "__SPRITES_DATA_URI__";
+  function patchMedia() {
+    var imgs = document.querySelectorAll("image");
+    for (var i = 0; i < imgs.length; i++) {
+      var href = imgs[i].getAttribute("xlink:href") || imgs[i].getAttribute("href") || "";
+      if (href.indexOf("sprites.svg") >= 0) {
+        imgs[i].setAttribute("xlink:href", SPRITES);
+        imgs[i].setAttribute("href", SPRITES);
+      }
+    }
+  }
   ws = Blockly.inject("blocklyDiv", {
     toolbox: toolbox, theme: themeDark, renderer: "zelos",
     zoom: { controls: true, wheel: true, startScale: 0.8, minScale: 0.3, maxScale: 2 },
@@ -2073,8 +2904,8 @@
   }
 
   var KEYWORDS = /\b(import|from|def|return|if|elif|else|while|for|in|not|and|or|True|False|None|raise|pass|break|continue)\b/g;
-  var BUILTINS = /\b(Motor|DriveBase|EV3Brick|TouchSensor|ColorSensor|UltrasonicSensor|GyroSensor|InfraredSensor|LightSensor|SoundSensor|NXTTouchSensor|NXTLightSensor|NXTColorSensor|NXTSoundSensor|NXTUltrasonicSensor|intensity|wait|randint|range|print|run|run_time|run_angle|run_target|run_until_stalled|track_target|control|limits|settings|steer|drive_power|drive_speed|Car|dc|stop|brake|hold|reset_angle|angle|speed|straight|turn|drive|reset|distance|pressed|color|reflection|ambient|beep|play_notes|volume|clear|draw_text|draw_box|draw_circle|draw_line|draw_pixel|on|off|SystemExit)\b/g;
-  var CONSTS = /\b(Port|Stop|Color|Button|Direction)\.[A-Z_0-9]+|\b(Port|Stop|Color|Button|Direction)\b/g;
+  var BUILTINS = /\b(TemperatureSensor|NXTTemperatureSensor|beacon|beacon_read|temperature|PrimeHub|ForceSensor|ColorDistanceSensor|TiltSensor|count|Remote|XboxController|Matrix|display|icon|text|number|pixel|orientation|imu|tilt|heading|reset_heading|up|hsv|force|lights|buttons|joystick_left|joystick_right|triggers|rumble|light|speaker|Motor|DriveBase|EV3Brick|TouchSensor|ColorSensor|UltrasonicSensor|GyroSensor|InfraredSensor|LightSensor|SoundSensor|NXTTouchSensor|NXTLightSensor|NXTColorSensor|NXTSoundSensor|NXTUltrasonicSensor|intensity|wait|randint|range|print|run|run_time|run_angle|run_target|run_until_stalled|track_target|control|limits|settings|steer|drive_power|drive_speed|Car|dc|stop|brake|hold|reset_angle|angle|speed|straight|turn|drive|reset|distance|pressed|color|reflection|ambient|beep|play_notes|volume|clear|draw_text|draw_box|draw_circle|draw_line|draw_pixel|on|off|SystemExit)\b/g;
+  var CONSTS = /\b(Port|Stop|Color|Button|Direction|Icon|Side)\.[A-Z_0-9]+|\b(Port|Stop|Color|Button|Direction|Icon|Side)\b/g;
 
   function esc(s) {
     return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -2094,6 +2925,32 @@
     return h;
   }
 
+  if (INV) {
+    document.title = "Pybricks Blocks \u00b7 " + (PRIME ? "SPIKE Prime" : TECH ? "Technic Hub" : MOVEHUB ? "BOOST Move Hub" : "Robot Inventor");
+    document.getElementById("tag").textContent = "for the " + HUB_NAME;
+    document.getElementById("pyWhat").textContent =
+      "The code for the hub. It cannot be turned back into blocks.";
+    document.getElementById("note").innerHTML =
+      "Press <b>Connect hub</b>, pick the hub, then <b>Run on hub</b>: the program is " +
+      "compiled here and sent over Bluetooth, the way code.pybricks.com does it. The hub " +
+      "needs the Pybricks firmware (install it once from code.pybricks.com), and this page " +
+      "needs Chrome, Chromium or Edge.";
+  } else {
+    document.getElementById("note").innerHTML =
+      "<b>Run on EV3</b> sends the program to an EV3 with <b>Pybricks 4</b> (install it " +
+      "once from code.pybricks.com or beta.pybricks.com). Connect first with <b>USB</b> " +
+      "(the cable in the EV3's PC port) or <b>Bluetooth</b> (once the EV3 is paired with " +
+      "this computer). It needs Chrome, Chromium or Edge. For the older microSD Pybricks, " +
+      "press <b>Copy Python</b> and save it as <code>main.py</code>.";
+    document.getElementById("btnBle").title = "Connect to an EV3 running Pybricks 4 over Bluetooth (pair it first)";
+    document.getElementById("btnUsb").hidden = false;
+    document.getElementById("btnRun").title = "Send the program to the EV3 and start it (F5)";
+    document.getElementById("btnStop").title = "Stop the program on the EV3";
+    document.getElementById("btnRun").innerHTML = "&#9654; Run on EV3";
+  }
+  document.getElementById("btnCopy").classList.remove("go");
+  ["btnBle", "btnRun", "btnStop", "hubBox"].forEach(function (id) {
+    document.getElementById(id).hidden = false; });
   var out = document.getElementById("out");
   var lastCode = "";
   function regenerate() {
@@ -2127,7 +2984,7 @@
     return '<value name="' + name + '"><shadow type="pb_number"><field name="NUM">' +
            n + '</field></shadow></value>';
   }
-  var EXAMPLE =
+  var EXAMPLE_EV3 =
     '<xml xmlns="https://developers.google.com/blockly/xml">' +
     '<block type="pb_setup" x="40" y="30"><statement name="DO">' +
       dev("brick", "ev3", "", "<next>" +
@@ -2156,6 +3013,75 @@
         '</block>' +
       '</statement></block></next></block></next></block></next></block>' +
     '</statement></block></xml>';
+  /* The Robot Inventor example needs nothing plugged in: the hub's own
+     buttons, lights and speaker. */
+  var EXAMPLE_INV =
+    '<xml xmlns="https://developers.google.com/blockly/xml">' +
+    '<block type="pb_setup" x="40" y="30"><statement name="DO">' +
+      dev("hub", "hub", "", '<field name="MODEL">' + HUB_CLS + '</field>') +
+    '</statement></block>' +
+    '<block type="pb_program" x="40" y="160"><statement name="DO">' +
+      '<block type="pb_mx_icon"><field name="ICON">HAPPY</field>' +
+      '<next><block type="pb_notes"><field name="NOTES">C4/8 E4/8 G4/4</field>' + numv("TEMPO", 120) +
+      '<next><block type="pb_forever"><statement name="DO">' +
+        '<block type="pb_if_else">' +
+          '<value name="COND"><block type="pb_button"><field name="BTN">LEFT</field></block></value>' +
+          '<statement name="DO">' +
+            '<block type="pb_light"><field name="COLOR">RED</field>' +
+            '<next><block type="pb_mx_icon"><field name="ICON">ARROW_LEFT</field>' +
+            '<next><block type="pb_beep">' + numv("FREQ", 440) + numv("MS", 100) +
+            '</block></next></block></next></block>' +
+          '</statement>' +
+          '<statement name="ELSE">' +
+            '<block type="pb_if">' +
+              '<value name="COND"><block type="pb_button"><field name="BTN">RIGHT</field></block></value>' +
+              '<statement name="DO">' +
+                '<block type="pb_light"><field name="COLOR">GREEN</field>' +
+                '<next><block type="pb_mx_icon"><field name="ICON">ARROW_RIGHT</field>' +
+                '<next><block type="pb_beep">' + numv("FREQ", 660) + numv("MS", 100) +
+                '</block></next></block></next></block>' +
+              '</statement>' +
+            '</block>' +
+          '</statement>' +
+        '</block>' +
+      '</statement></block></next></block></next></block>' +
+    '</statement></block></xml>';
+  /* The Technic Hub example needs nothing plugged in either: its light and
+     its tilt. */
+  var EXAMPLE_TECH =
+    '<xml xmlns="https://developers.google.com/blockly/xml">' +
+    '<block type="pb_setup" x="40" y="30"><statement name="DO">' +
+      dev("hub", "hub", "", '<field name="MODEL">TechnicHub</field>') +
+    '</statement></block>' +
+    '<block type="pb_program" x="40" y="200"><statement name="DO">' +
+      '<block type="pb_forever"><statement name="DO">' +
+        '<block type="pb_if_else">' +
+          '<value name="COND"><block type="pb_up"><field name="SIDE">TOP</field></block></value>' +
+          '<statement name="DO"><block type="pb_light"><field name="COLOR">GREEN</field></block></statement>' +
+          '<statement name="ELSE"><block type="pb_light"><field name="COLOR">RED</field></block></statement>' +
+        '</block>' +
+      '</statement></block>' +
+    '</statement></block></xml>';
+  /* The BOOST example drives on the two motors built into the hub: a square,
+     then the light says it is done. */
+  var EXAMPLE_BOOST =
+    '<xml xmlns="https://developers.google.com/blockly/xml">' +
+    '<block type="pb_setup" x="40" y="30"><statement name="DO">' +
+      dev("hub", "hub", "", '<field name="MODEL">MoveHub</field>') +
+    '</statement></block>' +
+    '<block type="pb_program" x="40" y="200"><statement name="DO">' +
+      '<block type="pb_base_set"><field name="PAIR">AB</field>' +
+      '<next><block type="pb_light"><field name="COLOR">ORANGE</field>' +
+      '<next><block type="pb_repeat">' + numv("TIMES", 4) + '<statement name="DO">' +
+        '<block type="pb_go_for"><field name="DIR">FWD</field>' + numv("AMT", 2) +
+          '<field name="UNIT">ROT</field>' +
+        '<next><block type="pb_spin_for"><field name="SIDE">R</field>' + numv("AMT", 90) +
+          '<field name="UNIT">DEG</field></block></next></block>' +
+      '</statement>' +
+      '<next><block type="pb_light"><field name="COLOR">GREEN</field>' +
+      '</block></next></block></next></block></next></block>' +
+    '</statement></block></xml>';
+  var EXAMPLE = MOVEHUB ? EXAMPLE_BOOST : TECH ? EXAMPLE_TECH : INV ? EXAMPLE_INV : EXAMPLE_EV3;
 
   /* Loading is not editing: names read from a file are taken as they are,
      not checked against the devices already on the page. */
@@ -2163,11 +3089,23 @@
     loading = true;
     try {
       ws.clear();
-      Blockly.Xml.domToWorkspace(Blockly.utils.xml.textToDom(xml), ws);
+      Blockly.Xml.domToWorkspace(fromNxt(Blockly.utils.xml.textToDom(xml)), ws);
     } finally { loading = false; }
     regenerate();
   }
-  function loadExample() { loadXml(EXAMPLE); }
+  function loadExample() { loadXml(EXAMPLE); spreadStacks(); }
+  /* The example's y positions are fixed numbers, but the set up block grows
+     with the hub (more devices, taller rows): push each stack below the one
+     above it so they never overlap. Saved programs keep their own layout. */
+  function spreadStacks() {
+    var bottom = -Infinity;
+    ws.getTopBlocks(true).forEach(function (b) {
+      var at = b.getRelativeToSurfaceXY();
+      var dy = Math.max(0, bottom + 30 - at.y);
+      if (dy) b.moveBy(0, dy);
+      bottom = at.y + dy + b.getHeightWidth().height;
+    });
+  }
   function toast(msg) {
     var t = document.getElementById("toast");
     t.textContent = msg; t.hidden = false;
@@ -2195,8 +3133,15 @@
      .pybricks file; the Python is saved as a .py. Chrome and Edge show their
      own Save dialog with a folder; Safari and Firefox get a small dialog for
      the name and the kind, and the browser downloads the file. */
-  var lastName = "my-program";
-  function projectText() { return Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(ws)); }
+  var lastName = "my-program", nameChosen = false;
+  /* a name typed in Save as, or the file opened: it is also the program's
+     name on the brick */
+  function named(n) { nameChosen = true; return cleanName(n); }
+  function projectText() {
+    var dom = Blockly.Xml.workspaceToDom(ws);
+    dom.setAttribute("data-hub", HUB);
+    return Blockly.Xml.domToText(dom);
+  }
   function cleanName(n) {
     n = String(n || "").replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "").replace(/^\.+/, "")
           .replace(/\.(pybricks|py|xml)$/i, "").trim();
@@ -2221,7 +3166,7 @@
   function closeDialog() { dlg.hidden = true; }
   function dialogSave() {
     var py = document.querySelector('input[name="saveFmt"]:checked').value === "py";
-    lastName = cleanName(dlgName.value);
+    lastName = named(dlgName.value);
     closeDialog();
     var fileName = lastName + (py ? ".py" : ".pybricks");
     download(fileName, textFor(fileName));
@@ -2238,7 +3183,7 @@
     p.then(function (h) {
       return h.createWritable().then(function (w) {
         return w.write(textFor(h.name)).then(function () { return w.close(); });
-      }).then(function () { lastName = cleanName(h.name); toast("Saved " + h.name); });
+      }).then(function () { lastName = named(h.name); toast("Saved " + h.name); });
     }).catch(function (e) { if (!e || e.name !== "AbortError") openDialog(); });
   }
   function openProject(file) {
@@ -2250,8 +3195,16 @@
       try {
         var dom = Blockly.utils.xml.textToDom(String(r.result));
         if (!dom || dom.nodeName.toLowerCase() !== "xml") throw new Error("not a project");
+        var made = dom.getAttribute("data-hub") || "ev3";
+        /* the Robot Inventor and SPIKE Prime pages share their blocks, so a
+           project from one opens in the other; the EV3's does not */
+        if ((made === "ev3") !== (HUB === "ev3")) {
+          toast(made === "ev3" ? "That project is for the EV3 editor."
+                               : "That project is for the Robot Inventor / SPIKE Prime editor.");
+          return;
+        }
         loadXml(String(r.result));
-        lastName = cleanName(file.name); toast("Opened " + file.name);
+        lastName = named(file.name); toast("Opened " + file.name);
       } catch (e) { toast("That file is not a Pybricks Blocks project."); }
     };
     r.readAsText(file);
@@ -2283,15 +3236,491 @@
     document.body.setAttribute("data-theme", light ? "light" : "dark");
     this.textContent = light ? "Dark" : "Light";
     ws.setTheme(light ? themeLight : themeDark);
-    setTimeout(dots, 0);
+    setTimeout(function () { patchMedia(); dots(); }, 0);
   };
 
   window.addEventListener("resize", function () { Blockly.svgResize(ws); });
   loadExample();
-  dots();
-  setTimeout(dots, 400);
+  patchMedia(); dots();
+  setTimeout(function () { patchMedia(); dots(); }, 400);
+
+  /* --------------------------------------------- Run on the hub / the EV3
+     What code.pybricks.com does when you press Run, done the same way and
+     read from Pybricks' own source:
+
+       1. the Python is compiled to MicroPython bytecode by mpy-cross, the
+          same WebAssembly build, inlined in this page;
+       2. it is wrapped as one "multi-mpy6" module: size (u32 LE), name
+          (zero-terminated), the bytecode;
+       3. Pybricks commands: program size 0, the bytes in chunks of the
+          hub's largest write less 5, the real size, start.
+
+     Two ways to carry the commands (a "link"):
+
+       - Robot Inventor: Bluetooth Low Energy, the Pybricks GATT service
+         (pybricks-code: ble-pybricks-service/protocol.ts).
+       - EV3 with Pybricks 4: a serial byte stream, the same over the USB
+         cable (CDC) and over Bluetooth Classic (RFCOMM), both through Web
+         Serial. Messages are framed with the SPIKE variant of COBS
+         (pybricks-micropython: lib/pbio/src/serial.c, src/cobs.c,
+         include/pbio/protocol.h, Pybricks profile 1.6 and later).
+
+     Web Bluetooth and Web Serial only exist in Chromium browsers, which is
+     why the app opens these pages in Chrome or Chromium. */
+  var PB_SERVICE = "c5f50001-8280-46da-89f4-6d8051e4aeef";
+  var PB_CONTROL = "c5f50002-8280-46da-89f4-6d8051e4aeef";
+  var PB_CAPS    = "c5f50003-8280-46da-89f4-6d8051e4aeef";
+  var PB_RFCOMM  = "c5f50101-8280-46da-89f4-6d8051e4aeef";
+  var DEV_INFO = 0x180a, SW_REVISION = 0x2a28, FW_REVISION = 0x2a26, DEV_NAME = 0x2a00;
+  var LEGO_VID = 0x0694, EV3_PID = 0x0005;
+  var CMD_STOP = 0, CMD_START = 1, CMD_META = 3, CMD_RAM = 4;
+  var EV_STATUS = 0, EV_STDOUT = 1, ST_RUNNING = 1 << 6;
+  var FLAG_MPY6 = 1 << 1;
+  var WHAT = INV ? "hub" : "EV3";
+
+  /* link: { name, send(command bytes) -> Promise, close() } */
+  var hub = { link: null, profile: [0, 0, 0], maxWrite: 20, maxProg: 0,
+              flags: 0, slot: 0, running: false, busy: false, decoder: null };
+  var hubOut = document.getElementById("hubOut");
+
+  function hubLog(text, cls) {
+    var span = document.createElement("span");
+    if (cls) span.className = cls;
+    span.textContent = text;
+    hubOut.appendChild(span);
+    hubOut.scrollTop = hubOut.scrollHeight;
+  }
+  function sysLog(text, cls) { hubLog(text + "\n", cls || "sys"); }
+  function profileAtLeast(maj, min) {
+    var v = hub.profile;
+    return v[0] > maj || (v[0] === maj && v[1] >= min);
+  }
+  function showState() {
+    var on = !!hub.link;
+    document.getElementById("hubDot").className = "dot" + (hub.busy ? " busy" : on ? " on" : "");
+    document.getElementById("hubName").textContent = on ? hub.link.name : (INV ? "Hub" : "EV3");
+    document.getElementById("hubState").textContent = hub.busy ? "sending…"
+      : !on ? "not connected" : hub.running ? "running" : "ready";
+    document.getElementById("btnBle").textContent = on ? "Disconnect"
+      : INV ? "Connect hub" : "Bluetooth";
+    /* the EV3: one button per way of connecting, so it is plain which is which */
+    if (!INV) document.getElementById("btnUsb").hidden = on;
+    document.getElementById("btnStop").disabled = !on || !hub.running;
+    document.getElementById("btnRun").disabled = hub.busy;
+  }
+
+  /* Events are the same on every link: a status report or program output. */
+  function onEvent(v) {
+    if (!v || !v.byteLength) return;
+    var type = v.getUint8(0);
+    if (type === EV_STATUS && v.byteLength >= 5) {
+      var was = hub.running;
+      hub.running = !!(v.getUint32(1, true) & ST_RUNNING);
+      if (v.byteLength > 6) hub.slot = v.getUint8(6);
+      if (was && !hub.running) sysLog("— the program ended");
+      showState();
+    } else if (type === EV_STDOUT) {
+      hubLog(hub.decoder.decode(new Uint8Array(v.buffer, v.byteOffset + 1, v.byteLength - 1),
+                                { stream: true }));
+    }
+  }
+  function onGone() {
+    if (hub.link) sysLog("Disconnected from " + hub.link.name + ".");
+    hub.link = null; hub.running = false; hub.busy = false;
+    showState();
+  }
+  function parseVersion(text) {
+    return String(text).split(".").map(function (x) { return parseInt(x, 10) || 0; });
+  }
+  /* the capabilities value: largest write, flags, largest program, slots */
+  function takeCaps(caps) {
+    hub.maxWrite = caps.getUint16(0, true);
+    hub.flags = caps.getUint32(2, true);
+    hub.maxProg = caps.getUint32(6, true);
+    if (!(hub.flags & FLAG_MPY6))
+      throw new Error("this firmware does not take MicroPython v6 programs. Update " +
+                      "Pybricks from code.pybricks.com.");
+  }
+
+  /* ---- Bluetooth Low Energy (the Robot Inventor hub) ---- */
+  async function connectBle() {
+    if (!navigator.bluetooth) {
+      sysLog("This browser cannot use Bluetooth. Open the page in Chrome, Chromium or " +
+             "Edge. On Linux, Chrome also needs chrome://flags/#enable-experimental-web-platform-features " +
+             "turned on.", "bad");
+      return false;
+    }
+    var dev;
+    try {
+      dev = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [PB_SERVICE] }],
+        optionalServices: [PB_SERVICE, DEV_INFO] });
+    } catch (e) {
+      if (e && e.name === "NotFoundError") return false;    /* the user cancelled */
+      sysLog("Bluetooth: " + (e && e.message || e), "bad");
+      return false;
+    }
+    try {
+      sysLog("Connecting to " + (dev.name || "the hub") + "…");
+      dev.addEventListener("gattserverdisconnected", onGone);
+      var server = await dev.gatt.connect();
+      var info = await server.getPrimaryService(DEV_INFO);
+      var rev = new TextDecoder().decode(
+        await (await info.getCharacteristic(SW_REVISION)).readValue());
+      hub.profile = parseVersion(rev);
+      var svc = await server.getPrimaryService(PB_SERVICE);
+      if (!profileAtLeast(1, 2))
+        throw new Error("this hub's Pybricks is too old to receive programs (profile " +
+                        rev + "). Install the current firmware from code.pybricks.com.");
+      takeCaps(await (await svc.getCharacteristic(PB_CAPS)).readValue());
+      var ctl = await svc.getCharacteristic(PB_CONTROL);
+      ctl.addEventListener("characteristicvaluechanged", function (e) { onEvent(e.target.value); });
+      await ctl.startNotifications();
+      hub.decoder = new TextDecoder();
+      hub.link = { name: dev.name || "Pybricks hub",
+                   send: function (bytes) { return ctl.writeValueWithResponse(bytes); },
+                   close: function () { dev.gatt.disconnect(); } };
+      sysLog("Connected to " + hub.link.name + " (Pybricks profile " + rev + ").");
+      showState();
+      return true;
+    } catch (e) {
+      sysLog("Could not connect: " + (e && e.message || e), "bad");
+      try { dev.gatt.disconnect(); } catch (x) {}
+      return false;
+    }
+  }
+
+  /* ---- COBS, the SPIKE Prime variant (pybricks-micropython src/cobs.c):
+     0x00, 0x01 and 0x02 are escaped, each code word carries the block size
+     and which of them ended the block, the body is XORed with 0x03 and the
+     frame ends with 0x02. Every frame starts with a message type byte. */
+  var COBS_DELIM = 0x02, COBS_XOR = 0x03, COBS_MAX = 84, COBS_OFF = 2, COBS_FULL = 0xff;
+  function cobsEncode(prefix, payload) {
+    var out = [], code = 0, block = 1, i, n = payload.length;
+    out.push(COBS_FULL);
+    for (i = 0; i < n + 1; i++) {
+      var byte = i === 0 ? prefix : payload[i - 1];
+      if (byte > 2) { out.push(byte); block++; }
+      if (byte <= 2 || block > COBS_MAX) {
+        if (byte <= 2) out[code] = byte * COBS_MAX + block + COBS_OFF;
+        code = out.length; out.push(COBS_FULL); block = 1;
+      }
+    }
+    out[code] = block + COBS_OFF;
+    for (i = 0; i < out.length; i++) out[i] ^= COBS_XOR;
+    out.push(COBS_DELIM);
+    return new Uint8Array(out);
+  }
+  function cobsUnescape(c) {
+    if (c === COBS_FULL) return { has: false, block: COBS_MAX + 1 };
+    var off = c - COBS_OFF, v = Math.floor(off / COBS_MAX), b = off % COBS_MAX;
+    if (b === 0) { b = COBS_MAX; v -= 1; }
+    return { has: true, value: v, block: b };
+  }
+  /* one frame, delimiter stripped; returns [type, ...payload] or null */
+  function cobsDecode(src) {
+    var i = 0, out = [];
+    if (src.length && src[0] === 0x01) i++;          /* high-priority start, tolerated */
+    if (i >= src.length) return null;
+    var u = cobsUnescape(src[i++] ^ COBS_XOR);
+    while (i < src.length) {
+      var byte = src[i++] ^ COBS_XOR;
+      if (--u.block > 0) { out.push(byte); continue; }
+      if (u.has) out.push(u.value);
+      u = cobsUnescape(byte);
+    }
+    return out.length >= 2 ? out : null;
+  }
+
+  /* ---- Web Serial (the EV3: USB cable or Bluetooth Classic) ---- */
+  var SER_SUBSCRIBE = 1, SER_COMMAND = 2, SER_READ = 3;
+  var SER_RESPONSE = 1, SER_EVENT = 2, SER_REPLY = 3;
+  /* via: "usb", "bt", or nothing for a list with both */
+  async function connectSerial(via) {
+    if (!navigator.serial) {
+      sysLog("This browser cannot talk to the EV3 (no Web Serial). Open the page in " +
+             "Chrome, Chromium or Edge.", "bad");
+      return false;
+    }
+    var port;
+    try {
+      try {
+        var usbF = { usbVendorId: LEGO_VID, usbProductId: EV3_PID },
+            btF = { bluetoothServiceClassId: PB_RFCOMM };
+        port = await navigator.serial.requestPort(via === "usb" ? { filters: [usbF] } : {
+          filters: via === "bt" ? [btF] : [usbF, btF],
+          allowedBluetoothServiceClassIds: [PB_RFCOMM] });
+      } catch (e) {
+        if (!(e instanceof TypeError)) throw e;
+        /* an older Chrome that does not know Bluetooth filters: USB only */
+        port = await navigator.serial.requestPort({
+          filters: [{ usbVendorId: LEGO_VID, usbProductId: EV3_PID }] });
+      }
+    } catch (e) {
+      if (e && e.name === "NotFoundError") {               /* cancelled, or nothing listed */
+        if (via === "usb")
+          sysLog("No EV3 picked. If the list was empty: the EV3 has to be on and running " +
+                 "Pybricks 4, with the cable in the small USB port on top of the EV3 " +
+                 "(marked PC), not in a sensor or motor port.");
+        else if (via === "bt")
+          sysLog("No EV3 picked. If the list was empty: pair the EV3 with this computer " +
+                 "first, in its Bluetooth settings, with the EV3 on and running Pybricks 4.");
+        return false;
+      }
+      sysLog("Serial: " + (e && e.message || e), "bad");
+      return false;
+    }
+    var info = port.getInfo ? port.getInfo() : {};
+    var via = info.bluetoothServiceClassId ? "Bluetooth" : "USB";
+    var reader = null, writer = null, alive = true, rx = [];
+    var waiting = {}, tag = 0, queue = Promise.resolve();
+
+    function close() {
+      if (!alive) return;
+      alive = false;
+      Object.keys(waiting).forEach(function (k) { waiting[k].reject(new Error("disconnected")); });
+      waiting = {};
+      (async function () {
+        try { if (reader) await reader.cancel(); } catch (e) {}
+        try { if (writer) writer.releaseLock(); } catch (e) {}
+        try { await port.close(); } catch (e) {}
+        onGone();
+      })();
+    }
+    function frame(bytes) {
+      var m = cobsDecode(bytes);
+      if (!m) return;
+      var type = m[0];
+      if (type === SER_RESPONSE && m.length >= 6) {
+        var w = waiting["c" + m[1]];
+        if (!w) return;
+        delete waiting["c" + m[1]];
+        var st = (m[2] | (m[3] << 8) | (m[4] << 16) | (m[5] << 24)) >>> 0;
+        if (st) w.reject(new Error("the " + WHAT + " refused the command (error " + st + ")"));
+        else w.resolve();
+      } else if (type === SER_EVENT) {
+        onEvent(new DataView(new Uint8Array(m.slice(1)).buffer));
+      } else if (type === SER_REPLY && m.length >= 4) {
+        var r = waiting["r" + m[1] + ":" + (m[2] | (m[3] << 8))];
+        if (r) { delete waiting["r" + m[1] + ":" + (m[2] | (m[3] << 8))];
+                 r.resolve(new Uint8Array(m.slice(4))); }
+      }
+    }
+    async function pump() {
+      try {
+        for (;;) {
+          var got = await reader.read();
+          if (got.done) break;
+          var data = got.value;
+          for (var i = 0; i < data.length; i++) {
+            if (data[i] === COBS_DELIM) { if (rx.length) frame(rx); rx = []; }
+            else if (rx.length < 4096) rx.push(data[i]);
+          }
+        }
+      } catch (e) { /* unplugged, or closed */ }
+      close();
+    }
+    function expect(key, ms) {
+      return new Promise(function (resolve, reject) {
+        var t = setTimeout(function () {
+          if (waiting[key]) { delete waiting[key]; reject(new Error("the " + WHAT + " did not answer")); }
+        }, ms);
+        waiting[key] = { resolve: function (v) { clearTimeout(t); resolve(v); },
+                         reject: function (e) { clearTimeout(t); reject(e); } };
+      });
+    }
+    function write(type, payload) { return writer.write(cobsEncode(type, payload)); }
+    /* one command at a time, like a BLE write with response */
+    function command(bytes) {
+      var job = queue.then(async function () {
+        if (!alive) throw new Error("not connected");
+        tag = (tag + 1) & 0xff;
+        var done = expect("c" + tag, 3000);
+        await write(SER_COMMAND, [tag].concat(Array.from(bytes)));
+        await done;
+      });
+      queue = job.catch(function () {});
+      return job;
+    }
+    async function read(service, id) {
+      var done = expect("r" + service + ":" + id, 2000);
+      await write(SER_READ, [service, id & 0xff, id >> 8]);
+      return done;
+    }
+
+    try {
+      sysLog("Connecting to the EV3 over " + via + "…");
+      await port.open({ baudRate: 115200 });
+      try { await port.setSignals({ dataTerminalReady: true }); } catch (e) { /* RFCOMM */ }
+      reader = port.readable.getReader();
+      writer = port.writable.getWriter();
+      pump();
+      var td = new TextDecoder();
+      var name = td.decode(await read(1, DEV_NAME)) || "EV3";
+      var rev = td.decode(await read(1, SW_REVISION));
+      var fw = td.decode(await read(1, FW_REVISION));
+      hub.profile = parseVersion(rev);
+      if (!profileAtLeast(1, 6))
+        throw new Error("this EV3's Pybricks (profile " + rev + ") is too old for USB and " +
+                        "Bluetooth programs. Install the current firmware from code.pybricks.com.");
+      var caps = await read(2, 0x0003);
+      if (caps.length < 10) throw new Error("the EV3 did not give its capabilities");
+      takeCaps(new DataView(caps.buffer, caps.byteOffset, caps.byteLength));
+      hub.decoder = new TextDecoder();
+      hub.link = { name: name, send: command, close: close };
+      await write(SER_SUBSCRIBE, [1]);
+      sysLog("Connected to " + name + " over " + via + " (Pybricks " + fw + ", profile " + rev + ").");
+      showState();
+      return true;
+    } catch (e) {
+      sysLog("Could not connect: " + (e && e.message || e), "bad");
+      close();
+      return false;
+    }
+  }
+
+  function connectHub() { return INV ? connectBle() : connectSerial(); }
+  function send(bytes) { return hub.link.send(bytes); }
+  function u32(cmd, n) {
+    var m = new Uint8Array(5), d = new DataView(m.buffer);
+    d.setUint8(0, cmd); d.setUint32(1, n, true);
+    return m;
+  }
+
+  /* The Python to bytecode, with the same mpy-cross code.pybricks.com uses. */
+  var wasmBytes = null;
+  function compileMpy(source) {
+    return new Promise(function (resolve, reject) {
+      if (typeof MpyCross !== "function" || typeof MPY_CROSS_WASM !== "string") {
+        reject(new Error("the compiler is not in this page; build it with build.py"));
+        return;
+      }
+      if (!wasmBytes) {
+        var bin = atob(MPY_CROSS_WASM);
+        wasmBytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) wasmBytes[i] = bin.charCodeAt(i);
+      }
+      try {
+        MpyCross({ arguments: ["main.py"], inputFileContents: source, wasmBinary: wasmBytes,
+                   callback: function (status, mpy, out, err) {
+                     resolve({ status: status, mpy: mpy, err: err || [] }); } });
+      } catch (e) { reject(e); }
+    });
+  }
+  /* multi-mpy6: one module. Profile 1.5 and later run the first module
+     whatever it is called, and the brick lists the program by that name (the
+     EV3 on its screen), the way Pybricks Code names it after the file: here
+     the project's name from Save as or Open, or "main" before it has one.
+     Older profiles want it called __main__. */
+  function hubName() {
+    if (!profileAtLeast(1, 5)) return "__main__";
+    if (!nameChosen) return "main";
+    var n = lastName.replace(/[^A-Za-z0-9 _\-]/g, "_").replace(/^[ _\-]+|[ ]+$/g, "").slice(0, 40);
+    return n || "main";
+  }
+  function packMulti(mpy) {
+    var name = new TextEncoder().encode(hubName() + "\0");
+    var out = new Uint8Array(4 + name.length + mpy.length);
+    new DataView(out.buffer).setUint32(0, mpy.length, true);
+    out.set(name, 4); out.set(mpy, 4 + name.length);
+    return out;
+  }
+  function wait_(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function bar(f) { document.getElementById("hubBar").style.width = Math.round(f * 100) + "%"; }
+
+  /* What the microSD Pybricks (2.0, ev3dev) has and Pybricks 4 does not. */
+  function ev3OnlyOld(code) {
+    var out = [];
+    if (/pybricks\.media\.ev3dev/.test(code))
+      out.push("\u201cshow image\u201d (the EV3's built-in pictures)");
+    if (/BluetoothMailbox|NumericMailbox/.test(code))
+      out.push("the Bluetooth blocks (mailboxes)");
+    return out;
+  }
+
+  async function runOnHub() {
+    if (hub.busy) return;
+    if (/^# ERROR/m.test(lastCode)) {
+      sysLog("The program has errors (the # ERROR lines at the top). Fix them first.", "bad");
+      return;
+    }
+    var old = INV ? [] : ev3OnlyOld(lastCode);
+    if (old.length) {
+      sysLog("Pybricks 4 on the EV3 does not have " + old.join(" or ") + ": those only " +
+             "work with the microSD version. Take them out to run it from here, or " +
+             "copy the Python for the microSD.", "bad");
+      return;
+    }
+    if (!hub.link && !(await connectHub())) return;
+    hub.busy = true; showState();
+    try {
+      var r = await compileMpy(lastCode);
+      if (r.status !== 0 || !r.mpy) {
+        sysLog(r.err.join("\n") || "mpy-cross could not compile the program.", "bad");
+        return;
+      }
+      var file = packMulti(r.mpy);
+      if (hub.maxProg && file.length > hub.maxProg) {
+        sysLog("The program is " + file.length + " bytes; this " + WHAT + " takes " +
+               hub.maxProg + ".", "bad");
+        return;
+      }
+      if (hub.running) {
+        await send(new Uint8Array([CMD_STOP]));
+        for (var t = 0; t < 40 && hub.running; t++) await wait_(50);
+      }
+      var chunk = Math.max(1, hub.maxWrite - 5);
+      await send(u32(CMD_META, 0));            /* forget the old program first */
+      for (var off = 0; off < file.length; off += chunk) {
+        bar(off / file.length);
+        var part = file.subarray(off, off + chunk);
+        var msg = new Uint8Array(5 + part.length);
+        new DataView(msg.buffer).setUint8(0, CMD_RAM);
+        new DataView(msg.buffer).setUint32(1, off, true);
+        msg.set(part, 5);
+        await send(msg);
+      }
+      bar(1);
+      await send(u32(CMD_META, file.length));
+      await send(profileAtLeast(1, 4) ? new Uint8Array([CMD_START, hub.slot])
+                                      : new Uint8Array([CMD_START]));
+      sysLog("— sent \u201c" + hubName() + "\u201d, " + file.length + " bytes, running");
+    } catch (e) {
+      sysLog("Sending failed: " + (e && e.message || e), "bad");
+    } finally {
+      hub.busy = false; showState();
+      setTimeout(function () { bar(0); }, 600);
+    }
+  }
+  async function stopHub() {
+    if (!hub.link) return;
+    try { await send(new Uint8Array([CMD_STOP])); }
+    catch (e) { sysLog("Stop failed: " + (e && e.message || e), "bad"); }
+  }
+
+  document.getElementById("btnBle").onclick = function () {
+    if (hub.link) hub.link.close(); else if (INV) connectBle(); else connectSerial("bt"); };
+  document.getElementById("btnUsb").onclick = function () {
+    if (!hub.link) connectSerial("usb"); };
+  document.getElementById("btnRun").onclick = runOnHub;
+  document.getElementById("btnStop").onclick = stopHub;
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "F5") { e.preventDefault(); runOnHub(); } });
+  showState();
+  if (INV ? !navigator.bluetooth : !navigator.serial)
+    sysLog("This browser cannot reach the " + WHAT + ": Run on " + WHAT +
+           " needs Chrome, Chromium or Edge.", "bad");
+  else sysLog(INV ? "Not connected. Press Connect hub, or Run on hub to connect and run."
+                  : "Not connected. Plug the EV3 in and press USB, or press Bluetooth for " +
+                    "a paired EV3. Run on EV3 also connects, offering both.");
+  window.__cobs = { encode: function (t, p) { return Array.from(cobsEncode(t, p)); },
+                    decode: function (b) { return cobsDecode(b); } };
+  window.__compile = compileMpy;
+  window.__pack = packMulti;
+  window.__runOnHub = runOnHub;
 
   window.__code = function () { return lastCode; };
+  window.__name = function (n) { lastName = named(n); return lastName; };
   window.__load = function (xml) { loadXml(xml); return lastCode; };
   /* Rename the way typing in the field does, so the test exercises the
      same path a person does. */

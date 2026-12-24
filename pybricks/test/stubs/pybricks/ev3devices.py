@@ -42,9 +42,12 @@ class _Control:
 
 
 class Motor:
+    _PORTS = Port._MOTORS
+
     def __init__(self, port, positive_direction=Direction.CLOCKWISE, gears=None):
-        if not isinstance(port, _Enum) or repr(port)[5:] not in Port._MOTORS:
-            raise ValueError("a motor needs Port.A to Port.D, got %r" % (port,))
+        if not isinstance(port, _Enum) or repr(port)[5:] not in self._PORTS:
+            raise ValueError("a motor needs Port.%s to Port.%s, got %r"
+                             % (self._PORTS[0], self._PORTS[-1], port))
         self.port = repr(port)[5:]
         self._angle = 0
         self.control = _Control(self.port)
@@ -154,8 +157,11 @@ class InfraredSensor:
     def distance(self):
         LOG.append(("ir_distance", self.port)); return 0
     def beacon(self, channel):
+        # no beacon in sight: Pybricks gives (None, None)
+        _num("channel", channel, 1, 4)
         LOG.append(("beacon", self.port, channel)); return (None, None)
     def buttons(self, channel):
+        _num("channel", channel, 1, 4)
         LOG.append(("ir_buttons", self.port, channel)); return []
     def keypad(self):
         LOG.append(("keypad", self.port)); return []

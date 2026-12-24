@@ -51,3 +51,10 @@ class SoundSensor:
         self.port = _sport(port); LOG.append(("NXTSoundSensor", self.port))
     def intensity(self, audible_only=True):
         LOG.append(("nxt_intensity", self.port)); return 0
+
+
+class TemperatureSensor:
+    def __init__(self, port):
+        self.port = _sport(port); LOG.append(("NXTTemperatureSensor", self.port))
+    def temperature(self):
+        LOG.append(("temperature", self.port)); return 21.5
