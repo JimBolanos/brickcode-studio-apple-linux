@@ -126,3 +126,20 @@ class InfraredSensor:
         LOG.append(("ir_distance", self.port)); return 100
     def count(self):
         LOG.append(("ir_count", self.port)); return 0
+
+
+class ColorLightMatrix:
+    """pybricks-api pupdevices.ColorLightMatrix: 3x3, one colour or nine."""
+
+    def __init__(self, port):
+        self.port = _port(port); LOG.append(("ColorLightMatrix", self.port))
+
+    def on(self, color):
+        if isinstance(color, (list, tuple)):
+            assert len(color) == 9, "the matrix takes nine colours"
+            LOG.append(("matrix_pixels", self.port, [str(c) for c in color]))
+        else:
+            LOG.append(("matrix_on", self.port, str(color)))
+
+    def off(self):
+        LOG.append(("matrix_off", self.port))

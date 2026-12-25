@@ -26,6 +26,7 @@ PAGE = "file://" + os.path.join(os.path.dirname(HERE), "inventor-blocks.html")
 SPIKE = "file://" + os.path.join(os.path.dirname(HERE), "spike-blocks.html")
 TECHNIC = "file://" + os.path.join(os.path.dirname(HERE), "technic-blocks.html")
 BOOST = "file://" + os.path.join(os.path.dirname(HERE), "boost-blocks.html")
+ESSENTIAL = "file://" + os.path.join(os.path.dirname(HERE), "essential-blocks.html")
 bad = 0
 
 
@@ -435,6 +436,67 @@ def main():
             print("%-34s OK     MoveHub, A+B internos, enteros, sin Xbox" % "BOOST Move Hub page")
         br.close()
 
+        # ---- the SPIKE Essential page: ports A and B, the 3x3 colour matrix,
+        # no built-in screen or speaker
+        br = pw.chromium.launch()
+        page = br.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)[:200]))
+        page.goto(ESSENTIAL)
+        page.wait_for_function("window.__ready === true")
+        ex = page.evaluate("window.__code()")
+        pixels = "".join('<field name="P%d">%s</field>' % (i, c) for i, c in enumerate(
+            ["RED", "NONE", "RED", "NONE", "BLUE", "NONE", "WHITE", "GREEN", "YELLOW"]))
+        ok_src = page.evaluate("x => window.__load(x)", xml(chain(
+            blk("pb_light", {"COLOR": "BLUE"}),
+            blk("pb_clm_fill", {"DEV": "matrix", "COLOR": "CYAN"}),
+            '<block type="pb_clm_picture"><field name="DEV">matrix</field>%s</block>' % pixels,
+            blk("pb_clm_fill", {"DEV": "matrix", "COLOR": "NONE"}),
+            blk("pb_clm_off", {"DEV": "matrix"}),
+            if_('<block type="pb_color"><field name="DEV">eye</field></block>'),
+            if_('<block type="pb_up"><field name="SIDE">FRONT</field></block>')),
+            [dev("matrix", "matrix", "B"), dev("color", "eye", "A")]))
+        r = run(ok_src)
+        # two ports only: the movement blocks use both, so a sensor cannot join
+        drive = blk("pb_go_for", {"DIR": "FWD", "UNIT": "ROT"}, {"AMT": 1})
+        drive_src = page.evaluate("x => window.__load(x)", xml(chain(drive)))
+        rd = run(drive_src)
+        full_src = page.evaluate("x => window.__load(x)", xml(chain(drive), [dev("color", "eye", "A")]))
+        bad_src = page.evaluate("x => window.__load(x)", xml(chain(
+            blk("pb_mx_icon", {"ICON": "HEART"}), blk("pb_beep", values={"FREQ": 440, "MS": 100}))))
+        opts = page.evaluate("""() => {
+            const w = Blockly.getMainWorkspace();
+            return [w.newBlock('pb_motor_on').getField('PORT').getOptions().map(o => o[1]).join(''),
+                    w.newBlock('pb_base_set').getField('PAIR').getOptions().map(o => o[1]).join(',')]; }""")
+        tb = page.evaluate("""() => JSON.stringify(Blockly.getMainWorkspace().options.languageTree)""")
+        problems = list(errors)
+        if "hub = EssentialHub()" not in ex or "for the SPIKE Essential hub" not in ex:
+            problems.append("example")
+        names = [l[0] for l in r["log"]]
+        for want in ("EssentialHub", "ColorLightMatrix", "matrix_on", "matrix_pixels", "matrix_off", "up"):
+            if want not in names:
+                problems.append("missing call " + want)
+        if not r["ok"]:
+            problems.append("run %s" % r)
+        if "# ERROR" in ok_src:
+            problems.append("error in the good program")
+        if "# ERROR" in drive_src or not rd["ok"] or ["DriveBase", "A", "B", 56, 112] not in rd["log"]:
+            problems.append("drive %s" % rd)
+        if "# ERROR: port A is used by eye and motor_a" not in full_src:
+            problems.append("no error when the two ports are full")
+        for e in ("has no light matrix", "has no speaker"):
+            if "# ERROR: the SPIKE Essential hub " + e not in bad_src:
+                problems.append("no error: " + e)
+        if opts != ["AB", "AB,BA"]:
+            problems.append("ports %s" % opts)
+        if "pb_dev_matrix" not in tb or "pb_clm_picture" not in tb or "pb_button" in tb or "pb_beep" in tb:
+            problems.append("palette")
+        if problems:
+            fail("SPIKE Essential page", "; ".join(problems))
+        else:
+            print("%-34s OK     EssentialHub, A-B, matriz 3x3, sin pantalla ni altavoz" % "SPIKE Essential page")
+        br.close()
+
         # ---- Run on hub, against a pretend hub. Profile 1.5 and later store
         # the program under the project's name, older ones as __main__.
         for page_url, profile, start_len, prog in ((PAGE, "1.5.0", 2, "main"),
@@ -442,6 +504,7 @@ def main():
                                                    (SPIKE, "1.5.0", 2, "spike-1"),
                                                    (TECHNIC, "1.5.0", 2, "technic car"),
                                                    (BOOST, "1.5.0", 2, "vernie"),
+                                                   (ESSENTIAL, "1.5.0", 2, "essential"),
                                                    (PAGE, "1.3.0", 1, "__main__")):
             br = pw.chromium.launch()
             page = br.new_page()
@@ -482,7 +545,7 @@ def main():
                 problems.append("start %s" % w[-1])
             if "hello from the hub" not in res["out"]:
                 problems.append("stdout not shown")
-            label = "run on %s, %s, \"%s\"" % ({SPIKE: "SPIKE", TECHNIC: "Technic", BOOST: "BOOST"}.get(page_url, "hub"),
+            label = "run on %s, %s, \"%s\"" % ({SPIKE: "SPIKE", TECHNIC: "Technic", BOOST: "BOOST", ESSENTIAL: "Essential"}.get(page_url, "hub"),
                                                 profile, prog)
             if problems:
                 fail(label, "; ".join(problems))

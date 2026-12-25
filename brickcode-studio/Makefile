@@ -5,7 +5,7 @@ CFLAGS  ?= -O2
 PKGS     = gtk4 libusb-1.0 fontconfig
 
 # BLOCKS_DIR tells the binary where "make install" put the block editor.
-brickcode-studio: brickcode-studio.c nqc_tables.inc i18n_es.inc bricks.inc .prefix
+brickcode-studio: brickcode-studio.c nqc_tables.inc i18n_es.inc bricks.inc update.inc .prefix
 	$(CC) $(CFLAGS) -DBLOCKS_DIR='"$(PREFIX)/share/brickcode-studio/blocks"' \
 	    $$(pkg-config --cflags $(PKGS)) -o $@ brickcode-studio.c \
 	    $$(pkg-config --libs $(PKGS)) -lm
@@ -19,11 +19,13 @@ install: brickcode-studio
 	install -Dm644 ../blocks/brickcode-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/brickcode-blocks.html
 	install -Dm644 ../blocks/brickcode-blocks-rcx.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/brickcode-blocks-rcx.html
 	install -Dm644 ../blocks/brickcode-blocks-nxt.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/brickcode-blocks-nxt.html
+	install -Dm644 ../blocks/brickcode-blocks-spy.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/brickcode-blocks-spy.html
 	install -Dm644 ../pybricks/pybricks-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/pybricks-blocks.html
 	install -Dm644 ../pybricks/inventor-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/inventor-blocks.html
 	install -Dm644 ../pybricks/spike-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/spike-blocks.html
 	install -Dm644 ../pybricks/technic-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/technic-blocks.html
 	install -Dm644 ../pybricks/boost-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/boost-blocks.html
+	install -Dm644 ../pybricks/essential-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/essential-blocks.html
 	install -Dm644 Orbitron-ExtraBold.ttf $(DESTDIR)$(PREFIX)/share/brickcode-studio/fonts/Orbitron-ExtraBold.ttf
 	install -Dm644 Orbitron-OFL.txt $(DESTDIR)$(PREFIX)/share/brickcode-studio/fonts/Orbitron-OFL.txt
 	for f in ../docs/USER_GUIDE.*.md; do install -Dm644 $$f $(DESTDIR)$(PREFIX)/share/brickcode-studio/docs/$$(basename $$f); done

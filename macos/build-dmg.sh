@@ -71,9 +71,10 @@ cp "$BUILD/brickcode-studio"        "$C/MacOS/brickcode-studio-bin"
 cp "$PREFIX/bin/nqc" "$PREFIX/bin/nbc" "$R/bin/"
 cp "$PREFIX/share/brickcode/nbc/"*.h "$R/share/brickcode/nbc/"
 cp "$REPO/blocks/brickcode-blocks.html" "$REPO/blocks/brickcode-blocks-rcx.html" \
-   "$REPO/blocks/brickcode-blocks-nxt.html" "$REPO/pybricks/pybricks-blocks.html" \
+   "$REPO/blocks/brickcode-blocks-nxt.html" "$REPO/blocks/brickcode-blocks-spy.html" "$REPO/pybricks/pybricks-blocks.html" \
    "$REPO/pybricks/inventor-blocks.html" "$REPO/pybricks/spike-blocks.html" \
    "$REPO/pybricks/technic-blocks.html" "$REPO/pybricks/boost-blocks.html" \
+   "$REPO/pybricks/essential-blocks.html" \
    "$R/share/brickcode-studio/blocks/"
 cp "$SRC/Orbitron-ExtraBold.ttf" "$SRC/Orbitron-OFL.txt" "$R/share/brickcode-studio/fonts/"
 cp "$REPO/docs/"USER_GUIDE.*.md "$R/share/brickcode-studio/docs/"

@@ -35,23 +35,26 @@
 #include <fontconfig/fontconfig.h>
 #include <gio/gio.h>
 #include <string.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <math.h>
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.5.0"
+#define APP_VERSION  "2.6.0"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
 #define BLOCKS_RCX_HTML  "brickcode-blocks-rcx.html"
 #define BLOCKS_NXT_HTML  "brickcode-blocks-nxt.html"
+#define BLOCKS_SPY_HTML  "brickcode-blocks-spy.html"
 #define PYBRICKS_HTML "pybricks-blocks.html"
 #define INVENTOR_HTML "inventor-blocks.html"
 #define SPIKE_HTML "spike-blocks.html"
 #define TECHNIC_HTML "technic-blocks.html"
 #define BOOST_HTML "boost-blocks.html"
+#define ESSENTIAL_HTML "essential-blocks.html"
 #define APP_FONT_FILE "Orbitron-ExtraBold.ttf"
 /* fontconfig exposes the typographic family, not the file name: the
  * ExtraBold face reports family "Orbitron" with style "ExtraBold",
@@ -74,6 +77,11 @@ static const char *ES[][2] = {
 };
 
 #include "bricks.inc"
+#include "update.inc"
+
+/* Where the newest release is announced, and where it is downloaded from. */
+#define UPD_LATEST "https://api.github.com/repos/JimBolanos/brickcode-studio-apple-linux/releases/latest"
+#define UPD_PAGE   "https://github.com/JimBolanos/brickcode-studio-apple-linux/releases/latest"
 
 
 static const char *T(const char *en) {
@@ -200,6 +208,28 @@ static const char *NQC_TEMPLATE =
     "    PlaySound(SOUND_UP);\n"
     "}\n";
 
+/* The Spybot has its two motors on A (right) and B (left), and no C. */
+static const char *SPY_TEMPLATE =
+    "// A first Spybot program. Press F5, or the Compile & Run button.\n"
+    "\n"
+    "task main()\n"
+    "{\n"
+    "    SetPower(OUT_A + OUT_B, 7);\n"
+    "\n"
+    "    OnFwd(OUT_A + OUT_B);   // forward: B is the left motor, A the right\n"
+    "    Wait(200);              // 200 ticks = 2 seconds\n"
+    "\n"
+    "    OnRev(OUT_A + OUT_B);   // and back\n"
+    "    Wait(200);\n"
+    "\n"
+    "    Off(OUT_A + OUT_B);\n"
+    "    PlaySound(SOUND_UP);\n"
+    "}\n";
+
+/* Where Spybot sits in NQC_TARGETS. */
+#define TARGET_SCOUT 2
+#define TARGET_SPY   3
+
 static const char *NXC_TEMPLATE =
     "task main()\n"
     "{\n"
@@ -220,7 +250,7 @@ typedef struct {
 
 static const ModeInfo MODES[] = {
     { "NQC  ·  RCX / Scout", "NQC", ".nqc", NQC_CMD,
-      "NQC for the RCX and Scout  ·  compiled and sent by nqc",
+      "NQC for the RCX, Scout and Spybot  ·  compiled and sent by nqc",
       NULL, NQC_KEYWORDS, NQC_BUILTINS },
     { "NXC  ·  NXT", "NXC", ".nxc", NBC_CMD,
       "NXC for the NXT  ·  compiled by nbc, sent over USB",
@@ -269,6 +299,14 @@ typedef struct {
     /* Header: language selector */
     GtkWidget *mode_dropdown;
     GtkWidget *lang_dropdown;
+    GtkWidget *home_lang[2];   /* the EN / ES switch on the dashboard */
+
+    /* Update check */
+    GtkWidget *upd_button;     /* About: check, or download what was found */
+    GtkWidget *upd_notice;     /* dashboard: only there when something is newer */
+    UpdState upd_state;
+    gboolean upd_manual;       /* asked for with the button, so say if it failed */
+    char upd_version[32];
     GtkWidget *badge_label;
     GtkWidget *subtitle_label;
 
@@ -354,6 +392,14 @@ typedef struct {
 
 static const char *mode_template(Mode m) {
     return m == MODE_NQC ? NQC_TEMPLATE : NXC_TEMPLATE;
+}
+
+/* The starter for this language and, on NQC, for the brick chosen. */
+static const char *starter_for(AppState *st, Mode m) {
+    if (m == MODE_NQC && st->target_dropdown &&
+        gtk_drop_down_get_selected(GTK_DROP_DOWN(st->target_dropdown)) == TARGET_SPY)
+        return SPY_TEMPLATE;
+    return mode_template(m);
 }
 
 /* ---------------------------------------------------------------------
@@ -578,8 +624,10 @@ static void apply_mode(AppState *st, Mode new_mode) {
     GtkTextIter s, e;
     gtk_text_buffer_get_bounds(st->buffer, &s, &e);
     char *text = gtk_text_buffer_get_text(st->buffer, &s, &e, FALSE);
-    if (old != new_mode && (g_strcmp0(text, mode_template(old)) == 0 || !*text)) {
-        gtk_text_buffer_set_text(st->buffer, mode_template(new_mode), -1);
+    if (old != new_mode && (g_strcmp0(text, mode_template(old)) == 0 ||
+                            (old == MODE_NQC && g_strcmp0(text, SPY_TEMPLATE) == 0) ||
+                            !*text)) {
+        gtk_text_buffer_set_text(st->buffer, starter_for(st, new_mode), -1);
         st->dirty = FALSE;
     }
     g_free(text);
@@ -648,7 +696,7 @@ static GListModel *program_filters(void) {
 
 static void new_file_cb(GtkButton *btn, gpointer user_data) {
     AppState *st = user_data;
-    gtk_text_buffer_set_text(st->buffer, mode_template(st->mode), -1);
+    gtk_text_buffer_set_text(st->buffer, starter_for(st, st->mode), -1);
     g_clear_pointer(&st->current_file, g_free);
     st->dirty = FALSE;
     update_title(st);
@@ -756,15 +804,17 @@ static void open_uri_cb(GtkButton *btn, gpointer user_data) {
 /* Both editors are pages that ship beside the app and open in the browser;
  * what differs is the file, a fragment the page can read, and what to tell
  * the person once it is open. */
-/* The Pybricks editors send programs with Web Bluetooth (Robot Inventor) and
- * Web Serial (EV3), which only Chromium browsers have, so they are opened in
- * Chrome or Chromium when one is installed. On Linux Chrome keeps Web Bluetooth behind a flag; it is passed
- * here, and takes effect when this starts the browser rather than handing
- * the page to one already open. Returns the browser's name, or NULL. */
-static char *launch_chromium(const char *path, const char *uri) {
+/* Every block editor opens in Chrome or Chromium when one is installed. The
+ * Pybricks ones need it: they send programs with Web Bluetooth and Web Serial,
+ * which only Chromium browsers have. On Linux Chrome keeps Web Bluetooth
+ * behind a flag; it is passed for those pages only (`sends`), and takes effect
+ * when this starts the browser rather than handing the page to one already
+ * open. Returns the browser's name, or NULL. */
+static char *launch_chromium(const char *path, const char *uri, gboolean sends) {
 #ifdef __APPLE__
     static const char *apps[] = { "Google Chrome", "Chromium", NULL };
     (void) uri;
+    (void) sends;
     for (int i = 0; apps[i]; i++) {
         char *argv[] = { "open", "-a", (char *) apps[i], (char *) path, NULL };
         int status = 0;
@@ -782,8 +832,10 @@ static char *launch_chromium(const char *path, const char *uri) {
     for (int i = 0; bins[i]; i++) {
         char *exe = g_find_program_in_path(bins[i]);
         if (!exe) continue;
-        char *argv[] = { exe, "--enable-experimental-web-platform-features",
-                         (char *) uri, NULL };
+        char *flagged[] = { exe, "--enable-experimental-web-platform-features",
+                            (char *) uri, NULL };
+        char *plain[] = { exe, (char *) uri, NULL };
+        char **argv = sends ? flagged : plain;
         gboolean ok = g_spawn_async(NULL, argv, NULL, 0, NULL, NULL, NULL, NULL);
         g_free(exe);
         if (ok) return g_strdup(strstr(bins[i], "chromium") ? "Chromium" : "Chrome");
@@ -792,22 +844,16 @@ static char *launch_chromium(const char *path, const char *uri) {
     return NULL;
 }
 
+/* `sends`: the page talks to the brick itself (the Pybricks editors).
+ * `opened` is the line for the console; the browser's name is added to it. */
 static void open_editor_in(AppState *st, const char *file, const char *fragment,
-                           const char *opened, gboolean chromium);
-
-static void open_editor(AppState *st, const char *file, const char *fragment,
-                        const char *opened) {
-    open_editor_in(st, file, fragment, opened, FALSE);
-}
-
-static void open_editor_in(AppState *st, const char *file, const char *fragment,
-                           const char *opened, gboolean chromium) {
+                           const char *opened, gboolean sends) {
     char *path = blocks_html_path(file);
     if (!path) {
         char *msg = g_strdup_printf(
-            "Block editor not found. It installs next to the app, as "
-            "share/brickcode-studio/blocks/%s - or point BRICKCODE_BLOCKS at "
-            "the folder holding it.", file);
+            T("Block editor not found. It installs next to the app, as "
+              "share/brickcode-studio/blocks/%s - or point BRICKCODE_BLOCKS at "
+              "the folder holding it."), file);
         log_output(st, msg, "err");
         g_free(msg);
         return;
@@ -836,22 +882,22 @@ static void open_editor_in(AppState *st, const char *file, const char *fragment,
      * nicety. */
     char *full = g_strconcat(uri, fragment ? fragment : "", NULL);
 
-    if (chromium) {
-        char *which = launch_chromium(path, full);
-        if (which) {
-            char *msg = g_strdup_printf("%s %s", opened, which);
-            log_output(st, msg, "info");
-            g_free(msg);
-            g_free(which);
-            g_free(full);
-            g_free(uri);
-            g_free(path);
-            return;
-        }
-        log_output(st, "Chrome or Chromium was not found, so the editor opens in "
-                       "your usual browser: sending the program to the brick needs "
-                       "one of the two (or Edge).", "err");
+    char *which = launch_chromium(path, full, sends);
+    if (which) {
+        char *msg = g_strdup_printf("%s %s", T(opened), which);
+        log_output(st, msg, "info");
+        g_free(msg);
+        g_free(which);
+        g_free(full);
+        g_free(uri);
+        g_free(path);
+        return;
     }
+    log_output(st, sends
+        ? "Chrome or Chromium was not found, so the editor opens in your usual "
+          "browser: sending the program to the brick needs one of the two (or Edge)."
+        : "Chrome or Chromium was not found, so the editor opens in your usual "
+          "browser.", "err");
 
 #ifdef __APPLE__
     char *argv[] = { "open", full, NULL };
@@ -860,7 +906,9 @@ static void open_editor_in(AppState *st, const char *file, const char *fragment,
 #endif
     if (g_spawn_async(NULL, argv, NULL, G_SPAWN_SEARCH_PATH,
                       NULL, NULL, NULL, &error)) {
-        log_output(st, opened, "info");
+        char *msg = g_strdup_printf(T("%s your usual browser"), T(opened));
+        log_output(st, msg, "info");
+        g_free(msg);
     } else {
         log_output(st, error ? error->message
                              : "Could not launch a browser for the block editor.",
@@ -872,31 +920,49 @@ static void open_editor_in(AppState *st, const char *file, const char *fragment,
     g_free(path);
 }
 
-static void open_blocks_for(AppState *st, Mode mode) {
+static void open_blocks_page(AppState *st, const char *own, const char *fragment,
+                             const char *msg) {
     /* Its own file for each brick, picked by name: an opener such as macOS
      * `open` can drop a #fragment, and the NXT then opened the RCX editor.
      * An install that lacks the per-brick pages falls back to the shared one
      * and the fragment. */
-    const char *own = mode == MODE_NQC ? BLOCKS_RCX_HTML : BLOCKS_NXT_HTML;
     char *found = blocks_html_path(own);
-    const char *msg = mode == MODE_NQC
-        ? "RCX / Scout block editor opened in your browser. Build the program "
-          "there, press Save, then open the file here."
-        : "NXT block editor opened in your browser. Build the program "
-          "there, press Save, then open the file here.";
     if (found) {
         g_free(found);
-        open_editor(st, own, NULL, msg);
+        open_editor_in(st, own, NULL, msg, FALSE);
     } else {
-        open_editor(st, BLOCKS_HTML, mode == MODE_NQC ? "#nqc" : "#nxc", msg);
+        open_editor_in(st, BLOCKS_HTML, fragment, msg, FALSE);
     }
 }
 
-/* Where the brick is not asked (File menu, sidebar): the current mode decides. */
-static void open_blocks_cb(GtkButton *btn, gpointer user_data) {
+static void open_blocks_for(AppState *st, Mode mode) {
+    if (mode == MODE_NQC)
+        open_blocks_page(st, BLOCKS_RCX_HTML, "#nqc",
+                         "RCX / Scout block editor. Build the program, press Save, "
+                         "then open the file here. Opened in");
+    else
+        open_blocks_page(st, BLOCKS_NXT_HTML, "#nxc",
+                         "NXT block editor. Build the program, press Save, "
+                         "then open the file here. Opened in");
+}
+
+static void open_blocks_spy_cb(GtkButton *btn, gpointer user_data) {
     AppState *st = user_data;
     (void) btn;
-    open_blocks_for(st, st->mode);
+    open_blocks_page(st, BLOCKS_SPY_HTML, "#spy",
+                     "Spybot block editor. Build the program, press Save, "
+                     "then open the file here. Opened in");
+}
+
+/* Where the brick is not asked (File menu, sidebar): the current mode and,
+ * on NQC, the Target decide. */
+static void open_blocks_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    if (st->mode == MODE_NQC &&
+        gtk_drop_down_get_selected(GTK_DROP_DOWN(st->target_dropdown)) == TARGET_SPY)
+        open_blocks_spy_cb(btn, user_data);
+    else
+        open_blocks_for(st, st->mode);
 }
 
 static void open_blocks_rcx_cb(GtkButton *btn, gpointer user_data) {
@@ -948,6 +1014,16 @@ static void open_boost_cb(GtkButton *btn, gpointer user_data) {
     (void) btn;
     open_editor_in(st, BOOST_HTML, NULL,
                    "BOOST Move Hub block editor opened. Build the program, then "
+                   "Connect hub and Run on hub. Opened in", TRUE);
+}
+
+/* The SPIKE Essential hub: ports A and B, no screen or speaker of its own,
+ * plus the 3x3 colour light matrix of its kit. */
+static void open_essential_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    open_editor_in(st, ESSENTIAL_HTML, NULL,
+                   "SPIKE Essential block editor opened. Build the program, then "
                    "Connect hub and Run on hub. Opened in", TRUE);
 }
 
@@ -2545,6 +2621,8 @@ static void apply_omarchy_style(AppState *st) {
         ".bcard-rcx   { background-image: linear-gradient(165deg, #8147D3 0%%, #7D3AA6 20%%, #82257A 50%%, #5A1A47 80%%, #3F172E 100%%); }"
         ".bcard-scout { background-image: linear-gradient(200deg, #2F6874 0%%, #5A2E5A 14%%, #85206B 40%%, #7A1753 70%%, #511539 100%%); }"
         ".bcard-nxt   { background-image: linear-gradient(175deg, #0F9D93 0%%, #257685 22%%, #4A3A5C 45%%, #5A1A40 68%%, #321528 100%%); }"
+        ".bcard-spy   { background-image: radial-gradient(circle at 100%% 0%%, rgba(70, 140, 255, 0.35), rgba(70, 140, 255, 0) 55%%), linear-gradient(160deg, #2F62C8 0%%, #2C4A93 24%%, #3A3566 52%%, #2A2350 78%%, #1C1A38 100%%); }"
+        ".bcard-essential { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 110, 190, 0.32), rgba(255, 110, 190, 0) 55%%), linear-gradient(160deg, #C2397F 0%%, #93346F 24%%, #533766 52%%, #302A58 78%%, #1E1D40 100%%); }"
         ".bcard-technic { background-image: radial-gradient(circle at 100%% 0%%, rgba(90, 210, 140, 0.30), rgba(90, 210, 140, 0) 55%%), linear-gradient(160deg, #3C8F5A 0%%, #2F6B57 24%%, #34475E 52%%, #2E2C55 78%%, #1F1D3E 100%%); }"
         ".bcard-boost { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 140, 50, 0.30), rgba(255, 140, 50, 0) 55%%), linear-gradient(160deg, #D9682A 0%%, #A04E3A 24%%, #5A3E5E 52%%, #2F2C5C 78%%, #1E1D40 100%%); }"
         ".bcard-spike { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 200, 20, 0.35), rgba(255, 200, 20, 0) 55%%), linear-gradient(160deg, #D9A400 0%%, #A86E10 22%%, #5E3F4E 52%%, #3A2A5C 78%%, #221D40 100%%); }"
@@ -2559,6 +2637,10 @@ static void apply_omarchy_style(AppState *st) {
         ".ab-card { background-color: %s; border-radius: 18px; padding: 20px 22px; }"
         ".ab-sec { color: #5E5E5E; font-size: 10px; font-weight: bold; }"
         ".ab-ver { color: #C10085; font-size: 12px; font-weight: bold; }"
+        "button.upd-btn { background: none; background-image: none; box-shadow: none; "
+        "  border: 1px solid #C10085; border-radius: 999px; padding: 3px 12px; "
+        "  min-height: 0; font-size: 11px; font-weight: bold; }"
+        "button.upd-btn:hover { background-color: rgba(193,0,133,0.22); }"
         ".ab-h1 { color: #F2F2F2; font-size: 19px; font-weight: bold; }"
         ".ab-chip { background-color: #202020; border-radius: 11px; padding: 5px 11px; "
         "  color: #BEBEBE; font-size: 10.5px; font-weight: bold; }"
@@ -2814,8 +2896,9 @@ static void about_cb(GtkButton *btn, gpointer user_data) {
     gtk_box_append(GTK_BOX(card), subtitle);
 
     GtkWidget *body = gtk_label_new(
-        "Write NQC for the RCX and Scout, or NXC for the NXT, press F5,\n"
-        "and the program compiles, downloads and runs on the brick.");
+        "Write NQC for the RCX, Scout and Spybot, or\n"
+        "NXC for the NXT, press F5, and the program\n"
+        "compiles, downloads and runs on the brick.");
     gtk_widget_add_css_class(body, "about-body");
     gtk_label_set_justify(GTK_LABEL(body), GTK_JUSTIFY_CENTER);
     gtk_widget_set_halign(body, GTK_ALIGN_CENTER);
@@ -2827,7 +2910,7 @@ static void about_cb(GtkButton *btn, gpointer user_data) {
     gtk_widget_set_margin_top(info_card, 12);
 
     const char *rows[][2] = {
-        {"Compilers",    "nqc (RCX / Scout)  ·  nbc (NXT)"},
+        {"Compilers",    "nqc (NQC)  ·  nbc (NXC)"},
         {"NQC targets",  "RCX2 · RCX · Scout · Spy"},
         {"NQC link",     "IR tower (USB / serial)"},
         {"NXC link",     "USB (libusb) · Bluetooth on Linux"},
@@ -2948,6 +3031,21 @@ static void target_changed_cb(GObject *dropdown, GParamSpec *pspec,
     guint sel = gtk_drop_down_get_selected(GTK_DROP_DOWN(dropdown));
     if (sel < G_N_ELEMENTS(NQC_TARGETS))
         gtk_label_set_text(GTK_LABEL(st->target_note), NQC_TARGETS[sel].desc);
+
+    /* Still the untouched starter: give it the motors of the brick now chosen. */
+    if (!st->buffer || st->mode != MODE_NQC) return;
+    GtkTextIter a, b;
+    gtk_text_buffer_get_bounds(st->buffer, &a, &b);
+    char *text = gtk_text_buffer_get_text(st->buffer, &a, &b, FALSE);
+    const char *want = starter_for(st, MODE_NQC);
+    if ((g_strcmp0(text, NQC_TEMPLATE) == 0 || g_strcmp0(text, SPY_TEMPLATE) == 0) &&
+        g_strcmp0(text, want) != 0) {
+        gboolean was_dirty = st->dirty;
+        gtk_text_buffer_set_text(st->buffer, want, -1);
+        st->dirty = was_dirty;
+        update_title(st);
+    }
+    g_free(text);
 }
 
 static void theme_changed_cb(GObject *dropdown, GParamSpec *pspec,
@@ -4197,11 +4295,73 @@ static void open_firmware_sheet_cb(GtkButton *btn, gpointer user_data) {
     gtk_window_present(GTK_WINDOW(f->win));
 }
 
+/* ---- Is there a newer version? ----------------------------------------
+ * The app asks GitHub once when it starts, and again from the button in
+ * About. It only ever says so and offers the download page: nothing is
+ * fetched or installed by itself. curl does the asking; it ships with macOS
+ * and nearly every Linux, and needs no library here. */
+static void upd_show(AppState *st) {
+    if (st->upd_button) {
+        char *text =
+            st->upd_state == UPD_CHECKING ? g_strdup(T("Checking…")) :
+            st->upd_state == UPD_CURRENT  ? g_strdup(T("You have the latest version  ✓")) :
+            st->upd_state == UPD_NEWER    ? g_strdup_printf(T("Download version %s  ↗"), st->upd_version) :
+            st->upd_state == UPD_FAILED   ? g_strdup(T("Couldn't check  ·  try again")) :
+                                            g_strdup(T("Check for updates"));
+        gtk_button_set_label(GTK_BUTTON(st->upd_button), text);
+        gtk_widget_set_sensitive(st->upd_button, st->upd_state != UPD_CHECKING);
+        g_free(text);
+    }
+    if (st->upd_notice) {
+        if (st->upd_state == UPD_NEWER) {
+            char *text = g_strdup_printf(T("●  Version %s available"), st->upd_version);
+            gtk_button_set_label(GTK_BUTTON(st->upd_notice), text);
+            g_free(text);
+        }
+        gtk_widget_set_visible(st->upd_notice, st->upd_state == UPD_NEWER);
+    }
+}
+
+static void upd_done(GObject *src, GAsyncResult *res, gpointer user_data) {
+    AppState *st = user_data;
+    char *out = NULL, tag[32];
+    gboolean ok = g_subprocess_communicate_utf8_finish(G_SUBPROCESS(src), res, &out, NULL, NULL)
+                  && g_subprocess_get_successful(G_SUBPROCESS(src))
+                  && out && upd_parse_tag(out, tag, sizeof tag);
+    st->upd_state = upd_judge(ok ? tag : NULL, APP_VERSION, st->upd_manual);
+    if (ok) g_strlcpy(st->upd_version, tag, sizeof st->upd_version);
+    g_free(out);
+    g_object_unref(src);
+    upd_show(st);
+}
+
+static void upd_check(AppState *st, gboolean manual) {
+    if (st->upd_state == UPD_CHECKING) return;
+    st->upd_manual = manual;
+    GSubprocess *p = g_subprocess_new(
+        G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_SILENCE, NULL,
+        "curl", "-fsSL", "--max-time", "10",
+        "-H", "Accept: application/vnd.github+json",
+        "-A", "BrickCodeStudio/" APP_VERSION, UPD_LATEST, NULL);
+    st->upd_state = p ? UPD_CHECKING : manual ? UPD_FAILED : UPD_IDLE;
+    upd_show(st);
+    if (p) g_subprocess_communicate_utf8_async(p, NULL, NULL, upd_done, st);
+}
+
+static void upd_button_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    if (st->upd_state == UPD_NEWER) launch_uri(st, UPD_PAGE);
+    else upd_check(st, TRUE);
+}
+
 static void lang_changed_cb(GObject *dropdown, GParamSpec *pspec,
                              gpointer user_data) {
     AppState *st = user_data;
     g_lang = gtk_drop_down_get_selected(GTK_DROP_DOWN(dropdown)) == 1 ? LANG_ES : LANG_EN;
     tr_apply(st->window);
+    if (st->home_lang[g_lang])
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(st->home_lang[g_lang]), TRUE);
     /* The theme names are list items, so rebuild them in the new language */
     guint sel = gtk_drop_down_get_selected(GTK_DROP_DOWN(st->theme_dropdown));
     const char *names[] = { T("Dark"), T("Light"), NULL };
@@ -4216,6 +4376,7 @@ static void lang_changed_cb(GObject *dropdown, GParamSpec *pspec,
     update_title(st);
     set_status(st, "Ready.", "status-ok");
     device_poll(st);
+    upd_show(st);
 }
 
 /* ---- Sidebar helpers ---- */
@@ -4304,6 +4465,7 @@ typedef struct { AppState *st; int mode; int target; } BrickPick;
 #define BRICK_SPIKE 97
 #define BRICK_TECHNIC 96
 #define BRICK_BOOST 95
+#define BRICK_ESSENTIAL 94
 
 static void brick_picked_cb(GtkButton *b, gpointer data) {
     BrickPick *p = data;
@@ -4312,6 +4474,7 @@ static void brick_picked_cb(GtkButton *b, gpointer data) {
     if (p->mode == BRICK_SPIKE) { open_spike_cb(b, p->st); return; }
     if (p->mode == BRICK_TECHNIC) { open_technic_cb(b, p->st); return; }
     if (p->mode == BRICK_BOOST) { open_boost_cb(b, p->st); return; }
+    if (p->mode == BRICK_ESSENTIAL) { open_essential_cb(b, p->st); return; }
     /* One click answers what the toolbar switch and the Target dropdown
      * used to ask separately. */
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(p->st->seg_btn[p->mode]), TRUE);
@@ -4344,8 +4507,8 @@ static GtkWidget *brick_card(AppState *st, const char *css, const char *lang,
 
     GtkWidget *art = gtk_drawing_area_new();
     gtk_widget_set_vexpand(art, TRUE);
-    /* Two rows of four: the cards are wide and less tall than when they all
-     * shared one row, and the drawing still grows with the card. */
+    /* Two rows of five: the cards are less tall than when they all shared one
+     * row, and the drawing still grows with the card. */
     gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(art), 200);
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(art), 150);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(art), brick_draw_cb, draw, NULL);
@@ -4371,6 +4534,15 @@ static GtkWidget *brick_card(AppState *st, const char *css, const char *lang,
     return b;
 }
 
+/* The dashboard switch only drives the header's language list, so there is
+ * one place where the language actually changes. */
+static void home_lang_cb(GtkToggleButton *b, gpointer user_data) {
+    AppState *st = user_data;
+    if (gtk_toggle_button_get_active(b))
+        gtk_drop_down_set_selected(GTK_DROP_DOWN(st->lang_dropdown),
+            GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(b), "lang")));
+}
+
 static GtkWidget *home_screen(AppState *st) {
     GtkWidget *page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 
@@ -4390,13 +4562,47 @@ static GtkWidget *home_screen(AppState *st) {
     GtkWidget *title = gtk_label_new("BrickCode Studio");
     gtk_widget_add_css_class(title, "home-word");
     gtk_box_append(GTK_BOX(head), title);
-    gtk_box_append(GTK_BOX(page), head);
+
+    /* EN / ES in the top right corner, over the centred masthead */
+    GtkWidget *top = gtk_overlay_new();
+    gtk_overlay_set_child(GTK_OVERLAY(top), head);
+    GtkWidget *seg = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
+    gtk_widget_add_css_class(seg, "seg");
+    gtk_widget_set_halign(seg, GTK_ALIGN_END);
+    gtk_widget_set_valign(seg, GTK_ALIGN_CENTER);
+    gtk_widget_set_margin_end(seg, 18);
+    gtk_widget_set_margin_top(seg, 20);
+    for (guint i = 0; i < 2; i++) {
+        GtkWidget *l = gtk_toggle_button_new_with_label(i ? "ES" : "EN");
+        gtk_widget_set_tooltip_text(l, "Language");
+        if (i)
+            gtk_toggle_button_set_group(GTK_TOGGLE_BUTTON(l),
+                GTK_TOGGLE_BUTTON(st->home_lang[0]));
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(l), g_lang == (Lang) i);
+        g_object_set_data(G_OBJECT(l), "lang", GUINT_TO_POINTER(i));
+        g_signal_connect(l, "toggled", G_CALLBACK(home_lang_cb), st);
+        st->home_lang[i] = l;
+        gtk_box_append(GTK_BOX(seg), l);
+    }
+    gtk_overlay_add_overlay(GTK_OVERLAY(top), seg);
+
+    st->upd_notice = gtk_button_new();
+    gtk_widget_add_css_class(st->upd_notice, "upd-btn");
+    gtk_widget_set_cursor_from_name(st->upd_notice, "pointer");
+    gtk_widget_set_halign(st->upd_notice, GTK_ALIGN_START);
+    gtk_widget_set_valign(st->upd_notice, GTK_ALIGN_CENTER);
+    gtk_widget_set_margin_start(st->upd_notice, 18);
+    gtk_widget_set_margin_top(st->upd_notice, 20);
+    gtk_widget_set_visible(st->upd_notice, FALSE);
+    g_signal_connect(st->upd_notice, "clicked", G_CALLBACK(upd_button_cb), st);
+    gtk_overlay_add_overlay(GTK_OVERLAY(top), st->upd_notice);
+    gtk_box_append(GTK_BOX(page), top);
 
     GtkWidget *sub = gtk_label_new("Pick the brick you are programming");
     gtk_widget_add_css_class(sub, "home-sub");
     gtk_box_append(GTK_BOX(page), sub);
 
-    /* Two rows of four: the bricks NQC and NXC program and the EV3 on top,
+    /* Two rows of five: the bricks NQC and NXC program and the EV3 on top,
      * the Powered Up hubs below. Within a row the cards are all one width
      * (homogeneous): otherwise each is as wide as its footer wants and the
      * drawings inside come out different sizes. */
@@ -4407,7 +4613,9 @@ static GtkWidget *home_screen(AppState *st) {
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-rcx", "NQC", "RCX",
         "USB tower  ·  3 sensors, 3 motors", bk_draw_rcx, MODE_NQC, 0));
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-scout", "NQC", "SCOUT",
-        "Built-in light sensor  ·  stand-alone", bk_draw_scout, MODE_NQC, 3));
+        "Built-in light sensor  ·  stand-alone", bk_draw_scout, MODE_NQC, TARGET_SCOUT));
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-spy", "NQC", "SPYBOT",
+        "Two motors  ·  touch and light", bk_draw_spybot, MODE_NQC, TARGET_SPY));
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-nxt", "NXC", "NXT",
         "USB or Bluetooth  ·  encoders", bk_draw_nxt, MODE_NXC, -1));
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-ev3", "PYBRICKS", "EV3",
@@ -4422,6 +4630,9 @@ static GtkWidget *home_screen(AppState *st) {
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-boost", "PYBRICKS", "BOOST",
         "Move Hub  ·  runs over Bluetooth", bk_draw_boost,
         BRICK_BOOST, -1));
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-essential", "PYBRICKS", "ESSENTIAL",
+        "SPIKE hub  ·  runs over Bluetooth", bk_draw_essential,
+        BRICK_ESSENTIAL, -1));
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-technic", "PYBRICKS", "TECHNIC",
         "Hub  ·  runs over Bluetooth", bk_draw_technic,
         BRICK_TECHNIC, -1));
@@ -4622,23 +4833,32 @@ static GtkWidget *about_screen(AppState *st) {
     GtkWidget *ver = gtk_label_new("VERSION " APP_VERSION);
     gtk_widget_add_css_class(ver, "ab-ver");
     gtk_label_set_xalign(GTK_LABEL(ver), 0.0);
-    gtk_box_append(GTK_BOX(hero), ver);
+    gtk_widget_set_hexpand(ver, TRUE);
+    GtkWidget *verline = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+    gtk_box_append(GTK_BOX(verline), ver);
+    st->upd_button = gtk_button_new_with_label("Check for updates");
+    gtk_widget_add_css_class(st->upd_button, "upd-btn");
+    gtk_widget_set_cursor_from_name(st->upd_button, "pointer");
+    g_signal_connect(st->upd_button, "clicked", G_CALLBACK(upd_button_cb), st);
+    gtk_box_append(GTK_BOX(verline), st->upd_button);
+    gtk_box_append(GTK_BOX(hero), verline);
     GtkWidget *h1 = gtk_label_new("NQC · NXC · Pybricks");
     gtk_widget_add_css_class(h1, "ab-h1");
     gtk_label_set_xalign(GTK_LABEL(h1), 0.0);
     gtk_box_append(GTK_BOX(hero), h1);
     GtkWidget *p = gtk_label_new(
-        "Write NQC for the RCX and Scout, or NXC for the NXT, press F5,\n"
-        "and the program compiles, downloads and runs on the brick.");
+        "Write NQC for the RCX, Scout and Spybot, or\n"
+        "NXC for the NXT, press F5, and the program\n"
+        "compiles, downloads and runs on the brick.");
     gtk_widget_add_css_class(p, "ab-k");
     gtk_label_set_xalign(GTK_LABEL(p), 0.0);
     gtk_box_append(GTK_BOX(hero), p);
     /* The two Pybricks editors run on the Pybricks firmware, which the user
      * installs with Pybricks' own tools: say so where people look first. */
     p = gtk_label_new(
-        "For the EV3, BOOST, Technic Hub, SPIKE Prime and\n"
-        "Robot Inventor, build Pybricks programs with blocks\n"
-        "and send them over USB or Bluetooth. Those bricks\n"
+        "For the EV3, BOOST, Technic Hub, SPIKE and Robot\n"
+        "Inventor, build Pybricks programs with blocks and\n"
+        "send them over USB or Bluetooth. Those bricks\n"
         "run the Pybricks firmware, from Pybricks' own tools.");
     gtk_widget_add_css_class(p, "ab-k");
     gtk_label_set_xalign(GTK_LABEL(p), 0.0);
@@ -4648,8 +4868,8 @@ static GtkWidget *about_screen(AppState *st) {
     GtkWidget *uses = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_widget_add_css_class(uses, "ab-card");
     gtk_box_append(GTK_BOX(uses), section("What it uses"));
-    gtk_box_append(GTK_BOX(uses), about_row("Compilers", "nqc (RCX / Scout)  ·  nbc (NXT)"));
-    gtk_box_append(GTK_BOX(uses), about_row("NQC targets", "RCX2 · RCX · CM · Scout · Spy"));
+    gtk_box_append(GTK_BOX(uses), about_row("Compilers", "nqc (NQC)  ·  nbc (NXC)"));
+    gtk_box_append(GTK_BOX(uses), about_row("NQC targets", "RCX2 · RCX · Scout · Spy"));
     gtk_box_append(GTK_BOX(uses), about_row("NQC link", "IR tower (USB / serial)"));
     gtk_box_append(GTK_BOX(uses), about_row("NXC link", "USB (libusb) · Bluetooth on Linux"));
     gtk_box_append(GTK_BOX(uses), about_row("Highlighting", "Custom (GRegex)"));
@@ -4821,12 +5041,16 @@ static GtkWidget *bottom_nav(AppState *st) {
             GtkWidget *list = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
             gtk_box_append(GTK_BOX(list), menu_item("RCX / Scout  \u00b7  NQC blocks",
                                                     G_CALLBACK(open_blocks_rcx_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("Spybot  \u00b7  NQC blocks",
+                                                    G_CALLBACK(open_blocks_spy_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("NXT  \u00b7  NXC blocks",
                                                     G_CALLBACK(open_blocks_nxt_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("EV3  \u00b7  Pybricks (Python) blocks",
                                                     G_CALLBACK(open_pybricks_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("BOOST Move Hub  \u00b7  Pybricks blocks, run over Bluetooth",
                                                     G_CALLBACK(open_boost_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("SPIKE Essential  \u00b7  Pybricks blocks, run over Bluetooth",
+                                                    G_CALLBACK(open_essential_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("Technic Hub  \u00b7  Pybricks blocks, run over Bluetooth",
                                                     G_CALLBACK(open_technic_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("SPIKE Prime  \u00b7  Pybricks blocks, run over Bluetooth",
@@ -4914,6 +5138,8 @@ static void activate(GtkApplication *app, gpointer user_data) {
                                                  G_CALLBACK(open_pybricks_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (BOOST Move Hub)…",
                                                  G_CALLBACK(open_boost_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (SPIKE Essential)…",
+                                                 G_CALLBACK(open_essential_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (Technic Hub)…",
                                                  G_CALLBACK(open_technic_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (SPIKE Prime)…",
@@ -5486,6 +5712,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     update_title(st);
     show_screen(st, "home");
     gtk_window_present(GTK_WINDOW(st->window));
+    upd_check(st, FALSE);
 }
 
 int main(int argc, char **argv) {

@@ -2,9 +2,9 @@
 
 A native GTK4 + C editor that brings classic robot bricks back to life, in one window:
 
-- **NQC** for the RCX, Scout and Spybotics (compiled and sent by `nqc`)
+- **NQC** for the RCX, the Scout and the Spybot (Spybotics), compiled and sent by `nqc`
 - **NXC** for the NXT (compiled by `nbc`; the app uploads and starts the program over USB with libusb)
-- **Pybricks Python** for the EV3, the BOOST Move Hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub, written by block editors that also send the program to the brick, over USB or Bluetooth (on bricks running the [Pybricks](https://pybricks.com) firmware — see [Built on Pybricks](#built-on-pybricks))
+- **Pybricks Python** for the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub, written by block editors that also send the program to the brick, over USB or Bluetooth (on bricks running the [Pybricks](https://pybricks.com) firmware — see [Built on Pybricks](#built-on-pybricks))
 
 Write a program, press **F5**, and it compiles, downloads and runs on the brick —
 or drag blocks instead of typing, and the editor writes the NQC, NXC or Pybricks
@@ -26,8 +26,13 @@ The block editor, writing NQC for the RCX and NXC for the NXT:
 ![Block editor, NQC for the RCX and Scout](docs/screenshot-blocks-nqc-en.png)
 ![Block editor, NXC for the NXT](docs/screenshot-blocks-nxc-en.png)
 
-And more for Pybricks — the EV3, the BOOST Move Hub, the Technic Hub, the
-SPIKE Prime hub and the Robot Inventor hub — which write Pybricks Python and send it to the brick
+The Spybot has a block editor of its own, with its two motors, its lights and
+animations, its sounds and its two sensors:
+
+![Block editor for the Spybot](docs/screenshot-blocks-spy-en.png)
+
+And more for Pybricks — the EV3, the BOOST Move Hub, the SPIKE Essential hub,
+the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub — which write Pybricks Python and send it to the brick
 themselves. Devices
 are named once in a **set up** block, the way Pybricks does it, and every
 other block picks one by name:
@@ -41,6 +46,9 @@ other block picks one by name:
 <p>
 <img src="docs/screenshot-blocks-technic-en.png" width="49%" alt="Pybricks block editor for the Technic Hub">
 <img src="docs/screenshot-blocks-boost-en.png" width="49%" alt="Pybricks block editor for the BOOST Move Hub">
+</p>
+<p>
+<img src="docs/screenshot-blocks-essential-en.png" width="49%" alt="Pybricks block editor for the SPIKE Essential hub">
 </p>
 
 <p>
@@ -56,8 +64,29 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 
 ## What's new
 
-The headlines of 2.5, and of the 2.3 and 2.4 lines before it. Every
+The headlines of 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
+
+**2.6 — the Spybot and the SPIKE Essential hub, ten bricks on the dashboard.**
+
+- **Spybot (Spybotics)**: a card on the dashboard that opens the code editor
+  on the `Spy` target with a starter program, and a block editor of its own:
+  motors and movement, the front lights and their animations, the rear light,
+  the sounds, the touch and light sensors and the timer. Every block compiles
+  with `nqc -TSpy`; it has not been tried on a real Spybot yet.
+- **SPIKE Essential hub**: a card and its own Pybricks editor for
+  `EssentialHub`: motors and sensors on ports A and B, the 3×3 colour light
+  matrix, the hub's light and tilt, and Remote Control. Tested against a
+  simulated hub; not yet on a real one.
+- The dashboard is **two rows of five**, and every block editor now opens in
+  **Chrome or Chromium**.
+- The **Spanish** interface now covers the whole app, dashboard and About
+  included, and an **EN / ES** switch in the corner of the dashboard changes
+  language in one click. (The block editors are in English.)
+- The app **tells you when there is a newer version**: a notice on the
+  dashboard and a **Check for updates** button in About. It only opens the
+  download page; nothing is installed by itself.
+- Fixed: the SCOUT card selected the Spybot compiler target.
 
 **2.5 — programs go to the EV3, the BOOST Move Hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub by themselves.**
 The Pybricks block editors open in Chrome or Chromium and send the
@@ -103,13 +132,13 @@ with Pybricks' own tools: BrickCode never installs or changes it.
 with EV3 and NXT sensors, a drive base and the same palette as the other
 editor. In 2.4 it only wrote code to copy and paste; it now sends it too.
 
-**A dashboard.** The app opens on the bricks it can program — eight cards now, in two rows of four. Picking one
+**A dashboard.** The app opens on the bricks it can program — ten cards now, in two rows of five. Picking one
 sets the language *and* the target together — until now those were two separate
 controls in two different places — and drops you in the editor ready to type.
 
 **A visual block editor.** **BLOCKS** in the bottom bar opens a small menu to pick
-which one (RCX / Scout NQC, NXT NXC, or Pybricks for the EV3, BOOST Move Hub, Technic Hub, SPIKE Prime or Robot Inventor); the button in the drawer
-opens the one for the current mode. It opens in your browser. It writes NQC for the
+which one (RCX / Scout NQC, Spybot NQC, NXT NXC, or Pybricks for the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime or Robot Inventor); the button in the drawer
+opens the one for the current mode and target. It opens in Chrome or Chromium. It writes NQC for the
 RCX and Scout or NXC for the NXT, with the MINDSTORMS palette, and it works offline. Saved programs carry
 their blocks inside a trailing comment, so you can open one again and keep
 building where you left off — and both compilers ignore that comment, so the
@@ -128,10 +157,10 @@ same sidebar, same console, same drawer, same utilities.
 
 | Brick | How it connects to the computer |
 | --- | --- |
-| RCX, Scout (and Spybotics) | **LEGO USB Tower** (infrared). The program is sent through the tower, so the brick must be on, close to the tower and pointing at it. |
+| RCX, Scout, Spybot | **LEGO USB Tower** (infrared). The program is sent through the tower, so the brick must be on, close to the tower and pointing at it. |
 | NXT | **USB cable** straight to the computer. No tower needed. |
 | EV3 | With the **Pybricks 4** firmware: **USB cable** (the PC port on top) or **Bluetooth** once paired, from the block editor in Chrome or Chromium. With the older microSD Pybricks: copy the Python. |
-| BOOST Move Hub, Technic Hub, SPIKE Prime hub, Robot Inventor hub | With the **Pybricks** firmware: **Bluetooth**, from the block editor in Chrome or Chromium. |
+| BOOST Move Hub, SPIKE Essential hub, Technic Hub, SPIKE Prime hub, Robot Inventor hub | With the **Pybricks** firmware: **Bluetooth**, from the block editor in Chrome or Chromium. |
 
 BrickCode Studio uses the **USB tower**. The older **serial tower** has not been tested yet. The tower is not included with this software; you need the original one that came with the RCX / Robotics Invention System 2.0. Details and permissions per system are in the install sections below.
 
@@ -143,10 +172,10 @@ BrickCode Studio uses the **USB tower**. The older **serial tower** has not been
 - Device chip: shows whether an NXT or an RCX tower is connected
 - RCX tools: tower port detection, firmware sheet with a real progress bar, datalog, IR range, auto-shutoff
 - NXT Explorer: files, battery and firmware over USB
-- Visual block editor (**BLOCKS** in the bottom bar, the button on the editor screen, or **File → Block editor…**): drag blocks instead of typing, in NQC or NXC. It opens in your browser already set to the language the toolbar is on. Saved programs carry their blocks inside, so you can open them again and keep building — see [`blocks`](blocks).
+- Visual block editor (**BLOCKS** in the bottom bar, the button on the editor screen, or **File → Block editor…**): drag blocks instead of typing, in NQC or NXC, with a separate set of blocks for the Spybot. It opens in Chrome or Chromium (your usual browser if neither is installed), already set to the language the toolbar is on. Saved programs carry their blocks inside, so you can open them again and keep building — see [`blocks`](blocks).
 - NXT Screen: the NXT display shown live on the computer over USB, drawn as the NXT brick, with clickable buttons (◀ Enter ▶ Exit) and keyboard keys to move through the NXT menus. Tested on macOS (Mac mini M4 with an NXT); still in testing on Linux.
 - Remote (RCX): the buttons of the LEGO IR remote (messages, motors A/B/C, programs P1-P5, stop, sound), sent with `nqc`. The motor buttons run the motor while held, like the real remote. The installers patch nqc at build time so it does not wait for a reply the RCX never sends to remote commands (needed for the motor to keep running). Tested on a Mac mini M4 with an RCX 2.0.
-- Pybricks block editors for the EV3, the BOOST Move Hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub: build with blocks, then **Run on EV3** / **Run on hub** compiles the program with Pybricks' mpy-cross and sends it over USB or Bluetooth; the brick's output shows under the code. See [`pybricks`](pybricks) and [Built on Pybricks](#built-on-pybricks).
+- Pybricks block editors for the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub: build with blocks, then **Run on EV3** / **Run on hub** compiles the program with Pybricks' mpy-cross and sends it over USB or Bluetooth; the brick's output shows under the code. See [`pybricks`](pybricks) and [Built on Pybricks](#built-on-pybricks).
 - VLL (Scout): makes a Scout send VLL codes (motor forward / backward, beeps) to a Micro Scout, through the USB tower. Tested on macOS (Mac mini M4); still in testing on Linux.
 
 ## Install
@@ -159,7 +188,7 @@ BrickCode Studio uses the **USB tower**. The older **serial tower** has not been
 | Ubuntu / Debian | `linux/install-debian.sh` run end to end on Ubuntu 24.04: nqc, nbc and the app all build, and both compilers produce working output. No brick was attached, so the tower is still untested there. |
 | Arch / Omarchy | Confirmed with RCX and NXT. |
 
-The Spybotics target is in the menu but has not been tested on a real brick yet (the Scout was tested by COPERNICON). Feedback is welcome.
+The Spybot has not been tested on a real one yet (the Scout was tested by COPERNICON), and neither has the SPIKE Essential hub. Feedback is welcome.
 
 **VLL** and **NXT Screen** are confirmed on macOS; on Linux they are still in testing.
 
@@ -345,9 +374,14 @@ If you get a permission error, add your user to the group that owns the tower (`
 ## Block editor
 
 Prefer dragging blocks to typing? **File → Block editor…** opens
-[`blocks/brickcode-blocks.html`](blocks) in your browser. It is one offline
-file with the MINDSTORMS palette, and it writes NQC for the RCX and Scout or
-NXC for the NXT.
+[`blocks/brickcode-blocks.html`](blocks) in Chrome or Chromium (your usual
+browser if neither is installed). It is one offline file with the MINDSTORMS
+palette, and it writes NQC for the RCX and Scout or NXC for the NXT.
+
+With the target on **Spy**, or from **BLOCKS → Spybot**, it opens the
+Spybot's own page instead, with the blocks for what a Spybot has: motor B on
+the left and A on the right, the front lights and animations, the rear light,
+its sounds, the touch sensor in front and the light sensor at the back.
 
 Press **Save** there and open the file here with **File → Open…**. The
 program carries its own blocks in a trailing comment, so opening it back in
@@ -371,6 +405,19 @@ opens [`pybricks/pybricks-blocks.html`](pybricks) in Chrome or Chromium.
 Two blocks only exist on the older microSD Pybricks (ev3dev): **show image**
 and the **Bluetooth** mailboxes. For that version press **Copy Python** and
 save it as `main.py`. See [`pybricks/README.md`](pybricks/README.md).
+
+## Pybricks block editor (SPIKE Essential)
+
+The **ESSENTIAL** card, or **File → Pybricks block editor (SPIKE Essential)…**,
+opens [`pybricks/essential-blocks.html`](pybricks) in Chrome or Chromium: the
+editor set up for `EssentialHub`. The hub has two ports, **A and B**, for
+motors and sensors, so a robot that drives with two motors has no port left
+for a sensor. Display holds the **3×3 colour light matrix** of the SPIKE
+Essential set (it takes a port) and `print`; the hub has no screen and no
+speaker, so there are no sound blocks, and its one button stops the program.
+The hub's light, tilt and yaw and Remote Control are there, and
+**Connect hub** and **Run on hub** send the program over Bluetooth like the
+other hubs. Tested against a simulated hub.
 
 ## Pybricks block editor (BOOST Move Hub)
 
@@ -422,7 +469,7 @@ tested against a simulated hub; the test on a real hub is still to come.
 
 ## Built on Pybricks
 
-The EV3, BOOST Move Hub, Technic Hub, SPIKE Prime and Robot Inventor editors would not exist without
+The EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime and Robot Inventor editors would not exist without
 **[Pybricks](https://pybricks.com)**, created by **Laurens Valk** and **David
 Lechner**, and without everyone in the **Pybricks community** — the
 contributors who brought it to the EV3 and NXT, the sponsors who fund it, and
@@ -463,13 +510,15 @@ See the [`examples`](examples) folder: `forward_and_back.nqc`, `counter_to_displ
 
 ## Español
 
-BrickCode Studio es un editor nativo para programar ladrillos clásicos: **NQC** (RCX, Scout), **NXC** (NXT) y **Python de Pybricks** con bloques para el **EV3** y los hubs **BOOST**, **Technic**, **SPIKE Prime** y **Robot Inventor**.
+BrickCode Studio es un editor nativo para programar ladrillos clásicos: **NQC** (RCX, Scout, Spybot), **NXC** (NXT) y **Python de Pybricks** con bloques para el **EV3** y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor**.
 Escribe el programa, pulsa **F5** y se compila, se descarga y se ejecuta en el ladrillo.
-La interfaz está en inglés y español (selector en la barra superior). La instalación es la misma de arriba.
+La interfaz está en inglés y español (botón **EN / ES** en el panel o selector en la barra superior); los editores de bloques, por ahora, solo en inglés. La instalación es la misma de arriba.
 
-**Cómo se conecta cada ladrillo:** el RCX y el Scout se programan con la **torre USB de LEGO** (infrarrojo; el ladrillo debe estar encendido, cerca de la torre y apuntando a ella). La app usa la torre USB; la torre serial aún no se ha probado. El NXT se programa con un **cable USB** directo al computador, sin torre. El **EV3** (con Pybricks 4) se programa por **cable USB** o **Bluetooth**, y los hubs **BOOST**, **Technic**, **SPIKE Prime** y **Robot Inventor** por **Bluetooth**, desde sus editores de bloques en Chrome o Chromium.
+**Cómo se conecta cada ladrillo:** el RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; el ladrillo debe estar encendido, cerca de la torre y apuntando a ella). La app usa la torre USB; la torre serial aún no se ha probado. El NXT se programa con un **cable USB** directo al computador, sin torre. El **EV3** (con Pybricks 4) se programa por **cable USB** o **Bluetooth**, y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor** por **Bluetooth**, desde sus editores de bloques en Chrome o Chromium.
 
-**Lo nuevo en la 2.5:** el panel tiene ocho ladrillos en dos filas (RCX, Scout, NXT y EV3 arriba; BOOST, Technic, SPIKE e Inventor abajo) y los editores de Pybricks ya envían el programa al ladrillo. Lo compilan en la página con **mpy-cross** de Pybricks y lo mandan con el **protocolo de Pybricks**, igual que Pybricks Code; lo que el programa imprime aparece debajo del código, y queda guardado en el ladrillo con el nombre del proyecto. El EV3 ya se probó con un ladrillo real; los hubs Robot Inventor, SPIKE Prime, Technic y BOOST, solo con hubs simulados, y falta la prueba con los reales. Los editores del Robot Inventor y del SPIKE Prime (los mismos bloques; el panel muestra el SPIKE con los lados amarillos) traen bloques para la matriz de luces de 5 × 5, los botones, la inclinación y el giro del hub, los sensores de color, distancia y fuerza, y la categoría **Remote Control** para el **control de Xbox** y el **control remoto Powered Up** de LEGO. El Technic Hub y el BOOST Move Hub tienen sus propias páginas; en el BOOST no hay control de Xbox. La [guía en español](docs/USER_GUIDE.es.md) explica cada uno paso a paso.
+**Lo nuevo en la 2.6:** dos ladrillos más, y el panel pasa a diez en dos filas de cinco (RCX, Scout, Spybot, NXT y EV3 arriba; BOOST, Essential, Technic, SPIKE e Inventor abajo). El **Spybot** (Spybotics) tiene su tarjeta, un programa inicial y su propio editor de bloques: motores, luces y animaciones, sonidos y los sensores de tacto y de luz. El **hub SPIKE Essential** tiene su editor Pybricks, con dos puertos (A y B) y la matriz de colores de 3 × 3. Ninguno de los dos se ha probado todavía con el ladrillo real. Además, todos los editores de bloques se abren en **Chrome o Chromium**, toda la app está en español, con un botón **EN / ES** en la esquina del panel, la app avisa cuando hay una versión nueva (no instala nada sola) y se corrigió que la tarjeta SCOUT elegía el modelo del Spybot.
+
+**En la 2.5:** el panel pasó a ocho ladrillos en dos filas (RCX, Scout, NXT y EV3 arriba; BOOST, Technic, SPIKE e Inventor abajo) y los editores de Pybricks ya envían el programa al ladrillo. Lo compilan en la página con **mpy-cross** de Pybricks y lo mandan con el **protocolo de Pybricks**, igual que Pybricks Code; lo que el programa imprime aparece debajo del código, y queda guardado en el ladrillo con el nombre del proyecto. El EV3 ya se probó con un ladrillo real; los hubs Robot Inventor, SPIKE Prime, Technic y BOOST, solo con hubs simulados, y falta la prueba con los reales. Los editores del Robot Inventor y del SPIKE Prime (los mismos bloques; el panel muestra el SPIKE con los lados amarillos) traen bloques para la matriz de luces de 5 × 5, los botones, la inclinación y el giro del hub, los sensores de color, distancia y fuerza, y la categoría **Remote Control** para el **control de Xbox** y el **control remoto Powered Up** de LEGO. El Technic Hub y el BOOST Move Hub tienen sus propias páginas; en el BOOST no hay control de Xbox. La [guía en español](docs/USER_GUIDE.es.md) explica cada uno paso a paso.
 
 **Créditos a Pybricks.** Esta parte no existiría sin **[Pybricks](https://pybricks.com)**, creado por **Laurens Valk** y **David Lechner**, ni sin toda la **comunidad de Pybricks**: quienes lo llevaron al EV3 y al NXT, quienes lo financian, lo prueban y reportan errores. Gracias. **El firmware es de Pybricks y también su instalación:** BrickCode Studio no instala, no modifica ni distribuye el firmware; lo instalas tú con las herramientas de Pybricks en [code.pybricks.com](https://code.pybricks.com) o [beta.pybricks.com](https://beta.pybricks.com). De Pybricks usamos el firmware (en el ladrillo), su protocolo (leído de su código y escrito de nuevo en nuestras páginas), **mpy-cross** (incluido sin cambios, con su licencia) y su API de Python; todo con licencia MIT, © The Pybricks Authors. Lo nuestro son los editores de bloques, el Python que escriben, los bloques de Remote Control, el código que conecta y envía el programa, las tarjetas del panel y las pruebas. BrickCode Studio es un proyecto independiente, sin afiliación con Pybricks. Detalles en [Built on Pybricks](#built-on-pybricks).
 
@@ -485,11 +534,11 @@ Si encuentras un error o tienes una idea, abre un issue aquí o búscame en [git
 
 ## Thanks / Agradecimientos
 
-Thanks to **Laurens Valk, David Lechner and the whole Pybricks community**: the EV3, BOOST Move Hub, Technic Hub, SPIKE Prime and Robot Inventor editors run on their firmware, protocol and mpy-cross (see [Built on Pybricks](#built-on-pybricks)).
+Thanks to **Laurens Valk, David Lechner and the whole Pybricks community**: the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime and Robot Inventor editors run on their firmware, protocol and mpy-cross (see [Built on Pybricks](#built-on-pybricks)).
 
 Thanks to **COPERNICON** from the Eurobricks forum for providing feedback and installing BrickCode Studio on Fedora Linux.
 
-Gracias a **Laurens Valk, David Lechner y toda la comunidad de Pybricks**: los editores del EV3, BOOST Move Hub, Technic Hub, SPIKE Prime y Robot Inventor funcionan con su firmware, su protocolo y su mpy-cross.
+Gracias a **Laurens Valk, David Lechner y toda la comunidad de Pybricks**: los editores del EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime y Robot Inventor funcionan con su firmware, su protocolo y su mpy-cross.
 
 Gracias a **COPERNICON** del foro Eurobricks por dar su opinión e instalar BrickCode Studio en Fedora Linux.
 

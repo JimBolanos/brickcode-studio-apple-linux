@@ -3,8 +3,8 @@
 Visual block editors that write Pybricks Python and send it to the brick:
 the LEGO MINDSTORMS **EV3** (USB or Bluetooth, with Pybricks 4; or copy the
 Python for the older microSD Pybricks), the **BOOST Move Hub**, the
-**Technic Hub**, the **Robot Inventor hub** and the **SPIKE Prime hub**
-(Bluetooth). One source, five pages (see *Five pages* below), all built on
+**SPIKE Essential hub**, the **Technic Hub**, the **Robot Inventor hub** and the **SPIKE Prime hub**
+(Bluetooth). One source, six pages (see *Six pages* below), all built on
 [Pybricks](https://pybricks.com) — see *Credits* first.
 
 Eleven categories: Setup first, then the ten of the NQC/NXC editor beside
@@ -99,9 +99,9 @@ gyro takes `positive_direction`, and the API source says `direction`.
 `pybricks-blocks.html` is one self-contained file: Blockly and every style
 are inlined, so it works from `file://` with no network and no account.
 
-## Five pages: the EV3, the BOOST Move Hub, the Technic Hub, the SPIKE Prime hub, the Robot Inventor hub
+## Six pages: the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub, the Robot Inventor hub
 
-`index.html` is one source for five editors. `build.py` writes
+`index.html` is one source for six editors. `build.py` writes
 
 - `pybricks-blocks.html`, the EV3 page described above, and
 - `inventor-blocks.html`, the **Robot Inventor hub** (51515) page, the same
@@ -115,7 +115,7 @@ are inlined, so it works from `file://` with no network and no account.
   light matrix or speaker. A Display or sound block in a project opened here
   gives an `# ERROR` line instead of a crash on the hub, and
 - `boost-blocks.html`, the **BOOST Move Hub** page, `data-hub="boost"`
-  (`MOVEHUB`; `SMALL` is either hub without a screen): the Technic Hub's
+  (`MOVEHUB`; `SMALL` is any of the three hubs without a screen): the Technic Hub's
   blocks for `MoveHub`, its two built-in motors on A and B (the Movement
   blocks' default pair). The Move Hub's Pybricks is built without floats,
   `urandom`, `iodevices` or a yaw angle (`bricks/movehub/mpconfigport.h` in
@@ -124,7 +124,11 @@ are inlined, so it works from `file://` with no network and no account.
   small generator of its own (the one the Pybricks docs show for the Move
   Hub, seeded from the battery), leaves the Xbox and yaw blocks out, and
   writes an `# ERROR` for a decimal, an Xbox controller or a yaw block that
-  a project brings in.
+  a project brings in, and
+- `essential-blocks.html`, the **SPIKE Essential hub** page,
+  `data-hub="essential"` (`ESS`): the Technic Hub's blocks for `EssentialHub`
+  with ports A and B only, and in Display the 3×3 `ColorLightMatrix` (fill,
+  picture, off) and `print`. It has no speaker, so no sound blocks.
 
 Everything the hub pages share reads `INV` in the script; `PRIME` only picks
 the hub class, the names and the example. A project saved on one hub page
@@ -244,13 +248,13 @@ python3 build.py
 ```
 
 Inlines `blockly.min.js` and the icon sprite into `index.html` to produce
-`pybricks-blocks.html` (EV3) and `inventor-blocks.html` (Robot Inventor, with
-mpy-cross inlined as well). Edit `index.html`, never the built files.
+`pybricks-blocks.html` (EV3) and the five hub pages (with mpy-cross inlined as
+well). Edit `index.html`, never the built files.
 
 ```
 cd test
 python3 gen.py            # the EV3 page
-python3 gen_inventor.py   # the Robot Inventor page, mpy-cross and Run on hub
+python3 gen_inventor.py   # the hub pages, mpy-cross and Run on hub
 python3 run_on_ev3.py     # Run on EV3 over USB and Bluetooth, COBS against cobs.c
 ```
 

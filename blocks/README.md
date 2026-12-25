@@ -1,12 +1,12 @@
 # Block editor
 
 `brickcode-blocks.html` is a visual editor that writes NQC for the RCX and
-Scout, or NXC for the NXT. It is one self-contained file: Blockly, the icons
+Scout, NQC for the Spybot, or NXC for the NXT. It is one self-contained file: Blockly, the icons
 and every style are inlined, so it works from `file://` with no network at
 all. Open it on its own, or from **File → Block editor…** inside BrickCode
 Studio.
 
-The app passes `#nqc` or `#nxc` in the URL so the editor comes up on the same
+The app passes `#nqc`, `#nxc` or `#spy` in the URL so the editor comes up on the same
 language as the toolbar. Opening the file directly starts on NQC. Adding
 `-only` — `#nqc-only` — also takes the language switch away, for a host that
 can compile one of the two and not the other.
@@ -30,8 +30,10 @@ offering NXC, which that package has no `nbc` to compile.
 
 `build.py` also writes `brickcode-blocks-rcx.html` and
 `brickcode-blocks-nxt.html`, the same page pinned (`nqc-only`, `nxc-only`) to
-one language. The desktop app opens the one for the brick it is on, by file
-name, so it never depends on a `#fragment` surviving: macOS `open` drops it.
+one language, and `brickcode-blocks-spy.html` (`spy-only`) for the Spybot. The
+desktop app opens the one for the brick it is on, by file name, so it never depends on a `#fragment` surviving: macOS `open` drops it.
+
+The Windows edition takes `brickcode-blocks-spy.html` as it is built.
 
 Edit `index.html` here, never a built `brickcode-blocks.html`: those are
 generated and the next build overwrites them.
@@ -79,6 +81,15 @@ Time units differ too: NQC counts in hundredths of a second, NXC in
 milliseconds. Motor power is 0–7 on the RCX, so a percentage is scaled onto
 those eight steps; on the NXT the percentage is passed through.
 
+## The Spybot mode
+
+The Spybot is NQC too, but not an RCX: its blocks (`spy_*`) are only what it
+has. `OUT_B` is the left motor and `OUT_A` the right one, `SENSOR_1` is the
+touch sensor in front and `SENSOR_2` the light sensor at the back; front
+lights with `SetLED` and `SetAnimation`, the rear one with `SetLight`, and it
+has no `Message()`. The test compiles every block and every dropdown value
+with `nqc -TSpy`.
+
 ## Building it
 
 `brickcode-blocks.html` is generated. `build.py` inlines `blockly.min.js` and
@@ -90,7 +101,7 @@ Blockly 13.4.0, Apache 2.0.
 
 ```
 cd test
-python3 run_all.py            # the twelve that have to pass
+python3 run_all.py            # the ones that have to pass
 python3 run_all.py nxc pin    # or only some
 ```
 

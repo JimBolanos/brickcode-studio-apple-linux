@@ -8,13 +8,13 @@ BrickCode Studio is a native editor for programming classic LEGO-compatible bric
 
 It writes three languages. NQC and NXC are typed in the app and switched with the **NQC / NXC** selector in the top bar; Pybricks Python is built with blocks (section 12):
 
-- **NQC** for the RCX and the Scout. `nqc` compiles the program and sends it through the USB tower (infrared).
+- **NQC** for the RCX, the Scout and the Spybot (Spybotics). `nqc` compiles the program and sends it through the USB tower (infrared).
 - **NXC** for the NXT. `nbc` compiles it and the app itself uploads it over USB, with no system driver.
-- **Pybricks Python** for the EV3, the BOOST Move Hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub, over USB or Bluetooth.
+- **Pybricks Python** for the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub, over USB or Bluetooth.
 
-**What you need to connect.** The RCX and the Scout are programmed through the **LEGO USB Tower** (infrared; the serial tower has not been tested yet); the NXT is programmed with a **USB cable** straight to the computer. The EV3 and the hubs need the Pybricks firmware and **Chrome, Chromium or Edge** (section 12).
+**What you need to connect.** The RCX, the Scout and the Spybot are programmed through the **LEGO USB Tower** (infrared; the serial tower has not been tested yet); the NXT is programmed with a **USB cable** straight to the computer. The EV3 and the hubs need the Pybricks firmware and **Chrome, Chromium or Edge** (section 12).
 
-For NQC and NXC the app is only an interface: it uses `nqc` and `nbc` underneath, so both must be installed. It works on Linux (Arch/Omarchy, Fedora, Mint and others) and on macOS with Apple Silicon. The interface is available in English and Spanish.
+For NQC and NXC the app is only an interface: it uses `nqc` and `nbc` underneath, so both must be installed. It works on Linux (Arch/Omarchy, Fedora, Mint and others) and on macOS with Apple Silicon. The interface is available in English and Spanish (the block editors, in English).
 
 ![NQC mode](screenshot-nqc-en.png)
 
@@ -110,15 +110,18 @@ Fedora is the same with `sudo dnf install -y git` and
 
 ## 3. The main window
 
-The app opens on **HOME**, a dashboard with the eight bricks it can program, in two rows of four.
+The app opens on **HOME**, a dashboard with the ten bricks it can program, in two rows of five.
 
 ![The dashboard](screenshot-dashboard-en.png)
 
+The **EN / ES** switch in the top right corner changes the whole app between
+English and Español in one click. The app remembers your choice.
+
 | Row | Cards | What a click does |
 | --- | --- | --- |
-| Top | **RCX**, **SCOUT**, **NXT** | Opens the code editor set up for that brick: language, target and sidebar tools. |
+| Top | **RCX**, **SCOUT**, **SPYBOT**, **NXT** | Opens the code editor set up for that brick: language, target and sidebar tools. |
 | Top | **EV3** | Opens the Pybricks block editor for the EV3 in your browser. |
-| Bottom | **BOOST**, **TECHNIC**, **SPIKE**, **INVENTOR** | Opens the Pybricks block editor for that hub in your browser. |
+| Bottom | **BOOST**, **ESSENTIAL**, **TECHNIC**, **SPIKE**, **INVENTOR** | Opens the Pybricks block editor for that hub in your browser. |
 
 Along the bottom there are four entries:
 
@@ -126,7 +129,7 @@ Along the bottom there are four entries:
 | --- | --- |
 | **HOME** | The dashboard. Pick a brick. |
 | **CODE** | The editor. This is the window described below. |
-| **BLOCKS** | Opens a small menu to pick the block editor (RCX / Scout NQC, NXT NXC, or Pybricks for the EV3, BOOST Move Hub, Technic Hub, SPIKE Prime or Robot Inventor), then opens it in your browser. It is a door, not a screen: you stay where you were. See section 11. |
+| **BLOCKS** | Opens a small menu to pick the block editor (RCX / Scout NQC, Spybot NQC, NXT NXC, or Pybricks for the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime or Robot Inventor), then opens it in Chrome or Chromium. It is a door, not a screen: you stay where you were. See section 11. |
 | **ABOUT** | What the app is, what it uses, the documentation and the links. |
 
 The editor screen has a sidebar, the editor, the console and, on demand, a settings panel on the right. You work on one program at a time; to work on another, close the window (the app asks to save if there are unsaved changes) and open it again.
@@ -166,7 +169,7 @@ In NXC the compiled `.rxe` is left next to the source file, and the name on the 
 
 The `examples/` folder has ready-made programs, for example `forward_and_back.nqc`, `counter_to_display.nqc`, `button_to_light.nqc` (RCX), `scout_button_light.nqc` (Scout), `forward_and_back.nxc` and `touch_sensor_motor.nxc` (NXT).
 
-## 5. NQC mode: RCX and Scout
+## 5. NQC mode: RCX, Scout and Spybot
 
 Open the settings panel (⚙) to see the NQC options.
 
@@ -179,13 +182,28 @@ Open the settings panel (⚙) to see the NQC options.
 | RCX2 (firm0328.lgo) | RCX 2.0 with firmware 0328 or newer. The nqc default. |
 | RCX (firm0309.lgo) | RCX 1.0 with the original firmware. |
 | Scout | Scout. |
-| Spy | Spybotics (not tested). |
+| Spy | Spybot (Spybotics). See *The Spybot* below. |
 
 **Program slot (1 to 5).** The RCX stores five programs. The chosen slot is where the program is downloaded; **Run** runs the program in the active slot.
 
 **How a program is sent.** **Download** compiles and sends the program to the chosen slot. **Run (F5)** does the same and runs it at once. The brick must be on, close to the tower and pointing at it. Compile errors appear in the console and the app marks the line in the editor.
 
 **Tower port.** Set in *Brick utilities*, **Tower port** field. On Linux and macOS the right value for the USB tower is `usb`. The **Detect** button fills it for you. The serial tower has not been tested yet; if you try it, type its port, for example `/dev/ttyUSB0`, and tell us how it goes. Empty means the `nqc` default.
+
+### The Spybot
+
+The **SPYBOT** card opens the code editor with **Target** on `Spy` and a
+starter program that drives forward, comes back and plays a sound.
+
+| What | In NQC |
+| --- | --- |
+| Left motor / right motor | `OUT_B` / `OUT_A` |
+| Touch sensor (front) | `SENSOR_1` |
+| Light sensor (back) | `SENSOR_2` |
+
+Download and run it like any NQC program, through the USB tower. It has not
+been tried on a real Spybot yet: if you have one, tell us how it goes. The
+Spybot also has its own block editor (section 11).
 
 ### Remote
 
@@ -316,7 +334,9 @@ If none of this solves it, open an issue on the GitHub repository or write in th
 
 ## 10. Language, settings and links
 
-**Language.** The selector in the top bar switches the whole interface between English and Español instantly. The first time, the app picks the system language and remembers your choice.
+**Language.** The **EN / ES** switch on the dashboard, or the selector in the top bar, switches the whole interface between English and Español instantly. The first time, the app picks the system language and remembers your choice.
+
+**New versions.** When it starts, the app asks GitHub for the latest release. If there is a newer one, **Version X available** appears in the top left corner of the dashboard; **Check for updates** in About asks again whenever you like. Both only open the download page: nothing is downloaded or installed by itself, and to update you install the new version the same way as the first one. The request carries nothing about you or your programs (GitHub sees your IP address, as with any visit), and with no connection the app simply stays quiet. It uses `curl`, which macOS and most Linux systems already have.
 
 **Saved settings.** When the window closes, the language, target, slot, port, editor theme and other options are saved in `~/.config/brickcode-studio/settings.ini`. If something behaves oddly, deleting that file restores the defaults.
 
@@ -334,7 +354,7 @@ BrickCode Studio is not affiliated with LEGO. LEGO, Mindstorms, RCX, Scout and N
 
 ## 11. The block editor
 
-Prefer dragging blocks to typing? **BLOCKS** in the bottom bar asks which editor you want (RCX / Scout, NXT, or one of the Pybricks editors of section 12), and the **Block editor** button in the settings drawer opens the one for the current mode; both open it in your default browser. It is one self-contained page: Blockly, the palette and the icons are all inside it, so it works with no network.
+Prefer dragging blocks to typing? **BLOCKS** in the bottom bar asks which editor you want (RCX / Scout, Spybot, NXT, or one of the Pybricks editors of section 12), and the **Block editor** button in the settings drawer opens the one for the current mode and target; both open it in Chrome or Chromium, or in your usual browser if neither is installed. It is one self-contained page: Blockly, the palette and the icons are all inside it, so it works with no network.
 
 It writes **NQC** for the RCX and Scout or **NXC** for the NXT, and the switch at the top right chooses which. The app passes the language it is already on, so it usually comes up right.
 
@@ -344,14 +364,32 @@ It writes **NQC** for the RCX and Scout or **NXC** for the NXT, and the switch a
 
 Both compilers ignore that comment. Measured: the `.rcx` and `.rxe` they produce are byte for byte the same with and without it.
 
+### The Spybot blocks
+
+![Spybot block editor](screenshot-blocks-spy-en.png)
+
+The Spybot has a page of its own, with only what a Spybot has:
+
+| Category | Blocks |
+| --- | --- |
+| Motors | Run forward or backward, stop and set the power (0 to 7) of the left (B), right (A) or both motors. |
+| Movement | Move and turn for a number of seconds, start and stop moving, movement speed. |
+| Light | The front light animations, the front lights on and off, the rear light. |
+| Sound | The Spybot's own sounds, a tone, stop all sounds. |
+| Sensors | Touch sensor pressed, light sensor in per cent, raw value, timer. |
+
+Events, Control, Operators, Variables and My Blocks are the same as for the
+RCX. Press **Save** and open the file in the app with the target on `Spy`.
+
 ## 12. Pybricks: the EV3 and the Powered Up hubs
 
-Five cards of the dashboard open a block editor that writes **Pybricks Python** and sends it to the brick by itself. There is no code screen in the app for them: the editor is a page in your browser, and it works with no network.
+Six cards of the dashboard open a block editor that writes **Pybricks Python** and sends it to the brick by itself. There is no code screen in the app for them: the editor is a page in your browser, and it works with no network.
 
 | Card | Page | Connects over |
 | --- | --- | --- |
 | EV3 | `pybricks-blocks.html` | USB cable or Bluetooth |
 | BOOST | `boost-blocks.html` | Bluetooth |
+| ESSENTIAL | `essential-blocks.html` | Bluetooth |
 | TECHNIC | `technic-blocks.html` | Bluetooth |
 | SPIKE | `spike-blocks.html` | Bluetooth |
 | INVENTOR | `inventor-blocks.html` | Bluetooth |
@@ -413,6 +451,19 @@ Motors and sensors on ports A to D: the SPIKE, BOOST and WeDo 2.0 sensors, the h
 ![BOOST Move Hub editor](screenshot-blocks-boost-en.png)
 
 The hub's two built-in motors are on A and B, so the Movement blocks drive a BOOST robot as they are; external motors and sensors go on C and D. The Move Hub's Pybricks is the smallest one: whole numbers only (÷ drops the remainder, and a decimal left in a block is an error), no Xbox controller and no yaw angle. The Powered Up remote works.
+
+### The SPIKE Essential editor
+
+![SPIKE Essential editor](screenshot-blocks-essential-en.png)
+
+For the small hub of the LEGO Education SPIKE Essential set, as
+`EssentialHub`. It has two ports, **A and B**, for motors and sensors: a robot
+driven by two motors has no port left for a sensor. **Display** has the
+**3×3 colour light matrix** of the set, which plugs into a port (fill it with
+one colour, draw a picture, turn it off), and `print`, which shows on the
+page. The hub has no screen and no speaker, so there are no sound blocks, and
+its one button stops the program. The hub's light, tilt and yaw and Remote
+Control are there. Tested against a simulated hub; not yet on a real one.
 
 ### When something does not work
 

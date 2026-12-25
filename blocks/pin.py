@@ -19,7 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "brickcode-blocks.html")
 
-PINS = ("nqc", "nxc", "nqc-only", "nxc-only")
+PINS = ("nqc", "nxc", "spy", "nqc-only", "nxc-only", "spy-only")
 
 
 def main(argv):

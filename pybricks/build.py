@@ -2,7 +2,7 @@
 """Build the single-file pages: inline Blockly, the icon sprite and the
 mpy-cross compiler, so each page works offline from a file:// URL.
 
-One source, four pages:
+One source, several pages:
   pybricks-blocks.html   the EV3: copy the Python for the microSD Pybricks, or
                          Run on EV3 (Pybricks 4) over USB or Bluetooth
   inventor-blocks.html   the Robot Inventor hub, data-hub="inventor" on its
@@ -14,6 +14,8 @@ One source, four pages:
   boost-blocks.html      the BOOST Move Hub, data-hub="boost": the Technic
                          Hub's blocks less the Xbox controller and the yaw
                          angle; whole numbers only
+  essential-blocks.html  the SPIKE Essential hub, data-hub="essential": ports
+                         A and B, and the 3x3 colour light matrix
 """
 
 import base64
@@ -29,7 +31,8 @@ MEDIA = os.path.join(SHARED, "sprites.svg")
 MPY = os.path.join(HERE, "vendor", "mpy-cross")
 PAGES = (("ev3", "pybricks-blocks.html"), ("inventor", "inventor-blocks.html"),
          ("prime", "spike-blocks.html"), ("technic", "technic-blocks.html"),
-         ("boost", "boost-blocks.html"))
+         ("boost", "boost-blocks.html"),
+         ("essential", "essential-blocks.html"))
 
 
 def read(path):

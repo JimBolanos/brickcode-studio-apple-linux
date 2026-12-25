@@ -2,6 +2,37 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.6.0 — 2026-12-24
+
+### Added
+
+- **Spybot (Spybotics)**: a card on the dashboard, its own NQC block editor
+  (`brickcode-blocks-spy.html`: motors, movement, front lights and
+  animations, sounds, the touch and light sensors) and a starter program for
+  its two motors. Every block compiles with `nqc -TSpy`; not yet tried on a
+  real Spybot.
+- **SPIKE Essential hub**: a card and its own Pybricks editor
+  (`essential-blocks.html`): ports A and B, the SPIKE and Powered Up sensors
+  and the 3x3 colour light matrix. Not yet tried on a real hub.
+- The dashboard is now ten bricks in two rows of five.
+- An **EN / ES** switch in the top right corner of the dashboard.
+- A notice on the dashboard when a newer release is out, and **Check for
+  updates** in About. It asks GitHub once at startup (with `curl`), sends
+  nothing else, and only opens the download page.
+- The Spybot is drawn from a photo, with its clear blue plastic, and the
+  SPIKE Essential hub from above with its two ports.
+
+### Changed
+
+- Every block editor opens in Chrome or Chromium (your usual browser if
+  neither is installed).
+- The Spanish interface now covers the whole app: the dashboard, the bottom
+  bar, About and the block editor messages.
+
+### Fixed
+
+- The SCOUT card selected the Spybot compiler target instead of Scout.
+
 ## 2.5.0 — 2026-12-23
 
 ### Added

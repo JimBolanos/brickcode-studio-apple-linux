@@ -8,13 +8,13 @@ BrickCode Studio es un editor nativo para programar ladrillos clásicos compatib
 
 Escribe tres lenguajes. NQC y NXC se teclean en la app y se cambian con el selector **NQC / NXC** de la barra superior; el Python de Pybricks se arma con bloques (sección 12):
 
-- **NQC** para el RCX y el Scout. `nqc` compila el programa y lo envía por la torre USB (infrarrojo).
+- **NQC** para el RCX, el Scout y el Spybot (Spybotics). `nqc` compila el programa y lo envía por la torre USB (infrarrojo).
 - **NXC** para el NXT. `nbc` lo compila y la propia app lo sube por USB, sin driver del sistema.
-- **Python de Pybricks** para el EV3, el BOOST Move Hub, el Technic Hub, el hub SPIKE Prime y el hub Robot Inventor, por USB o Bluetooth.
+- **Python de Pybricks** para el EV3, el BOOST Move Hub, el hub SPIKE Essential, el Technic Hub, el hub SPIKE Prime y el hub Robot Inventor, por USB o Bluetooth.
 
-**Qué necesitas para conectar.** El RCX y el Scout se programan con la **torre USB de LEGO** (infrarrojo; la torre serial aún no se ha probado); el NXT se programa con un **cable USB** directo al computador. El EV3 y los hubs necesitan el firmware de Pybricks y **Chrome, Chromium o Edge** (sección 12).
+**Qué necesitas para conectar.** El RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; la torre serial aún no se ha probado); el NXT se programa con un **cable USB** directo al computador. El EV3 y los hubs necesitan el firmware de Pybricks y **Chrome, Chromium o Edge** (sección 12).
 
-Para NQC y NXC la app es solo una interfaz: usa `nqc` y `nbc` por debajo, así que ambos deben estar instalados. Funciona en Linux (Arch/Omarchy, Fedora, Mint y otras) y en macOS con Apple Silicon. Está disponible en inglés y español.
+Para NQC y NXC la app es solo una interfaz: usa `nqc` y `nbc` por debajo, así que ambos deben estar instalados. Funciona en Linux (Arch/Omarchy, Fedora, Mint y otras) y en macOS con Apple Silicon. Está disponible en inglés y español (los editores de bloques, en inglés).
 
 ![Modo NQC](screenshot-nqc-dark-es.png)
 
@@ -100,24 +100,27 @@ En Fedora es igual cambiando los dos primeros comandos por `sudo dnf install -y 
 
 ## 3. La ventana principal
 
-La app abre en **HOME**, un panel con los ocho ladrillos que sabe programar, en dos filas de cuatro.
+La app abre en **INICIO**, un panel con los diez ladrillos que sabe programar, en dos filas de cinco.
 
 ![El panel](screenshot-dashboard-en.png)
 
+El botón **EN / ES** de la esquina superior derecha cambia toda la app entre
+English y Español con un clic. La app recuerda tu elección.
+
 | Fila | Tarjetas | Qué hace un clic |
 | --- | --- | --- |
-| Arriba | **RCX**, **SCOUT**, **NXT** | Abre el editor de código configurado para ese ladrillo: lenguaje, modelo y herramientas. |
+| Arriba | **RCX**, **SCOUT**, **SPYBOT**, **NXT** | Abre el editor de código configurado para ese ladrillo: lenguaje, modelo y herramientas. |
 | Arriba | **EV3** | Abre en el navegador el editor de bloques Pybricks del EV3. |
-| Abajo | **BOOST**, **TECHNIC**, **SPIKE**, **INVENTOR** | Abre en el navegador el editor de bloques Pybricks de ese hub. |
+| Abajo | **BOOST**, **ESSENTIAL**, **TECHNIC**, **SPIKE**, **INVENTOR** | Abre en el navegador el editor de bloques Pybricks de ese hub. |
 
 Abajo hay cuatro entradas:
 
 | Entrada | Qué hace |
 | --- | --- |
-| **HOME** | El panel. Elige un ladrillo. |
-| **CODE** | El editor. Es la ventana que se describe abajo. |
-| **BLOCKS** | Abre un menú pequeño para elegir el editor de bloques (RCX / Scout NQC, NXT NXC, o Pybricks para EV3, BOOST Move Hub, Technic Hub, SPIKE Prime o Robot Inventor) y luego lo abre en el navegador. Es una puerta, no una pantalla: te quedas donde estabas. Ver la sección 11. |
-| **ABOUT** | Qué es la app, qué usa, la documentación y los enlaces. |
+| **INICIO** | El panel. Elige un ladrillo. |
+| **CÓDIGO** | El editor. Es la ventana que se describe abajo. |
+| **BLOQUES** | Abre un menú pequeño para elegir el editor de bloques (RCX / Scout NQC, Spybot NQC, NXT NXC, o Pybricks para EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime o Robot Inventor) y luego lo abre en Chrome o Chromium. Es una puerta, no una pantalla: te quedas donde estabas. Ver la sección 11. |
+| **ACERCA DE** | Qué es la app, qué usa, la documentación y los enlaces. |
 
 La pantalla del editor tiene una barra lateral, el editor, la consola y, cuando la pides, un panel de ajustes a la derecha. Se trabaja con un programa a la vez; para trabajar en otro, cierra la ventana (la app pregunta si hay cambios sin guardar) y ábrela de nuevo.
 
@@ -156,7 +159,7 @@ En NXC, el compilado `.rxe` queda junto al archivo fuente, y el nombre en el NXT
 
 La carpeta `examples/` incluye programas listos, por ejemplo `forward_and_back.nqc`, `counter_to_display.nqc`, `button_to_light.nqc` (RCX), `scout_button_light.nqc` (Scout), `forward_and_back.nxc` y `touch_sensor_motor.nxc` (NXT).
 
-## 5. Modo NQC: RCX y Scout
+## 5. Modo NQC: RCX, Scout y Spybot
 
 Abre el panel de ajustes (⚙) para ver las opciones de NQC.
 
@@ -169,13 +172,28 @@ Abre el panel de ajustes (⚙) para ver las opciones de NQC.
 | RCX2 (firm0328.lgo) | RCX 2.0 con firmware 0328 o más nuevo. Es el valor por defecto de nqc. |
 | RCX (firm0309.lgo) | RCX 1.0 con el firmware original. |
 | Scout | Scout. |
-| Spy | Spybotics (sin probar). |
+| Spy | Spybot (Spybotics). Ver *El Spybot*, más abajo. |
 
 **Ranura de programa (1 a 5).** El RCX guarda cinco programas. La ranura elegida es donde se descarga el programa; **Ejecutar** corre el programa de la ranura activa.
 
 **Cómo se manda un programa.** Con **Descargar** la app compila y envía el programa a la ranura elegida. Con **Ejecutar (F5)** hace lo mismo y lo ejecuta de inmediato. El ladrillo debe estar encendido, cerca de la torre y apuntando hacia ella. Si hay errores de compilación, aparecen en la consola y la app marca la línea en el editor.
 
 **Puerto de la torre.** Se configura en *Utilidades del ladrillo*, campo **Puerto de la torre**. En Linux y macOS el valor correcto para la torre USB es `usb`. El botón **Detectar** lo rellena por ti. La torre serial aún no se ha probado; si la usas, escribe su puerto, por ejemplo `/dev/ttyUSB0`, y cuéntanos cómo te va. Si lo dejas vacío, `nqc` usa su valor por defecto.
+
+### El Spybot
+
+La tarjeta **SPYBOT** abre el editor de código con el **Modelo** en `Spy` y un
+programa inicial que avanza, regresa y hace un sonido.
+
+| Qué | En NQC |
+| --- | --- |
+| Motor izquierdo / derecho | `OUT_B` / `OUT_A` |
+| Sensor de tacto (adelante) | `SENSOR_1` |
+| Sensor de luz (atrás) | `SENSOR_2` |
+
+Se descarga y se ejecuta como cualquier programa NQC, por la torre USB.
+Todavía no se ha probado con un Spybot real: si tienes uno, cuéntanos cómo te
+va. El Spybot además tiene su propio editor de bloques (sección 11).
 
 ### Control remoto
 
@@ -306,7 +324,9 @@ Si nada de esto resuelve el problema, abre un *issue* en el repositorio de GitHu
 
 ## 10. Idioma, ajustes y enlaces
 
-**Idioma.** El selector de la barra superior cambia toda la interfaz entre English y Español al instante. La primera vez, la app elige el idioma del sistema y recuerda tu elección.
+**Idioma.** El botón **EN / ES** del panel, o el selector de la barra superior, cambia toda la interfaz entre English y Español al instante. La primera vez, la app elige el idioma del sistema y recuerda tu elección.
+
+**Versiones nuevas.** Al abrir, la app le pregunta a GitHub cuál es el último release. Si hay uno más nuevo, aparece **Versión X disponible** en la esquina superior izquierda del panel; **Buscar actualizaciones**, en Acerca de, vuelve a preguntar cuando quieras. Los dos solo abren la página de descarga: no se descarga ni se instala nada solo, y para actualizar instalas la versión nueva igual que la primera vez. La consulta no lleva nada sobre ti ni sobre tus programas (GitHub ve tu dirección IP, como en cualquier visita), y sin conexión la app simplemente no dice nada. Usa `curl`, que macOS y casi todos los Linux ya traen.
 
 **Ajustes guardados.** Al cerrar la ventana se guardan el idioma, el modelo, la ranura, el puerto, el tema del editor y el resto de opciones en `~/.config/brickcode-studio/settings.ini`. Si algo se comporta raro, borrar ese archivo restablece los valores de fábrica.
 
@@ -324,7 +344,7 @@ BrickCode Studio no está afiliado a LEGO. LEGO, Mindstorms, RCX, Scout y NXT so
 
 ## 11. El editor de bloques
 
-¿Prefieres arrastrar bloques a escribir? **BLOCKS** en la barra inferior te deja elegir cuál editor (RCX / Scout, NXT, o uno de los de Pybricks de la sección 12), y el botón **Block editor** del cajón de ajustes abre el del modo actual; los dos lo abren en tu navegador. Es una sola página autocontenida: Blockly, la paleta y los iconos van dentro, así que funciona sin red.
+¿Prefieres arrastrar bloques a escribir? **BLOQUES** en la barra inferior te deja elegir cuál editor (RCX / Scout, Spybot, NXT, o uno de los de Pybricks de la sección 12), y el botón **Editor de bloques** abre el del modo y modelo actuales; los dos lo abren en Chrome o Chromium, o en tu navegador habitual si no está ninguno. Es una sola página autocontenida: Blockly, la paleta y los iconos van dentro, así que funciona sin red.
 
 Escribe **NQC** para el RCX y el Scout o **NXC** para el NXT, y el conmutador de arriba a la derecha elige cuál. La app le pasa el lenguaje en el que ya está, así que normalmente abre en el correcto.
 
@@ -334,19 +354,37 @@ Escribe **NQC** para el RCX y el Scout o **NXC** para el NXT, y el conmutador de
 
 Los dos compiladores ignoran ese comentario. Medido: el `.rcx` y el `.rxe` que producen son byte a byte los mismos con y sin él.
 
+### Los bloques del Spybot
+
+![Editor de bloques del Spybot](screenshot-blocks-spy-en.png)
+
+El Spybot tiene su propia página, solo con lo que un Spybot tiene:
+
+| Categoría | Bloques |
+| --- | --- |
+| Motors | Girar adelante o atrás, detener y fijar la potencia (0 a 7) del motor izquierdo (B), el derecho (A) o ambos. |
+| Movement | Avanzar y girar por unos segundos, empezar y parar de moverse, velocidad de movimiento. |
+| Light | Las animaciones de las luces delanteras, encenderlas y apagarlas, y la luz trasera. |
+| Sound | Los sonidos propios del Spybot, un tono, detener los sonidos. |
+| Sensors | Sensor de tacto presionado, sensor de luz en porcentaje, valor crudo, cronómetro. |
+
+Events, Control, Operators, Variables y My Blocks son los mismos del RCX.
+Pulsa **Save** y abre el archivo en la app con el modelo en `Spy`.
+
 ## 12. Pybricks: el EV3 y los hubs Powered Up
 
-Cinco tarjetas del panel abren un editor de bloques que escribe **Python de Pybricks** y lo envía solo al ladrillo. Para ellos no hay pantalla de código en la app: el editor es una página en tu navegador y funciona sin red.
+Seis tarjetas del panel abren un editor de bloques que escribe **Python de Pybricks** y lo envía solo al ladrillo. Para ellos no hay pantalla de código en la app: el editor es una página en tu navegador y funciona sin red.
 
 | Tarjeta | Página | Se conecta por |
 | --- | --- | --- |
 | EV3 | `pybricks-blocks.html` | Cable USB o Bluetooth |
 | BOOST | `boost-blocks.html` | Bluetooth |
 | TECHNIC | `technic-blocks.html` | Bluetooth |
+| ESSENTIAL | `essential-blocks.html` | Bluetooth |
 | SPIKE | `spike-blocks.html` | Bluetooth |
 | INVENTOR | `inventor-blocks.html` | Bluetooth |
 
-Los mismos editores están en **BLOCKS** y en el menú **Archivo**. Por ahora están solo en inglés.
+Los mismos editores están en **BLOQUES** y en el menú **Archivo**. Por ahora están solo en inglés.
 
 ### Antes del primer programa
 
@@ -403,6 +441,20 @@ Motores y sensores en A a D: los de SPIKE, BOOST y WeDo 2.0, la luz, la inclinac
 ![Editor del BOOST Move Hub](screenshot-blocks-boost-en.png)
 
 Los dos motores internos del hub están en A y B, así que los bloques de Movement manejan un robot BOOST tal cual; los motores y sensores externos van en C y D. El Pybricks del Move Hub es el más pequeño: solo números enteros (÷ descarta el resto y un decimal en un bloque es error), sin control de Xbox ni ángulo de giro (yaw). El control remoto Powered Up sí funciona.
+
+### El editor del SPIKE Essential
+
+![Editor del SPIKE Essential](screenshot-blocks-essential-en.png)
+
+Para el hub pequeño del set LEGO Education SPIKE Essential, como
+`EssentialHub`. Tiene dos puertos, **A y B**, para motores y sensores: un
+robot que anda con dos motores no tiene puerto libre para un sensor.
+**Display** trae la **matriz de luces de colores de 3×3** del set, que se
+conecta a un puerto (llenarla de un color, dibujar, apagarla), y `print`, que
+sale en la página. El hub no tiene pantalla ni altavoz, así que no hay bloques
+de sonido, y su único botón detiene el programa. Están la luz, la inclinación
+y el giro del hub, y Remote Control. Probado con un hub simulado; todavía no
+con uno real.
 
 ### Cuando algo no funciona
 

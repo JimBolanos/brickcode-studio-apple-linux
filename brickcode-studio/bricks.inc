@@ -786,3 +786,279 @@ static void bk_draw_boost(cairo_t *cr, int w, int h) {
 
     cairo_restore(cr);
 }
+
+/* ------------------------------------------------------------------ Spybot */
+
+static void bk_path(cairo_t *cr, const double *p, int n) {
+    /* n points; straight edges, closed */
+    cairo_new_path(cr);
+    cairo_move_to(cr, p[0], p[1]);
+    for (int i = 1; i < n; i++) cairo_line_to(cr, p[i * 2], p[i * 2 + 1]);
+    cairo_close_path(cr);
+}
+
+static void bk_draw_spybot(cairo_t *cr, int w, int h) {
+    cairo_save(cr);
+    /* Seen from above, from a photograph of the real one, with its clear
+     * plastic in blue. The coordinates are the photograph's; x = 535 is the
+     * middle, and whatever comes in pairs is mirrored about it. */
+    bk_begin_n(cr, w, h, 265, 805, 42, 1055);
+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+
+    /* the two fins at the back, clear blue with studs along them */
+    const double fin[] = { 322,45, 412,45, 412,125, 360,150, 330,200, 316,300,
+                           315,442, 283,405, 280,248, 268,230, 268,135 };
+    const double lip[] = { 334,62, 396,62, 396,112, 345,140, 312,196, 300,300,
+                           299,402, 294,394, 292,240, 282,224, 282,142 };
+    for (int side = 0; side < 2; side++) {
+        double a[22], b[22];
+        for (int i = 0; i < 22; i++) {
+            a[i] = side && i % 2 == 0 ? 1070 - fin[i] : fin[i];
+            b[i] = side && i % 2 == 0 ? 1070 - lip[i] : lip[i];
+        }
+        bk_path(cr, a, 11); bk_hex(cr, "#0A3577"); cairo_fill(cr);
+        bk_path(cr, b, 11); bk_hex(cr, "#1C68C9"); cairo_fill(cr);
+        double x = side ? 1070 - 302 : 302;
+        bk_dot(cr, "#062556", side ? 743 : 327, 108, 19);
+        for (int i = 0; i < 3; i++) {
+            bk_dot(cr, "#08326F", x, 218 + i * 68, 23);
+            bk_dot(cr, "#3C93EC", x, 216 + i * 68, 16);
+            bk_dot(cr, "#A9D6FF", x - 5, 210 + i * 68, 5);
+        }
+    }
+
+    /* the grey body under the front half */
+    const double body[] = { 318,440, 302,455, 288,520, 283,640, 265,735,
+                            265,865, 290,950, 340,998, 730,998, 780,950,
+                            805,865, 805,735, 787,640, 782,520, 768,455,
+                            752,440 };
+    const double deck[] = { 326,446, 312,462, 299,524, 294,642, 276,738,
+                            276,860, 299,942, 346,985, 724,985, 771,942,
+                            794,860, 794,738, 776,642, 771,524, 758,462,
+                            744,446 };
+    bk_path(cr, body, 16); bk_hex(cr, "#868988"); cairo_fill(cr);
+    bk_path(cr, deck, 16); bk_hex(cr, "#B4B7B6"); cairo_fill(cr);
+    for (int side = 0; side < 2; side++) {
+        double x = side ? 772 : 298;
+        for (int i = 0; i < 2; i++) {
+            bk_dot(cr, "#828584", x, 773 + i * 64, 24);
+            bk_dot(cr, "#D6D8D7", x, 773 + i * 64, 17);
+            bk_dot(cr, "#A3A6A5", x, 773 + i * 64, 8);
+        }
+    }
+
+    /* the small white knob that peeps out behind the canopy */
+    bk_dot(cr, "#DADBD9", 535, 108, 24);
+
+    /* the long clear canopy, the circuit board showing through */
+    cairo_save(cr);
+    cairo_new_path(cr);
+    cairo_move_to(cr, 388, 112);
+    cairo_curve_to(cr, 440, 100, 630, 100, 682, 112);
+    cairo_curve_to(cr, 718, 122, 728, 200, 735, 310);
+    cairo_curve_to(cr, 746, 420, 748, 540, 742, 660);
+    cairo_line_to(cr, 328, 660);
+    cairo_curve_to(cr, 322, 540, 324, 420, 335, 310);
+    cairo_curve_to(cr, 342, 200, 352, 122, 388, 112);
+    cairo_close_path(cr);
+    cairo_clip(cr);
+    bk_vgrad(cr, "#2179DC", "#0B4398", 318, 100, 436, 565, 0);
+
+    bk_fill(cr, "#11749C", 368, 196, 334, 366, 18);       /* the board */
+    bk_fill(cr, "#0F668C", 400, 530, 270, 80, 10);
+    for (int i = 0; i < 6; i++) {                         /* its tracks */
+        bk_fill(cr, "#2F9CC4", 385 + i * 9, 390, 4, 150, 0);
+        bk_fill(cr, "#2F9CC4", 640 + i * 9, 420, 4, 120, 0);
+    }
+    bk_fill(cr, "#072547", 618, 362, 70, 70, 6);          /* chips */
+    bk_fill(cr, "#072547", 392, 262, 46, 72, 5);
+    bk_fill(cr, "#072547", 566, 392, 34, 44, 4);
+    for (int i = 0; i < 5; i++) {
+        bk_fill(cr, "#BFE3F5", 606, 368 + i * 13, 12, 6, 0);
+        bk_fill(cr, "#BFE3F5", 688, 368 + i * 13, 12, 6, 0);
+    }
+    for (int i = 0; i < 4; i++) {                         /* small parts */
+        bk_fill(cr, "#CDE9F8", 450 + i * 34, 224, 20, 12, 2);
+        bk_fill(cr, "#CDE9F8", 456 + i * 30, 290, 12, 24, 2);
+        bk_fill(cr, "#E6C16A", 612 + i * 20, 470, 10, 22, 2);
+    }
+    bk_fill(cr, "#9CC3DC", 505, 372, 36, 102, 18);        /* the crystal */
+    bk_fill(cr, "#D4ECFA", 512, 384, 9, 76, 4);
+    bk_fill(cr, "#061A33", 462, 488, 140, 52, 16);        /* the capacitor */
+    bk_fill(cr, "#8FB9D6", 484, 497, 28, 12, 3);
+    bk_fill(cr, "#8FB9D6", 552, 497, 28, 12, 3);
+
+    /* the two bright bands where the light catches the plastic */
+    const double band[2][3] = { { 364, 254, 334 }, { 380, 342, 302 } };
+    for (int i = 0; i < 2; i++) {
+        cairo_set_source_rgba(cr, 0.45, 0.78, 1, 0.45);
+        bk_rrect(cr, band[i][0] - 8, band[i][1] - 16, band[i][2] + 16, 32, 16);
+        cairo_fill(cr);
+        cairo_set_source_rgba(cr, 0.88, 0.96, 1, 0.92);
+        bk_rrect(cr, band[i][0], band[i][1] - 6, band[i][2], 12, 6);
+        cairo_fill(cr);
+    }
+    cairo_set_source_rgba(cr, 1, 1, 1, 0.20);
+    bk_rrect(cr, 346, 180, 34, 380, 17);
+    cairo_fill(cr);
+    cairo_restore(cr);
+
+    /* the edge of the canopy */
+    cairo_new_path(cr);
+    cairo_move_to(cr, 388, 112);
+    cairo_curve_to(cr, 440, 100, 630, 100, 682, 112);
+    cairo_curve_to(cr, 718, 122, 728, 200, 735, 310);
+    cairo_curve_to(cr, 746, 420, 748, 540, 742, 660);
+    cairo_line_to(cr, 328, 660);
+    cairo_curve_to(cr, 322, 540, 324, 420, 335, 310);
+    cairo_curve_to(cr, 342, 200, 352, 122, 388, 112);
+    cairo_close_path(cr);
+    bk_hex(cr, "#0A3577");
+    cairo_set_line_width(cr, 9);
+    cairo_stroke(cr);
+
+    /* the grey plate that carries the lights, the sensor and the buttons */
+    for (int pass = 0; pass < 2; pass++) {
+        cairo_new_path(cr);
+        cairo_move_to(cr, 320, 662);
+        cairo_curve_to(cr, 400, 600, 470, 570, 535, 570);
+        cairo_curve_to(cr, 600, 570, 670, 600, 750, 662);
+        cairo_line_to(cr, 742, 708);
+        cairo_line_to(cr, 650, 722);
+        cairo_line_to(cr, 602, 784);
+        cairo_line_to(cr, 602, 905);
+        cairo_line_to(cr, 578, 952);
+        cairo_line_to(cr, 492, 952);
+        cairo_line_to(cr, 468, 905);
+        cairo_line_to(cr, 468, 784);
+        cairo_line_to(cr, 420, 722);
+        cairo_line_to(cr, 328, 708);
+        cairo_close_path(cr);
+        bk_hex(cr, pass ? "#8E9190" : "#CDD0CF");
+        if (pass) { cairo_set_line_width(cr, 6); cairo_stroke(cr); }
+        else cairo_fill(cr);
+    }
+
+    /* the six lights in an arc, one of them on */
+    const double led[6][2] = { {422, 674}, {456, 632}, {506, 608},
+                               {564, 608}, {614, 632}, {648, 674} };
+    for (int i = 0; i < 6; i++) {
+        bk_dot(cr, "#777A79", led[i][0], led[i][1], 20);
+        bk_dot(cr, i == 3 ? "#6BE33C" : "#152238", led[i][0], led[i][1], 14);
+        bk_dot(cr, i == 3 ? "#E9FFD8" : "#8FA6C4", led[i][0] - 4, led[i][1] - 4, 4);
+    }
+
+    /* the light sensor in its pointed plate */
+    const double eye[] = { 486,686, 584,686, 592,704, 552,754, 518,754, 478,704 };
+    bk_path(cr, eye, 6); bk_hex(cr, "#E0E2E1"); cairo_fill(cr);
+    bk_path(cr, eye, 6); bk_hex(cr, "#8E9190");
+    cairo_set_line_width(cr, 5); cairo_stroke(cr);
+    bk_dot(cr, "#5F6261", 535, 716, 21);
+    bk_dot(cr, "#14161A", 535, 716, 15);
+    bk_dot(cr, "#FFFFFF", 530, 711, 4);
+
+    /* the black button and the white one with its arrow */
+    bk_fill(cr, "#6F7271", 508, 796, 54, 52, 8);
+    bk_fill(cr, "#1B1D20", 512, 800, 46, 44, 6);
+    bk_fill(cr, "#34373C", 522, 810, 26, 24, 5);
+    bk_fill(cr, "#8E9190", 508, 862, 54, 56, 8);
+    bk_fill(cr, "#F1F2F0", 512, 866, 46, 48, 6);
+    const double play[] = { 525,877, 549,890, 525,903 };
+    bk_path(cr, play, 3); bk_hex(cr, "#868988"); cairo_fill(cr);
+
+    /* the clear blue nose, with its four studs */
+    for (int pass = 0; pass < 2; pass++) {
+        cairo_save(cr);
+        cairo_new_path(cr);
+        cairo_move_to(cr, 335, 905);
+        cairo_line_to(cr, 386, 905);
+        cairo_line_to(cr, 386, 868);
+        cairo_curve_to(cr, 386, 850, 398, 842, 415, 842);
+        cairo_line_to(cr, 460, 842);
+        cairo_line_to(cr, 468, 905);
+        cairo_line_to(cr, 494, 952);
+        cairo_line_to(cr, 576, 952);
+        cairo_line_to(cr, 602, 905);
+        cairo_line_to(cr, 610, 842);
+        cairo_line_to(cr, 655, 842);
+        cairo_curve_to(cr, 672, 842, 684, 850, 684, 868);
+        cairo_line_to(cr, 684, 905);
+        cairo_line_to(cr, 735, 905);
+        cairo_line_to(cr, 730, 992);
+        cairo_curve_to(cr, 708, 1045, 665, 1055, 610, 1055);
+        cairo_line_to(cr, 460, 1055);
+        cairo_curve_to(cr, 405, 1055, 362, 1045, 340, 992);
+        cairo_close_path(cr);
+        if (pass) {
+            bk_hex(cr, "#0A3577");
+            cairo_set_line_width(cr, 8);
+            cairo_stroke(cr);
+        } else {
+            cairo_clip(cr);
+            bk_vgrad(cr, "#2580E0", "#0C4AA2", 330, 842, 410, 213, 0);
+            cairo_set_source_rgba(cr, 0.80, 0.93, 1, 0.55);
+            bk_rrect(cr, 392, 1010, 286, 10, 5);
+            cairo_fill(cr);
+        }
+        cairo_restore(cr);
+    }
+    const double stud[4][2] = { {423, 875}, {423, 942}, {647, 875}, {647, 942} };
+    for (int i = 0; i < 4; i++) {
+        bk_dot(cr, "#08326F", stud[i][0], stud[i][1] + 2, 24);
+        bk_dot(cr, "#3C93EC", stud[i][0], stud[i][1], 17);
+        bk_dot(cr, "#A9D6FF", stud[i][0] - 5, stud[i][1] - 6, 5);
+    }
+
+    cairo_restore(cr);
+}
+
+/* ------------------------------------------------------ SPIKE Essential hub */
+
+static void bk_draw_essential(cairo_t *cr, int w, int h) {
+    cairo_save(cr);
+    /* The same design box as the SPIKE Prime hub, so the two cards compare as
+     * the hubs do: this one is about two thirds of its height. */
+    bk_begin_n(cr, w, h, 5, 179, 0, 257);
+
+    /* the white face */
+    bk_fill(cr, "#BDBFC3", 35, 47, 114, 164, 9);
+    cairo_save(cr);
+    bk_rrect(cr, 35, 44, 114, 164, 9);
+    cairo_clip(cr);
+    bk_vgrad(cr, "#FBFBFC", "#EEEFF1", 35, 44, 114, 164, 0);
+    cairo_restore(cr);
+
+    /* the holes in the four corners */
+    const double hole[4][2] = { {48, 57}, {136, 57}, {48, 195}, {136, 195} };
+    for (int i = 0; i < 4; i++) {
+        bk_dot(cr, "#D3D5D9", hole[i][0], hole[i][1], 6.6);
+        bk_dot(cr, "#B4B7BC", hole[i][0], hole[i][1], 4.6);
+        bk_dot(cr, "#E7E8EA", hole[i][0] + 0.6, hole[i][1] + 0.8, 3.4);
+    }
+
+    /* ports A and B open on the left edge: a notch in the lid, its letter,
+     * and a little window in the middle of the inner side */
+    const double port_y[2] = { 84, 168 };
+    cairo_save(cr);
+    bk_rrect(cr, 35, 44, 114, 164, 9);
+    cairo_clip(cr);
+    for (int i = 0; i < 2; i++) {
+        double y = port_y[i];
+        bk_fill(cr, "#AEB2B8", 28, y - 18, 31, 36, 7);
+        bk_fill(cr, "#FDFDFE", 28, y - 16, 29, 32, 5.5);
+        bk_fill(cr, "#AEB2B8", 28, y - 13, 26, 26, 4);
+        bk_fill(cr, "#E9EAED", 28, y - 11, 24, 22, 2.5);
+        bk_text(cr, "#6F757E", 43, y + 5.5, 16, TRUE, TRUE, i == 0 ? "A" : "B");
+        bk_fill(cr, "#AEB2B8", 51, y - 6, 10, 12, 2);
+        bk_fill(cr, "#DCE6F2", 52.5, y - 4.5, 7, 9, 1);
+    }
+    cairo_restore(cr);
+
+    /* the square button, right of centre, with its light beside it */
+    bk_fill(cr, "#C3C6CB", 97, 112, 28, 28, 4);
+    bk_fill(cr, "#F7F8F9", 98.8, 113.8, 24.4, 24.4, 3);
+    bk_fill(cr, "#C9CCD1", 127, 122, 14, 8, 2);
+    bk_fill(cr, "#FFFFFF", 128.5, 123.5, 11, 5, 1.5);
+
+    cairo_restore(cr);
+}

@@ -1,6 +1,6 @@
 # Maintainer: Jim Bolaños
 pkgname=brickcode-studio
-pkgver=2.5.0
+pkgver=2.6.0
 pkgrel=1
 pkgdesc="Native GTK4 editor for NQC (RCX/Scout) and NXC (NXT) programming"
 arch=('x86_64')
@@ -8,19 +8,22 @@ url="https://github.com/JimBolanos/brickcode-studio-apple-linux"
 license=('MIT')
 depends=('gtk4' 'libusb' 'fontconfig' 'nbc-git')
 makedepends=('gcc' 'pkgconf')
-optdepends=('nqc: needed for NQC mode (RCX, Scout, Spybotics)')
+optdepends=('nqc: needed for NQC mode (RCX, Scout, Spybotics)'
+            'curl: to check for new versions')
 conflicts=('lego-brick-ide' 'nxc-ide' 'classicbrick-studio')
 replaces=('lego-brick-ide' 'nxc-ide' 'classicbrick-studio')
-source=("brickcode-studio.c" "nqc_tables.inc" "i18n_es.inc" "bricks.inc"
+source=("brickcode-studio.c" "nqc_tables.inc" "i18n_es.inc" "bricks.inc" "update.inc"
         "../blocks/brickcode-blocks.html" "../blocks/brickcode-blocks-rcx.html"
-        "../blocks/brickcode-blocks-nxt.html" "../pybricks/pybricks-blocks.html"
+        "../blocks/brickcode-blocks-nxt.html" "../blocks/brickcode-blocks-spy.html"
+        "../pybricks/pybricks-blocks.html"
         "../pybricks/inventor-blocks.html" "../pybricks/spike-blocks.html"
         "../pybricks/technic-blocks.html" "../pybricks/boost-blocks.html"
+        "../pybricks/essential-blocks.html"
         "Orbitron-ExtraBold.ttf" "Orbitron-OFL.txt"
         "brickcode-studio.desktop" "brickcode-studio.svg"
         icon-48.png icon-64.png icon-128.png icon-256.png icon-512.png)
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 build() {
     cd "$srcdir"
@@ -48,6 +51,8 @@ package() {
         "$pkgdir/usr/share/brickcode-studio/blocks/brickcode-blocks-rcx.html"
     install -Dm644 brickcode-blocks-nxt.html \
         "$pkgdir/usr/share/brickcode-studio/blocks/brickcode-blocks-nxt.html"
+    install -Dm644 brickcode-blocks-spy.html \
+        "$pkgdir/usr/share/brickcode-studio/blocks/brickcode-blocks-spy.html"
     install -Dm644 pybricks-blocks.html \
         "$pkgdir/usr/share/brickcode-studio/blocks/pybricks-blocks.html"
     install -Dm644 inventor-blocks.html \
@@ -58,6 +63,8 @@ package() {
         "$pkgdir/usr/share/brickcode-studio/blocks/technic-blocks.html"
     install -Dm644 boost-blocks.html \
         "$pkgdir/usr/share/brickcode-studio/blocks/boost-blocks.html"
+    install -Dm644 essential-blocks.html \
+        "$pkgdir/usr/share/brickcode-studio/blocks/essential-blocks.html"
     install -Dm644 Orbitron-ExtraBold.ttf \
         "$pkgdir/usr/share/brickcode-studio/fonts/Orbitron-ExtraBold.ttf"
     install -Dm644 Orbitron-OFL.txt \

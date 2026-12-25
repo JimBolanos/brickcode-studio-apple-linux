@@ -45,7 +45,8 @@ print("escrito", OUT, "-", round(os.path.getsize(OUT) / 1024), "KB")
 # macOS `open` drops everything after the "#", so the NXT button used to land
 # on the RCX editor. Same pin as pin.py (the Windows edition uses that one).
 for pin, name in (("nqc-only", "brickcode-blocks-rcx.html"),
-                  ("nxc-only", "brickcode-blocks-nxt.html")):
+                  ("nxc-only", "brickcode-blocks-nxt.html"),
+                  ("spy-only", "brickcode-blocks-spy.html")):
     tag = '<html lang="en">'
     if tag not in html:
         raise SystemExit("no encuentro " + tag)

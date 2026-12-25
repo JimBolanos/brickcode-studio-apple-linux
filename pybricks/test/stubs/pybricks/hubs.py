@@ -200,6 +200,16 @@ class _MoveIMU:
         LOG.append(("acceleration",)); return (0, 0, 9810)
 
 
+class EssentialHub:
+    """pybricks-api hubs.EssentialHub: a light, an IMU, a battery, a charger and
+    one button (which stops the program). No screen, no speaker."""
+
+    def __init__(self, top_side=None, front_side=None):
+        self.light = _HubLight(); self.imu = _IMU()
+        self.buttons = _HubButtons(); self.battery = _Battery()
+        LOG.append(("EssentialHub",))
+
+
 class MoveHub:
     """pybricks-api hubs.MoveHub (LEGO BOOST): a light, a small IMU, a battery
     and one button (which stops the program). No light matrix, no speaker,
