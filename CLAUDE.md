@@ -125,6 +125,15 @@ cd brickcode-studio/test && cc -Wall -o /tmp/update_test update_test.c && /tmp/u
 
 A release has to be tagged `vX.Y.Z` for older copies to notice it.
 
+## The datalog export
+
+**Datalog** runs `nqc -datalog_full`; `datalog.inc` reads its lines and writes
+the CSV. Test it with:
+
+```
+cd brickcode-studio/test && cc -Wall -o /tmp/datalog_test datalog_test.c && /tmp/datalog_test
+```
+
 ## Things not to do
 
 - Do not reproduce the LEGO or MINDSTORMS wordmark, or official LEGO product

@@ -2,6 +2,20 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.6.1 — 2026-12-26
+
+### Added
+
+- **Save the RCX datalog.** After **Datalog**, a **Save datalog…** button by
+  the console writes it to a CSV file (`entry,source,number,value`) that any
+  spreadsheet opens. Suggested by Owen (Captainowie) on Eurobricks. Tried
+  with a simulated tower, not yet with a real RCX.
+
+### Changed
+
+- **Datalog** now runs `nqc -datalog_full`, so the console says where each
+  value came from (`Sensor 1: 45`) and an empty log says it is empty.
+
 ## 2.6.0 — 2026-12-24
 
 ### Added

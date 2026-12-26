@@ -195,6 +195,44 @@ Se descarga y se ejecuta como cualquier programa NQC, por la torre USB.
 Todavía no se ha probado con un Spybot real: si tienes uno, cuéntanos cómo te
 va. El Spybot además tiene su propio editor de bloques (sección 11).
 
+### El registro de datos: grabar lecturas y guardarlas
+
+El RCX puede anotar valores mientras corre un programa y entregarlos después al
+computador. El programa primero pide el espacio y luego añade un valor a la vez.
+Este lee el sensor de luz del puerto 1 una vez por segundo:
+
+```c
+task main()
+{
+    CreateDatalog(100);                  // espacio para 100 lecturas
+    SetSensor(SENSOR_1, SENSOR_LIGHT);
+
+    repeat (50)
+    {
+        AddToDatalog(SENSOR_1);          // una lectura
+        Wait(100);                       // una por segundo
+    }
+    PlaySound(SOUND_UP);
+}
+```
+
+1. Ejecútalo y espera el sonido.
+2. Apunta el RCX a la torre y pulsa **Registro de datos** (en la barra lateral o en *Utilidades del ladrillo*). La consola muestra cada dato con su origen, por ejemplo `Sensor 1: 45`.
+3. Pulsa **Guardar registro…**, junto a **Limpiar**, y elige dónde guardar el archivo.
+
+![El registro de datos y el botón Guardar registro](screenshot-datalog-es.png)
+
+El archivo es CSV y lo abren LibreOffice, Excel, Numbers y Google Sheets:
+
+```
+entry,source,number,value
+1,Sensor,1,45
+2,Sensor,1,47
+3,Variable,3,10
+```
+
+**source** es `Sensor`, `Variable`, `Timer` o `Watch` (reloj), y **number** dice cuál (`Watch` no tiene). Los valores de sensor son los que vio el programa, los temporizadores cuentan en décimas de segundo y el reloj en minutos. El botón conserva el último registro descargado hasta que vuelvas a pulsar **Registro de datos**.
+
 ### Control remoto
 
 **Control remoto** (barra lateral) abre una ventana con las teclas del control remoto infrarrojo del RCX, para mover los motores y mandar mensajes sin escribir un programa.
@@ -272,7 +310,7 @@ Si el NXT está en modo firmware (SAMBA), la barra superior lo indica, pero la a
 | --- | --- | --- |
 | Ejecutar (Utilidades del ladrillo) | Ejecuta el programa que ya está en el ladrillo, sin enviar nada. | `-run` |
 | Borrar ladrillo | Borra todos los programas y el registro de datos del ladrillo. | `-clear` |
-| Registro de datos | Descarga el registro que grabó tu programa y lo muestra en la consola. | `-datalog` |
+| Registro de datos | Descarga el registro que grabó tu programa y lo muestra en la consola. Después, **Guardar registro…**, junto a **Limpiar**, lo escribe en un archivo CSV para una hoja de cálculo. | `-datalog_full` |
 | IR cerca | Pone la torre en alcance corto. | `-near` |
 | IR lejos | Pone la torre en alcance largo. | `-far` |
 | Enviar firmware | Envía al RCX el archivo `.lgo` elegido. El botón **…** abre el selector de archivos. | `-firmware` |

@@ -67,6 +67,12 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 The headlines of 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
 
+**2.6.1 — save the RCX datalog.** After **Datalog**, **Save datalog…** writes
+what the RCX recorded to a CSV file for any spreadsheet. See
+[the user guide](docs/USER_GUIDE.en.md#the-datalog-record-readings-and-save-them).
+Suggested by Owen (Captainowie) on Eurobricks; tried with a simulated tower,
+not yet with a real RCX.
+
 **2.6 — the Spybot and the SPIKE Essential hub, ten bricks on the dashboard.**
 
 - **Spybot (Spybotics)**: a card on the dashboard that opens the code editor
@@ -170,7 +176,7 @@ BrickCode Studio uses the **USB tower**. The older **serial tower** has not been
 - Syntax highlighting, error line highlighted in the editor
 - Compile / Run / Download from the top bar, console below
 - Device chip: shows whether an NXT or an RCX tower is connected
-- RCX tools: tower port detection, firmware sheet with a real progress bar, datalog, IR range, auto-shutoff
+- RCX tools: tower port detection, firmware sheet with a real progress bar, datalog (with export to CSV), IR range, auto-shutoff
 - NXT Explorer: files, battery and firmware over USB
 - Visual block editor (**BLOCKS** in the bottom bar, the button on the editor screen, or **File → Block editor…**): drag blocks instead of typing, in NQC or NXC, with a separate set of blocks for the Spybot. It opens in Chrome or Chromium (your usual browser if neither is installed), already set to the language the toolbar is on. Saved programs carry their blocks inside, so you can open them again and keep building — see [`blocks`](blocks).
 - NXT Screen: the NXT display shown live on the computer over USB, drawn as the NXT brick, with clickable buttons (◀ Enter ▶ Exit) and keyboard keys to move through the NXT menus. Tested on macOS (Mac mini M4 with an NXT); still in testing on Linux.
@@ -193,6 +199,14 @@ The Spybot has not been tested on a real one yet (the Scout was tested by COPERN
 **VLL** and **NXT Screen** are confirmed on macOS; on Linux they are still in testing.
 
 ### macOS (Apple Silicon)
+
+**The quick way:** if the [latest release](https://github.com/JimBolanos/brickcode-studio-apple-linux/releases/latest)
+has a `BrickCode-Studio-<version>-arm64.dmg`, download it, open it and drag the
+app to Applications: nothing else to install. The app is not signed with an
+Apple Developer ID, so macOS asks the first time (**System Settings > Privacy &
+Security > Open Anyway**).
+
+**Or build it yourself**, which works with every release:
 
 No drivers, no `sudo`, nothing to buy. It is built from source on your own
 Mac, which is five steps in Terminal. Copy each block, paste it, press Return,
@@ -515,6 +529,8 @@ Escribe el programa, pulsa **F5** y se compila, se descarga y se ejecuta en el l
 La interfaz está en inglés y español (botón **EN / ES** en el panel o selector en la barra superior); los editores de bloques, por ahora, solo en inglés. La instalación es la misma de arriba.
 
 **Cómo se conecta cada ladrillo:** el RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; el ladrillo debe estar encendido, cerca de la torre y apuntando a ella). La app usa la torre USB; la torre serial aún no se ha probado. El NXT se programa con un **cable USB** directo al computador, sin torre. El **EV3** (con Pybricks 4) se programa por **cable USB** o **Bluetooth**, y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor** por **Bluetooth**, desde sus editores de bloques en Chrome o Chromium.
+
+**Lo nuevo en la 2.6.1:** el registro de datos del RCX se puede guardar. Después de **Registro de datos**, el botón **Guardar registro…** escribe lo que grabó el RCX en un archivo CSV para cualquier hoja de cálculo. Lo sugirió Owen (Captainowie) en Eurobricks; se probó con una torre simulada, todavía no con un RCX real. La [guía en español](docs/USER_GUIDE.es.md) lo explica paso a paso.
 
 **Lo nuevo en la 2.6:** dos ladrillos más, y el panel pasa a diez en dos filas de cinco (RCX, Scout, Spybot, NXT y EV3 arriba; BOOST, Essential, Technic, SPIKE e Inventor abajo). El **Spybot** (Spybotics) tiene su tarjeta, un programa inicial y su propio editor de bloques: motores, luces y animaciones, sonidos y los sensores de tacto y de luz. El **hub SPIKE Essential** tiene su editor Pybricks, con dos puertos (A y B) y la matriz de colores de 3 × 3. Ninguno de los dos se ha probado todavía con el ladrillo real. Además, todos los editores de bloques se abren en **Chrome o Chromium**, toda la app está en español, con un botón **EN / ES** en la esquina del panel, la app avisa cuando hay una versión nueva (no instala nada sola) y se corrigió que la tarjeta SCOUT elegía el modelo del Spybot.
 

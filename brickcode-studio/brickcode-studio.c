@@ -42,7 +42,7 @@
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.6.0"
+#define APP_VERSION  "2.6.1"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
@@ -78,6 +78,7 @@ static const char *ES[][2] = {
 
 #include "bricks.inc"
 #include "update.inc"
+#include "datalog.inc"
 
 /* Where the newest release is announced, and where it is downloaded from. */
 #define UPD_LATEST "https://api.github.com/repos/JimBolanos/brickcode-studio-apple-linux/releases/latest"
@@ -302,6 +303,9 @@ typedef struct {
     GtkWidget *home_lang[2];   /* the EN / ES switch on the dashboard */
 
     /* Update check */
+    GArray *dlog;              /* DlogRow: the last datalog downloaded */
+    gboolean dlog_capture;     /* the running command is that download */
+    GtkWidget *dlog_button;    /* console header: there once there is data */
     GtkWidget *upd_button;     /* About: check, or download what was found */
     GtkWidget *upd_notice;     /* dashboard: only there when something is newer */
     UpdState upd_state;
@@ -1078,6 +1082,49 @@ static void save_dialog(AppState *st, const char *title) {
                           save_file_finish, st);
 }
 
+static void dlog_save_finish(GObject *source, GAsyncResult *res,
+                             gpointer user_data) {
+    AppState *st = user_data;
+    GFile *file = gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source), res, NULL);
+    if (!file) return;
+    GString *csv = g_string_new(DLOG_CSV_HEADER);
+    for (guint i = 0; i < st->dlog->len; i++) {
+        char line[64];
+        dlog_csv_row(line, sizeof line, (int)i + 1,
+                     &g_array_index(st->dlog, DlogRow, i));
+        g_string_append(csv, line);
+    }
+    char *path = g_file_get_path(file);
+    GError *error = NULL;
+    char msg[600];
+    if (path && g_file_set_contents(path, csv->str, -1, &error)) {
+        snprintf(msg, sizeof msg, T("Datalog saved: %s (entries: %u)"),
+                 path, st->dlog->len);
+        log_output(st, msg, "ok");
+    } else {
+        snprintf(msg, sizeof msg, T("Could not save the datalog: %s"),
+                 error ? error->message : "?");
+        log_output(st, msg, "err");
+    }
+    g_clear_error(&error);
+    g_free(path);
+    g_string_free(csv, TRUE);
+    g_object_unref(file);
+}
+
+static void dlog_save_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    GtkFileDialog *dialog = gtk_file_dialog_new();
+    gtk_file_dialog_set_title(dialog, "Save datalog");
+    GDateTime *now = g_date_time_new_now_local();
+    char *name = g_date_time_format(now, "datalog-%Y-%m-%d-%H%M.csv");
+    gtk_file_dialog_set_initial_name(dialog, name);
+    g_free(name);
+    g_date_time_unref(now);
+    gtk_file_dialog_save(dialog, GTK_WINDOW(st->window), NULL,
+                         dlog_save_finish, st);
+}
+
 static void save_file_cb(GtkButton *btn, gpointer user_data) {
     AppState *st = user_data;
     if (st->current_file) {
@@ -1371,6 +1418,11 @@ static void pump_line(Pump *p, const char *line) {
     char *clean = g_utf8_make_valid(line, -1);
     g_strchomp(clean);
     log_output(p->st, clean, NULL);
+    DlogRow row;
+    if (p->st->dlog_capture && dlog_parse_line(clean, &row)) {
+        g_array_append_val(p->st->dlog, row);
+        gtk_widget_set_visible(p->st->dlog_button, TRUE);
+    }
     if (p->st->mode == MODE_NQC) scan_nqc_line(p->st, clean);
     else scan_nbc_line(p->st, clean);
     g_free(clean);
@@ -1537,6 +1589,7 @@ static gboolean run_tool(AppState *st, const char *const *argv,
     st->first_error = 0;
     st->last_seen_line = 0;
     st->port_hint_shown = FALSE;
+    st->dlog_capture = FALSE;
     st->deadline = g_get_monotonic_time() + (gint64)timeout * G_USEC_PER_SEC;
     g_free(st->ok_msg);
     st->ok_msg = g_strdup(ok_msg);
@@ -1575,6 +1628,12 @@ static void cancel_cb(GtkButton *btn, gpointer user_data) {
  * Building the command lines
  * --------------------------------------------------------------------- */
 
+static void dlog_done(int code, gpointer data) {
+    AppState *st = data;
+    if (code == 0 && st->dlog->len == 0)
+        log_output(st, "The datalog is empty.", "info");
+}
+
 /* nqc: the -T target belongs on every invocation (it decides both the
  * generated code and how nqc talks to the brick). */
 static gboolean run_nqc(AppState *st, GPtrArray *args, int timeout,
@@ -1592,6 +1651,15 @@ static gboolean run_nqc(AppState *st, GPtrArray *args, int timeout,
     char *port_copy = g_strstrip(g_strdup(port ? port : ""));
     gboolean ok = run_tool(st, (const char *const *)argv->pdata, port_copy,
                             timeout, ok_msg, busy_msg);
+    for (guint i = 0; ok && i < args->len; i++) {
+        if (strcmp(args->pdata[i], "-datalog_full") != 0) continue;
+        if (!st->dlog) st->dlog = g_array_new(FALSE, FALSE, sizeof(DlogRow));
+        g_array_set_size(st->dlog, 0);
+        gtk_widget_set_visible(st->dlog_button, FALSE);
+        st->dlog_capture = TRUE;
+        st->on_done = dlog_done;
+        st->tap_data = st;
+    }
     g_free(port_copy);
     g_free(target);
     g_ptr_array_free(argv, TRUE);
@@ -5303,6 +5371,11 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_widget_set_hexpand(console_label, TRUE);
     gtk_label_set_xalign(GTK_LABEL(console_label), 0.0);
     gtk_box_append(GTK_BOX(console_head), console_label);
+    st->dlog_button = gtk_button_new_with_label("Save datalog…");
+    gtk_widget_add_css_class(st->dlog_button, "browse-btn");
+    gtk_widget_set_visible(st->dlog_button, FALSE);
+    g_signal_connect(st->dlog_button, "clicked", G_CALLBACK(dlog_save_cb), st);
+    gtk_box_append(GTK_BOX(console_head), st->dlog_button);
     gtk_box_append(GTK_BOX(console_head), btn_clear);
     st->console_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_box_append(GTK_BOX(st->console_box), console_head);
@@ -5410,7 +5483,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(row1), 6);
     gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "Run", "qa-blue", "-run"));
     gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "Clear brick", "qa-pink", "-clear"));
-    gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "Datalog", "qa-purple", "-datalog"));
+    gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "Datalog", "qa-purple", "-datalog_full"));
     gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "IR near", "qa-green", "-near"));
     gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "IR far", "qa-green", "-far"));
     gtk_box_append(GTK_BOX(st->utils_nqc), row1);
@@ -5561,7 +5634,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_box_append(GTK_BOX(st->side_nqc_tools),
         side_button("VLL", "sq-blue", G_CALLBACK(open_vll_cb), st));
     GtkWidget *dl_btn = side_button("Datalog", "sq-pink", G_CALLBACK(nqc_util_cb), st);
-    g_object_set_data(G_OBJECT(dl_btn), "nqc-flag", (gpointer)"-datalog");
+    g_object_set_data(G_OBJECT(dl_btn), "nqc-flag", (gpointer)"-datalog_full");
     gtk_box_append(GTK_BOX(st->side_nqc_tools), dl_btn);
     gtk_box_append(GTK_BOX(st->side_nqc_tools),
         side_button("Firmware…", "sq-gray", G_CALLBACK(open_firmware_sheet_cb), st));

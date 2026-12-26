@@ -205,6 +205,44 @@ Download and run it like any NQC program, through the USB tower. It has not
 been tried on a real Spybot yet: if you have one, tell us how it goes. The
 Spybot also has its own block editor (section 11).
 
+### The datalog: record readings and save them
+
+The RCX can note down values while a program runs, and hand them to the
+computer afterwards. A program asks for the room first and then adds one value
+at a time. This one reads the light sensor on port 1 once a second:
+
+```c
+task main()
+{
+    CreateDatalog(100);                  // room for 100 readings
+    SetSensor(SENSOR_1, SENSOR_LIGHT);
+
+    repeat (50)
+    {
+        AddToDatalog(SENSOR_1);          // one reading
+        Wait(100);                       // once a second
+    }
+    PlaySound(SOUND_UP);
+}
+```
+
+1. **Run** it and wait for the sound.
+2. Point the RCX at the tower and press **Datalog** (sidebar, or *Brick utilities*). The console lists every entry with where it came from, such as `Sensor 1: 45`.
+3. Press **Save datalog…**, next to **Clear**, and choose where to put the file.
+
+![The datalog and the Save datalog button](screenshot-datalog-en.png)
+
+The file is CSV, which LibreOffice, Excel, Numbers and Google Sheets open:
+
+```
+entry,source,number,value
+1,Sensor,1,45
+2,Sensor,1,47
+3,Variable,3,10
+```
+
+**source** is `Sensor`, `Variable`, `Timer` or `Watch`, and **number** says which one (`Watch` has none). Sensor values are the ones the program saw, timers count in tenths of a second and the watch in minutes. The button keeps the last log downloaded until you press **Datalog** again.
+
 ### Remote
 
 **Remote** (sidebar) opens a window with the keys of the RCX infrared remote control, to move the motors and send messages without writing a program.
@@ -282,7 +320,7 @@ If the NXT is in firmware mode (SAMBA), the top bar says so, but the app does no
 | --- | --- | --- |
 | Run (Brick utilities) | Runs the program already on the brick, sending nothing. | `-run` |
 | Clear brick | Deletes all programs and the datalog from the brick. | `-clear` |
-| Datalog | Downloads the data log your program recorded and shows it in the console. | `-datalog` |
+| Datalog | Downloads the data log your program recorded and shows it in the console. **Save datalog…**, next to **Clear**, then writes it to a CSV file for a spreadsheet. | `-datalog_full` |
 | IR near | Sets the tower to short range. | `-near` |
 | IR far | Sets the tower to long range. | `-far` |
 | Send firmware | Sends the chosen `.lgo` file to the RCX. The **…** button opens the file picker. | `-firmware` |
