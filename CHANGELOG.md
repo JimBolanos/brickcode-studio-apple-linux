@@ -29,6 +29,12 @@ All notable changes to BrickCode Studio. Dates are release dates.
 - Changing language (NQC / NXC) on a fresh program no longer marks it as
   unsaved, and in Spanish the name stays *sin título*.
 
+### Fixed
+
+- **Mac and Linux:** **+**, **New** and **Open** ask before throwing away
+  unsaved changes.
+- **Mac and Linux:** the Remote and firmware windows show the new app icon.
+
 ## 2.7.0 — 2026-12-27
 
 ### Added

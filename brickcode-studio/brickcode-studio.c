@@ -281,7 +281,7 @@ static const char *SHELL_RC_FILES[] = {
  * Application state
  * --------------------------------------------------------------------- */
 
-typedef struct {
+typedef struct AppState {
     GtkApplication *app;
     GtkWidget *window;
     GtkTextView *editor;
@@ -391,7 +391,8 @@ typedef struct {
 
     /* Unsaved changes */
     gboolean dirty;
-    gboolean close_after_save;
+    void (*pending)(struct AppState *);     /* waits for "Save changes?" */
+    void (*after_save)(struct AppState *);  /* waits for the save dialog */
 } AppState;
 
 static const char *mode_template(Mode m) {
@@ -704,12 +705,57 @@ static GListModel *program_filters(void) {
     return G_LIST_MODEL(store);
 }
 
-static void new_file_cb(GtkButton *btn, gpointer user_data) {
+static void save_dialog(AppState *st, const char *title);
+
+static void unsaved_answer(GObject *src, GAsyncResult *res, gpointer user_data) {
     AppState *st = user_data;
+    GError *error = NULL;
+    int choice = gtk_alert_dialog_choose_finish(GTK_ALERT_DIALOG(src), res, &error);
+    g_clear_error(&error);
+    if (choice == 0) {                        /* Save */
+        if (st->current_file) {
+            if (save_to_current_file(st)) st->pending(st);
+        } else {
+            st->after_save = st->pending;
+            save_dialog(st, "Save program");
+        }
+    } else if (choice == 1) {                 /* Don't save */
+        st->pending(st);
+    }                                         /* Cancel: stay */
+}
+
+/* Runs `then`, asking first when there are changes it would throw away. */
+static void unless_unsaved(AppState *st, void (*then)(AppState *)) {
+    if (!st->dirty) {
+        then(st);
+        return;
+    }
+    st->pending = then;
+    char *base = st->current_file ? g_path_get_basename(st->current_file)
+                                  : g_strdup(T("untitled"));
+    char *msg = g_strdup_printf(T("Save changes to %s?"), base);
+    GtkAlertDialog *dlg = gtk_alert_dialog_new("%s", msg);
+    gtk_alert_dialog_set_modal(dlg, TRUE);
+    gtk_alert_dialog_set_detail(dlg, T("If you don't save, your changes are lost."));
+    const char *buttons[] = { T("Save"), T("Don't save"), T("Cancel"), NULL };
+    gtk_alert_dialog_set_buttons(dlg, buttons);
+    gtk_alert_dialog_set_default_button(dlg, 0);
+    gtk_alert_dialog_set_cancel_button(dlg, 2);
+    gtk_alert_dialog_choose(dlg, GTK_WINDOW(st->window), NULL, unsaved_answer, st);
+    g_object_unref(dlg);
+    g_free(msg);
+    g_free(base);
+}
+
+static void start_new(AppState *st) {
     gtk_text_buffer_set_text(st->buffer, starter_for(st, st->mode), -1);
     g_clear_pointer(&st->current_file, g_free);
     st->dirty = FALSE;
     update_title(st);
+}
+
+static void new_file_cb(GtkButton *btn, gpointer user_data) {
+    unless_unsaved(user_data, start_new);
 }
 
 static void open_file_finish(GObject *source, GAsyncResult *res,
@@ -1052,8 +1098,7 @@ static void open_spike_cb(GtkButton *btn, gpointer user_data) {
                    "Connect hub and Run on hub. Opened in", TRUE);
 }
 
-static void open_file_cb(GtkButton *btn, gpointer user_data) {
-    AppState *st = user_data;
+static void choose_file(AppState *st) {
     GtkFileDialog *dialog = gtk_file_dialog_new();
     gtk_file_dialog_set_title(dialog, "Open NQC / NXC file");
     GListModel *filters = program_filters();
@@ -1063,12 +1108,16 @@ static void open_file_cb(GtkButton *btn, gpointer user_data) {
                           open_file_finish, st);
 }
 
+static void open_file_cb(GtkButton *btn, gpointer user_data) {
+    unless_unsaved(user_data, choose_file);
+}
+
 static void save_file_finish(GObject *source, GAsyncResult *res,
                               gpointer user_data) {
     AppState *st = user_data;
     GError *error = NULL;
-    gboolean close_after = st->close_after_save;
-    st->close_after_save = FALSE;
+    void (*then)(AppState *) = st->after_save;
+    st->after_save = NULL;
     GFile *file = gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source), res, &error);
     if (!file) {
         g_clear_error(&error);
@@ -1080,7 +1129,7 @@ static void save_file_finish(GObject *source, GAsyncResult *res,
     gboolean saved = save_to_current_file(st);
     update_title(st);
     g_object_unref(file);
-    if (close_after && saved) gtk_window_close(GTK_WINDOW(st->window));
+    if (then && saved) then(st);
 }
 
 static void save_dialog(AppState *st, const char *title) {
@@ -3120,41 +3169,15 @@ static gboolean window_key_cb(GtkEventControllerKey *ctrl, guint keyval,
     return FALSE;
 }
 
-/* Unsaved changes: ask before closing (Save / Don't save / Cancel). */
-static void close_answer(GObject *src, GAsyncResult *res, gpointer user_data) {
-    AppState *st = user_data;
-    GError *error = NULL;
-    int choice = gtk_alert_dialog_choose_finish(GTK_ALERT_DIALOG(src), res, &error);
-    g_clear_error(&error);
-    if (choice == 0) {                        /* Save */
-        if (st->current_file) {
-            if (save_to_current_file(st)) gtk_window_close(GTK_WINDOW(st->window));
-        } else {
-            st->close_after_save = TRUE;
-            save_dialog(st, "Save program");
-        }
-    } else if (choice == 1) {                 /* Don't save */
-        st->dirty = FALSE;
-        gtk_window_close(GTK_WINDOW(st->window));
-    }                                         /* Cancel: stay */
+static void close_anyway(AppState *st) {
+    st->dirty = FALSE;
+    gtk_window_close(GTK_WINDOW(st->window));
 }
 
 static gboolean window_close_cb(GtkWindow *w, gpointer user_data) {
     AppState *st = user_data;
     if (st->dirty) {
-        char *base = st->current_file ? g_path_get_basename(st->current_file)
-                                      : g_strdup(T("untitled"));
-        char *msg = g_strdup_printf(T("Save changes to %s?"), base);
-        GtkAlertDialog *dlg = gtk_alert_dialog_new("%s", msg);
-        gtk_alert_dialog_set_detail(dlg, T("If you don't save, your changes are lost."));
-        const char *buttons[] = { T("Save"), T("Don't save"), T("Cancel"), NULL };
-        gtk_alert_dialog_set_buttons(dlg, buttons);
-        gtk_alert_dialog_set_default_button(dlg, 0);
-        gtk_alert_dialog_set_cancel_button(dlg, 2);
-        gtk_alert_dialog_choose(dlg, w, NULL, close_answer, st);
-        g_object_unref(dlg);
-        g_free(msg);
-        g_free(base);
+        unless_unsaved(st, close_anyway);
         return TRUE;                          /* keep the window for now */
     }
     settings_save(st);
