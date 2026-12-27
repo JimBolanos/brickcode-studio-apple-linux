@@ -2,6 +2,24 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.9.0 — 2026-12-27
+
+### Added
+
+- **Tabs in the editor.** **+**, **New** and **Open…** add a tab, each with its
+  own file, language and undo. **×** closes it, asking first if it has unsaved
+  changes.
+- **The tabs that have a file come back** the next time the app starts.
+- **Save text…** writes the RCX datalog as plain lines (`Sensor 1: 45`), the
+  format of `nqc -datalog_full` and of BricxCC. **Save CSV…** is the former
+  **Save datalog…**. Both asked for by Owen (Captainowie) on Eurobricks.
+- How to update and how to uninstall, in the README.
+
+### Fixed
+
+- A file that is not UTF-8 text is no longer "opened" as an empty editor under
+  its own name, where **Save** would overwrite it. The console says why.
+
 ## 2.8.0 — 2026-12-27
 
 ### Changed

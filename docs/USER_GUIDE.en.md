@@ -144,13 +144,14 @@ The program fills the window, with the console under it. You work on one program
 | --- | --- | --- |
 | Top left | House | Goes back to the dashboard. |
 | Top left | NQC / NXC tag and file name | The active language and the open program (`untitled` if not saved yet). A dot • after the name means unsaved changes. |
+| Top left | Tabs | One per program, with its language and file name. Click one to show it, **×** to close it. |
 | Top left | ⋮ menu | **New**, **Open…**, **Save**, **Save as…**, the block editors and **About BrickCode Studio**. |
-| Top left | **+** | New program. |
+| Top left | **+** | New program in a new tab. |
 | Top right | **NQC · RCX / Scout** and **NXC · NXT** | Switches the language and its tools. |
 | Over the editor | Brick button | Brick status: the RCX tower and the NXT. Its dot turns green when one is found. |
 | Over the editor | Wrench button | The tools (below). |
 | Over the editor | Gear button | The settings: target, editor theme, **Language**, and on the RCX side firmware file, tower port, auto-shutoff; the command line. |
-| Console header | **>_** | Shows or hides the console. The last result (*Ready.*, errors or progress) is on the left, **Save datalog…** and **Clear** on the right. |
+| Console header | **>_** | Shows or hides the console. The last result (*Ready.*, errors or progress) is on the left, **Save CSV…**, **Save text…** (once a datalog is downloaded) and **Clear** on the right. |
 | Bottom left | **Code** / **Blocks** | **Blocks** opens the block editor for the current language and target in your browser (section 11). |
 | Bottom right | Program (NQC) or port (NXC) | The RCX program slot, or **USB** / **Bluetooth** for the NXT. |
 | Bottom right | Blue **Download** | Compiles and sends the program without running it. |
@@ -168,10 +169,11 @@ The program fills the window, with the console under it. You work on one program
 
 The editor has line numbers and highlights the syntax of the active language: keywords, brick functions, `#` directives, numbers, strings and comments. The editor theme (dark or light) is chosen in the settings.
 
-1. **New** (⋮ menu or + button) replaces the editor content with an example program. It does not ask about unsaved changes, so save first.
-2. **Open…** opens `.nqc`, `.nxc`, `.nqh` and `.nxh` files. The app switches to NQC or NXC by the extension.
+1. **New** (⋮ menu or **+** button) opens a new tab with an example program. The other tabs stay as they are.
+2. **Open…** opens `.nqc`, `.nxc`, `.nqh` and `.nxh` files in a new tab (an untouched *untitled* tab is reused). The tab is NQC or NXC by the extension. A file that is not UTF-8 text is not opened.
 3. **Save** and **Save as…** save the program. The compiler works on the file, not on the editor text: if you press Run without saving, the app asks for a name and saves first.
-4. **Closing the window** with unsaved changes asks: **Save**, **Don't save** or **Cancel**.
+4. **Closing** a tab (**×**) or the window with unsaved changes asks: **Save**, **Don't save** or **Cancel**.
+5. **Next time**, the tabs that have a file come back. *Untitled* tabs do not.
 
 In NXC the compiled `.rxe` is left next to the source file, and the name on the NXT is the file name without extension, at most 15 characters, plus `.rxe`.
 
@@ -236,11 +238,11 @@ task main()
 
 1. **Run** it and wait for the sound.
 2. Point the RCX at the tower and press **Datalog** (tools). The console lists every entry with where it came from, such as `Sensor 1: 45`.
-3. Press **Save datalog…**, next to **Clear**, and choose where to put the file.
+3. Press **Save CSV…** or **Save text…**, next to **Clear**, and choose where to put the file.
 
-![The datalog and the Save datalog button](screenshot-datalog-en.png)
+![The datalog and the buttons that save it](screenshot-datalog-en.png)
 
-The file is CSV, which LibreOffice, Excel, Numbers and Google Sheets open:
+**Save CSV…** writes a table, which LibreOffice, Excel, Numbers and Google Sheets open:
 
 ```
 entry,source,number,value
@@ -249,7 +251,9 @@ entry,source,number,value
 3,Variable,3,10
 ```
 
-**source** is `Sensor`, `Variable`, `Timer` or `Watch`, and **number** says which one (`Watch` has none). Sensor values are the ones the program saw, timers count in tenths of a second and the watch in minutes. The button keeps the last log downloaded until you press **Datalog** again.
+**source** is `Sensor`, `Variable`, `Timer` or `Watch`, and **number** says which one (`Watch` has none). Sensor values are the ones the program saw, timers count in tenths of a second and the watch in minutes. **Save text…** writes the same entries as plain lines, one each (`Sensor 1: 45`), the format of `nqc -datalog_full` and BricxCC, for scripts made for those.
+
+The buttons keep the last log downloaded until you press **Datalog** again.
 
 ### Remote
 
@@ -370,7 +374,7 @@ If the NXT is in firmware mode (SAMBA), the brick status says so, but the app do
 | --- | --- | --- |
 | Run program | Runs the program already on the brick, sending nothing. | `-run` |
 | Clear brick | Deletes all programs and the datalog from the brick. | `-clear` |
-| Datalog | Downloads the data log your program recorded and shows it in the console. **Save datalog…**, next to **Clear**, then writes it to a CSV file for a spreadsheet. | `-datalog_full` |
+| Datalog | Downloads the data log your program recorded and shows it in the console. **Save CSV…** (for a spreadsheet) or **Save text…**, next to **Clear**, then writes it to a file. | `-datalog_full` |
 | IR near | Sets the tower to short range. | `-near` |
 | IR far | Sets the tower to long range. | `-far` |
 | Send firmware | Sends the chosen `.lgo` file to the RCX. The **…** button opens the file picker. | `-firmware` |

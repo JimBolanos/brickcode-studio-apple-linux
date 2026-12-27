@@ -42,7 +42,7 @@
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.8.0"
+#define APP_VERSION  "2.9.0"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
@@ -389,6 +389,15 @@ typedef struct AppState {
     GtkWidget *side_rcx_dot, *side_nxt_dot;
     GtkWidget *seg_btn[2];
 
+    /* Tabs (tabs.inc) */
+    GPtrArray *tabs;
+    guint tab;                              /* the one in front */
+    GtkWidget *tab_bar, *tab_chip, *tab_close;
+    guint tab_scroll;
+    GtkTextBuffer *run_buffer;              /* where compiler errors point */
+    guint close_from;                       /* window close: next tab to ask */
+    gboolean closing;
+
     /* Unsaved changes */
     gboolean dirty;
     void (*pending)(struct AppState *);     /* waits for "Save changes?" */
@@ -493,6 +502,7 @@ static void update_line_numbers(AppState *st) {
 }
 
 static void update_title(AppState *st);
+static void render_tabs(AppState *st);
 
 static void on_buffer_changed(GtkTextBuffer *buffer, gpointer user_data) {
     AppState *st = user_data;
@@ -551,6 +561,7 @@ static void update_title(AppState *st) {
     gtk_label_set_text(GTK_LABEL(st->filename_label), shown);
     g_free(shown);
     g_free(base);
+    render_tabs(st);
 }
 
 /* ---------------------------------------------------------------------
@@ -562,8 +573,11 @@ static char *settings_path(void) {
                              "settings.ini", NULL);
 }
 
+static void tabs_save(AppState *st, GKeyFile *kf);
+
 static void settings_save(AppState *st) {
     GKeyFile *kf = g_key_file_new();
+    tabs_save(st, kf);
     g_key_file_set_integer(kf, "ide", "mode", st->mode);
     g_key_file_set_integer(kf, "ide", "lang", g_lang);
     g_key_file_set_integer(kf, "ide", "theme",
@@ -747,16 +761,7 @@ static void unless_unsaved(AppState *st, void (*then)(AppState *)) {
     g_free(base);
 }
 
-static void start_new(AppState *st) {
-    gtk_text_buffer_set_text(st->buffer, starter_for(st, st->mode), -1);
-    g_clear_pointer(&st->current_file, g_free);
-    st->dirty = FALSE;
-    update_title(st);
-}
-
-static void new_file_cb(GtkButton *btn, gpointer user_data) {
-    unless_unsaved(user_data, start_new);
-}
+#include "tabs.inc"
 
 static void open_file_finish(GObject *source, GAsyncResult *res,
                               gpointer user_data) {
@@ -768,17 +773,7 @@ static void open_file_finish(GObject *source, GAsyncResult *res,
         return;
     }
     char *path = g_file_get_path(file);
-    char *contents = NULL;
-    gsize len = 0;
-    if (path && g_file_get_contents(path, &contents, &len, NULL)) {
-        mode_from_path(st, path);          /* auto language from extension */
-        gtk_text_buffer_set_text(st->buffer, contents, len);
-        g_free(st->current_file);
-        st->current_file = g_strdup(path);
-        st->dirty = FALSE;
-        update_title(st);
-        g_free(contents);
-    }
+    if (path) open_path(st, path);
     g_free(path);
     g_object_unref(file);
 }
@@ -1109,7 +1104,7 @@ static void choose_file(AppState *st) {
 }
 
 static void open_file_cb(GtkButton *btn, gpointer user_data) {
-    unless_unsaved(user_data, choose_file);
+    choose_file(user_data);
 }
 
 static void save_file_finish(GObject *source, GAsyncResult *res,
@@ -1127,6 +1122,10 @@ static void save_file_finish(GObject *source, GAsyncResult *res,
     st->current_file = g_file_get_path(file);
     if (st->current_file) mode_from_path(st, st->current_file);
     gboolean saved = save_to_current_file(st);
+    for (guint i = st->tabs->len; saved && i-- > 0; )
+        if (i != st->tab && !tab_dirty(st, i) &&
+            g_strcmp0(tab_file(st, i), st->current_file) == 0)
+            remove_tab(st, i);
     update_title(st);
     g_object_unref(file);
     if (then && saved) then(st);
@@ -1148,17 +1147,19 @@ static void dlog_save_finish(GObject *source, GAsyncResult *res,
     AppState *st = user_data;
     GFile *file = gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source), res, NULL);
     if (!file) return;
-    GString *csv = g_string_new(DLOG_CSV_HEADER);
+    gboolean text = g_object_get_data(source, "text") != NULL;
+    GString *out = g_string_new(text ? "" : DLOG_CSV_HEADER);
     for (guint i = 0; i < st->dlog->len; i++) {
+        const DlogRow *row = &g_array_index(st->dlog, DlogRow, i);
         char line[64];
-        dlog_csv_row(line, sizeof line, (int)i + 1,
-                     &g_array_index(st->dlog, DlogRow, i));
-        g_string_append(csv, line);
+        if (text) dlog_text_row(line, sizeof line, row);
+        else dlog_csv_row(line, sizeof line, (int)i + 1, row);
+        g_string_append(out, line);
     }
     char *path = g_file_get_path(file);
     GError *error = NULL;
     char msg[600];
-    if (path && g_file_set_contents(path, csv->str, -1, &error)) {
+    if (path && g_file_set_contents(path, out->str, -1, &error)) {
         snprintf(msg, sizeof msg, T("Datalog saved: %s (entries: %u)"),
                  path, st->dlog->len);
         log_output(st, msg, "ok");
@@ -1169,7 +1170,7 @@ static void dlog_save_finish(GObject *source, GAsyncResult *res,
     }
     g_clear_error(&error);
     g_free(path);
-    g_string_free(csv, TRUE);
+    g_string_free(out, TRUE);
     g_object_unref(file);
 }
 
@@ -1177,8 +1178,11 @@ static void dlog_save_cb(GtkButton *btn, gpointer user_data) {
     AppState *st = user_data;
     GtkFileDialog *dialog = gtk_file_dialog_new();
     gtk_file_dialog_set_title(dialog, "Save datalog");
+    gboolean text = g_object_get_data(G_OBJECT(btn), "text") != NULL;
+    if (text) g_object_set_data(G_OBJECT(dialog), "text", "yes");
     GDateTime *now = g_date_time_new_now_local();
-    char *name = g_date_time_format(now, "datalog-%Y-%m-%d-%H%M.csv");
+    char *name = g_date_time_format(now, text ? "datalog-%Y-%m-%d-%H%M.txt"
+                                              : "datalog-%Y-%m-%d-%H%M.csv");
     gtk_file_dialog_set_initial_name(dialog, name);
     g_free(name);
     g_date_time_unref(now);
@@ -1380,6 +1384,7 @@ static void set_busy(AppState *st, gboolean busy) {
 }
 
 static void goto_line(AppState *st, int lineno) {
+    if (st->run_buffer != st->buffer) return;
     GtkTextIter start, end;
     gtk_text_buffer_get_iter_at_line(st->buffer, &start, MAX(0, lineno - 1));
     end = start;
@@ -1646,6 +1651,7 @@ static gboolean run_tool(AppState *st, const char *const *argv,
 
     st->proc = proc;
     st->running = TRUE;
+    st->run_buffer = st->buffer;
     st->run_id++;
     st->first_error = 0;
     st->last_seen_line = 0;
@@ -3169,14 +3175,20 @@ static gboolean window_key_cb(GtkEventControllerKey *ctrl, guint keyval,
     return FALSE;
 }
 
+/* This tab is answered for: go on to the next one. */
 static void close_anyway(AppState *st) {
-    st->dirty = FALSE;
+    st->close_from = st->tab + 1;
+    st->closing = TRUE;
     gtk_window_close(GTK_WINDOW(st->window));
 }
 
 static gboolean window_close_cb(GtkWindow *w, gpointer user_data) {
     AppState *st = user_data;
-    if (st->dirty) {
+    guint from = st->closing ? st->close_from : 0;    /* a new attempt starts over */
+    st->closing = FALSE;
+    for (guint i = from; i < st->tabs->len; i++) {
+        if (!tab_dirty(st, i)) continue;
+        show_tab(st, i);
         unless_unsaved(st, close_anyway);
         return TRUE;                          /* keep the window for now */
     }
@@ -5134,6 +5146,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
 
     GtkWidget *tab = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     gtk_widget_add_css_class(tab, "tab-chip");
+    st->tab_chip = tab;
     st->badge_label = gtk_label_new("NQC");
     gtk_widget_add_css_class(st->badge_label, "lang-pill");
     st->filename_label = gtk_label_new("untitled");
@@ -5174,8 +5187,12 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(kebab), file_pop);
     gtk_box_append(GTK_BOX(tab), st->badge_label);
     gtk_box_append(GTK_BOX(tab), st->filename_label);
+    st->tab_close = tab_close_button();
+    g_signal_connect(st->tab_close, "clicked", G_CALLBACK(tab_close_cb), st);
     gtk_box_append(GTK_BOX(tab), kebab);
-    gtk_box_append(GTK_BOX(topbar), tab);
+    gtk_box_append(GTK_BOX(tab), st->tab_close);
+    st->tab_bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_box_append(GTK_BOX(st->tab_bar), tab);
 
     GtkWidget *plus = gtk_button_new_with_label("+");
     gtk_widget_add_css_class(plus, "plus-btn");
@@ -5183,6 +5200,12 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_widget_set_tooltip_text(plus, "New program");
     gtk_widget_set_valign(plus, GTK_ALIGN_CENTER);
     g_signal_connect(plus, "clicked", G_CALLBACK(new_file_cb), st);
+    GtkWidget *tab_scroller = gtk_scrolled_window_new();
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(tab_scroller),
+                                   GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
+    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(tab_scroller), st->tab_bar);
+    gtk_scrolled_window_set_propagate_natural_width(GTK_SCROLLED_WINDOW(tab_scroller), TRUE);
+    gtk_box_append(GTK_BOX(topbar), tab_scroller);
     gtk_box_append(GTK_BOX(topbar), plus);
 
     GtkWidget *top_spacer = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
@@ -5342,10 +5365,17 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_center_box_set_center_widget(GTK_CENTER_BOX(console_head), term);
 
     GtkWidget *head_end = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    st->dlog_button = gtk_button_new_with_label("Save datalog…");
-    gtk_widget_add_css_class(st->dlog_button, "browse-btn");
+    st->dlog_button = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget *save_csv = gtk_button_new_with_label("Save CSV…");
+    GtkWidget *save_text = gtk_button_new_with_label("Save text…");
+    g_object_set_data(G_OBJECT(save_text), "text", "yes");
+    GtkWidget *saves[] = { save_csv, save_text };
+    for (int i = 0; i < 2; i++) {
+        gtk_widget_add_css_class(saves[i], "browse-btn");
+        g_signal_connect(saves[i], "clicked", G_CALLBACK(dlog_save_cb), st);
+        gtk_box_append(GTK_BOX(st->dlog_button), saves[i]);
+    }
     gtk_widget_set_visible(st->dlog_button, FALSE);
-    g_signal_connect(st->dlog_button, "clicked", G_CALLBACK(dlog_save_cb), st);
     gtk_box_append(GTK_BOX(head_end), st->dlog_button);
     gtk_box_append(GTK_BOX(head_end), btn_clear);
     gtk_center_box_set_end_widget(GTK_CENTER_BOX(console_head), head_end);
@@ -5639,6 +5669,8 @@ static void activate(GtkApplication *app, gpointer user_data) {
     GKeyFile *kf = g_key_file_new();
     char *spath = settings_path();
     gboolean have_settings = g_key_file_load_from_file(kf, spath, G_KEY_FILE_NONE, NULL);
+    char **files = g_key_file_get_string_list(kf, "tabs", "files", NULL, NULL);
+    int front = kf_int(kf, "tabs", "front", 0);
     g_free(spath);
     Mode start_mode = MODE_NQC;
     if (have_settings) {
@@ -5709,6 +5741,13 @@ static void activate(GtkApplication *app, gpointer user_data) {
 
     update_line_numbers(st);
     st->dirty = FALSE;
+    st->tabs = g_ptr_array_new_with_free_func(tab_free);
+    Tab *first = g_new0(Tab, 1);
+    first->buffer = g_object_ref(st->buffer);
+    g_ptr_array_add(st->tabs, first);
+    tabs_restore(st, files, front);
+    g_strfreev(files);
+    g_object_set_data(G_OBJECT(st->window), "st", st);
     update_title(st);
     show_screen(st, "home");
     gtk_window_present(GTK_WINDOW(st->window));

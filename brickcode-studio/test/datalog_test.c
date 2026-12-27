@@ -20,7 +20,23 @@ static void line(const char *in, const char *want) {
     else { printf("FAIL \"%s\": got %s\n", in, ok ? got : "(nothing)"); fails++; }
 }
 
+/* The text export is the line itself, as BricxCC saves it */
+static void text(const char *in) {
+    DlogRow row;
+    char got[64] = "", want[64];
+    snprintf(want, sizeof want, "%s\n", in);
+    if (dlog_parse_line(in, &row)) dlog_text_row(got, sizeof got, &row);
+    if (strcmp(got, want) == 0) printf("ok   text \"%s\"\n", in);
+    else { printf("FAIL text \"%s\": got %s\n", in, got); fails++; }
+}
+
 int main(void) {
+    text("Sensor 1: 45");
+    text("Variable 3: 10");
+    text("Timer 0: 128");
+    text("Sensor 2: -20");
+    text("Watch: 754");
+    text("60: 5");
     line("Sensor 1: 45",    "1,Sensor,1,45\n");
     line("Variable 3: 10",  "1,Variable,3,10\n");
     line("Timer 0: 128",    "1,Timer,0,128\n");

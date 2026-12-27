@@ -147,8 +147,11 @@ A release has to be tagged `vX.Y.Z` for older copies to notice it.
 READ, CLOSE; one handle per search, closed at the end). Test it with
 `cc -Wall -o /tmp/nxtfile_test nxtfile_test.c` in `brickcode-studio/test`.
 
+**Tabs** live in `tabs.inc`; the tab in front is in `st->buffer`,
+`current_file`, `mode` and `dirty`. Test them with `test/tabs_test.c`.
+
 **Datalog** runs `nqc -datalog_full`; `datalog.inc` reads its lines and writes
-the CSV. Test it with:
+the CSV or the plain text. Test it with:
 
 ```
 cd brickcode-studio/test && cc -Wall -o /tmp/datalog_test datalog_test.c && /tmp/datalog_test

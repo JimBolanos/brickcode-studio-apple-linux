@@ -134,13 +134,14 @@ El programa ocupa la ventana, con la consola debajo. Se trabaja con un programa 
 | --- | --- | --- |
 | Arriba a la izquierda | Casita | Vuelve al panel. |
 | Arriba a la izquierda | Etiqueta NQC / NXC y nombre del archivo | El lenguaje activo y el programa abierto (`sin título` si aún no lo guardas). Un punto • tras el nombre indica cambios sin guardar. |
+| Arriba a la izquierda | Pestañas | Una por programa, con su lenguaje y nombre. Pulsa una para verla y **×** para cerrarla. |
 | Arriba a la izquierda | Menú ⋮ | **Nuevo**, **Abrir…**, **Guardar**, **Guardar como…**, los editores de bloques y **Acerca de BrickCode Studio**. |
-| Arriba a la izquierda | **+** | Nuevo programa. |
+| Arriba a la izquierda | **+** | Nuevo programa en otra pestaña. |
 | Arriba a la derecha | **NQC · RCX / Scout** y **NXC · NXT** | Cambia el lenguaje y sus herramientas. |
 | Sobre el editor | Botón del ladrillo | Estado del ladrillo: la torre RCX y el NXT. Su punto se pone verde cuando encuentra uno. |
 | Sobre el editor | Botón de la llave | Las herramientas (abajo). |
 | Sobre el editor | Botón del engranaje | Los ajustes: modelo, tema del editor, **Idioma** y, del lado del RCX, archivo de firmware, puerto de la torre y apagado automático; la línea de comandos. |
-| Encabezado de la consola | **>_** | Muestra u oculta la consola. A la izquierda está el último resultado (*Listo.*, errores o el progreso) y a la derecha **Guardar registro…** y **Limpiar**. |
+| Encabezado de la consola | **>_** | Muestra u oculta la consola. A la izquierda está el último resultado (*Listo.*, errores o el progreso) y a la derecha **Guardar CSV…**, **Guardar texto…** (cuando ya se descargó un registro) y **Limpiar**. |
 | Abajo a la izquierda | **Código** / **Bloques** | **Bloques** abre en el navegador el editor de bloques del lenguaje y modelo actuales (sección 11). |
 | Abajo a la derecha | Programa (NQC) o puerto (NXC) | La ranura de programa del RCX, o **USB** / **Bluetooth** para el NXT. |
 | Abajo a la derecha | **Descargar**, en azul | Compila y envía el programa sin ejecutarlo. |
@@ -158,10 +159,11 @@ El programa ocupa la ventana, con la consola debajo. Se trabaja con un programa 
 
 El editor tiene números de línea y resalta la sintaxis del lenguaje activo: palabras clave, funciones del ladrillo, directivas `#`, números, cadenas y comentarios. El tema del editor, oscuro o claro, se elige en los ajustes.
 
-1. **Nuevo** (menú ⋮ o botón +) reemplaza el contenido del editor por un programa de ejemplo. No pregunta si hay cambios sin guardar, así que guarda antes.
-2. **Abrir…** abre archivos `.nqc`, `.nxc`, `.nqh` y `.nxh`. La app cambia sola a NQC o NXC según la extensión.
+1. **Nuevo** (menú ⋮ o botón **+**) abre una pestaña nueva con un programa de ejemplo. Las demás quedan como están.
+2. **Abrir…** abre archivos `.nqc`, `.nxc`, `.nqh` y `.nxh` en una pestaña nueva (una pestaña *sin título* que no hayas tocado se reutiliza). La pestaña es NQC o NXC según la extensión. Un archivo que no sea texto UTF-8 no se abre.
 3. **Guardar** y **Guardar como…** guardan el programa. El compilador trabaja sobre el archivo, no sobre el texto del editor: si pulsas Ejecutar sin haber guardado, la app te pide un nombre y guarda primero.
-4. **Cerrar la ventana** con cambios sin guardar pregunta: **Guardar**, **No guardar** o **Cancelar**.
+4. **Cerrar** una pestaña (**×**) o la ventana con cambios sin guardar pregunta: **Guardar**, **No guardar** o **Cancelar**.
+5. **La próxima vez** vuelven las pestañas que tienen archivo. Las *sin título* no.
 
 En NXC, el compilado `.rxe` queda junto al archivo fuente, y el nombre en el NXT es el del archivo, sin extensión y con un máximo de 15 caracteres, más `.rxe`.
 
@@ -226,9 +228,9 @@ task main()
 
 1. Ejecútalo y espera el sonido.
 2. Apunta el RCX a la torre y pulsa **Registro de datos** (en las herramientas). La consola muestra cada dato con su origen, por ejemplo `Sensor 1: 45`.
-3. Pulsa **Guardar registro…**, junto a **Limpiar**, y elige dónde guardar el archivo.
+3. Pulsa **Guardar CSV…** o **Guardar texto…**, junto a **Limpiar**, y elige dónde guardar el archivo.
 
-![El registro de datos y el botón Guardar registro](screenshot-datalog-es.png)
+![El registro de datos y los botones para guardarlo](screenshot-datalog-es.png)
 
 El archivo es CSV y lo abren LibreOffice, Excel, Numbers y Google Sheets:
 
@@ -239,7 +241,9 @@ entry,source,number,value
 3,Variable,3,10
 ```
 
-**source** es `Sensor`, `Variable`, `Timer` o `Watch` (reloj), y **number** dice cuál (`Watch` no tiene). Los valores de sensor son los que vio el programa, los temporizadores cuentan en décimas de segundo y el reloj en minutos. El botón conserva el último registro descargado hasta que vuelvas a pulsar **Registro de datos**.
+**source** es `Sensor`, `Variable`, `Timer` o `Watch` (reloj), y **number** dice cuál (`Watch` no tiene). Los valores de sensor son los que vio el programa, los temporizadores cuentan en décimas de segundo y el reloj en minutos. **Guardar texto…** escribe los mismos datos como líneas sueltas, una por dato (`Sensor 1: 45`), el formato de `nqc -datalog_full` y BricxCC, para scripts hechos para ellos.
+
+Los botones conservan el último registro descargado hasta que vuelvas a pulsar **Registro de datos**.
 
 ### Control remoto
 
@@ -360,7 +364,7 @@ Si el NXT está en modo firmware (SAMBA), el estado del ladrillo lo indica, pero
 | --- | --- | --- |
 | Ejecutar programa | Ejecuta el programa que ya está en el ladrillo, sin enviar nada. | `-run` |
 | Borrar ladrillo | Borra todos los programas y el registro de datos del ladrillo. | `-clear` |
-| Registro de datos | Descarga el registro que grabó tu programa y lo muestra en la consola. Después, **Guardar registro…**, junto a **Limpiar**, lo escribe en un archivo CSV para una hoja de cálculo. | `-datalog_full` |
+| Registro de datos | Descarga el registro que grabó tu programa y lo muestra en la consola. Después, **Guardar CSV…** (para una hoja de cálculo) o **Guardar texto…**, junto a **Limpiar**, lo escriben en un archivo. | `-datalog_full` |
 | IR cerca | Pone la torre en alcance corto. | `-near` |
 | IR lejos | Pone la torre en alcance largo. | `-far` |
 | Enviar firmware | Envía al RCX el archivo `.lgo` elegido. El botón **…** abre el selector de archivos. | `-firmware` |

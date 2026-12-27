@@ -49,3 +49,12 @@ static void dlog_csv_row(char *out, size_t size, int entry, const DlogRow *row) 
     if (row->number >= 0) snprintf(number, sizeof number, "%d", row->number);
     snprintf(out, size, "%d,%s,%s,%d\n", entry, row->source, number, row->value);
 }
+
+/* The line as `nqc -datalog_full` prints it and BricxCC saves it. */
+static void dlog_text_row(char *out, size_t size, const DlogRow *row) {
+    if (row->number >= 0)
+        snprintf(out, size, "%s %d: %d\n", row->source, row->number, row->value);
+    else    /* Watch, or a source without a name: "0x60" is written "60" */
+        snprintf(out, size, "%s: %d\n",
+                 row->source + (row->source[0] == '0' ? 2 : 0), row->value);
+}

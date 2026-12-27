@@ -65,8 +65,12 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 
 ## What's new
 
-The headlines of 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
+The headlines of 2.9, 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
+
+**2.9.0 — tabs, and the datalog as text.** Each program gets its own tab, and the
+tabs with a file come back next time. **Save text…** writes the datalog in the
+format of `nqc -datalog_full` and BricxCC, next to **Save CSV…**.
 
 **2.8.0 — a new code screen.** The editor now fills the window, in the style of
 the dashboard: **Run**, **Stop** and **Download** at the bottom, three round
@@ -381,6 +385,66 @@ Alternative with system packages: `cd nbc-git && makepkg -si`, then `cd ../brick
 
 Install the GTK4, libusb-1.0 and fontconfig development packages, then `cd brickcode-studio && make && sudo make install`.
 
+## Update
+
+When there is a new version the app says so; it never installs anything by itself.
+Your programs are your own files and your settings are kept. Close the app first.
+
+**macOS, installed from the DMG:** download the new DMG from
+[Releases](https://github.com/JimBolanos/brickcode-studio-apple-linux/releases/latest),
+open it, drag **BrickCode Studio** to Applications and choose **Replace**.
+
+**macOS, installed with the script:**
+
+```
+cd brickcode-studio-apple-linux
+bash macos/update-mac.sh
+```
+
+**Linux:** use the script you installed with (`install-debian.sh`,
+`install-fedora.sh` or `install-arch.sh`).
+
+```
+cd brickcode-studio-apple-linux
+git pull
+bash linux/install-debian.sh
+```
+
+## Uninstall
+
+Your own `.nqc` and `.nxc` programs stay, unless you saved them inside one of the
+folders below. The Homebrew or distribution packages the installer added (GTK and
+so on) stay too: other programs may use them.
+
+**macOS, installed from the DMG:** drag **BrickCode Studio** to the Trash. To
+remove your settings as well:
+
+```sh
+rm -rf ~/.config/brickcode-studio
+```
+
+**macOS, installed with `macos/install-mac.sh`:**
+
+```sh
+rm -rf ~/Applications/"BrickCode Studio.app" ~/.local/brickcode ~/.config/brickcode-studio ~/.cache/brickcode-build
+```
+
+**Linux, installed with the Arch, Fedora or Debian installer:** run the
+uninstaller. It lists what it removes and asks first.
+
+```sh
+bash linux/uninstall-linux.sh
+```
+
+**Linux, installed with `sudo make install`:**
+
+```sh
+sudo rm -rf /usr/local/bin/brickcode-studio /usr/local/share/brickcode-studio \
+    /usr/local/share/applications/brickcode-studio.desktop \
+    /usr/local/share/icons/hicolor/*/apps/brickcode-studio.*
+rm -rf ~/.config/brickcode-studio
+```
+
 ## Firmware
 
 The RCX needs a firmware once. `firm0328.lgo` and `firm0309.lgo` are included in the `firmware/` folder of this repo, and the installers copy them to `~/.local/brickcode/share/firmware/`. Descriptions of all firmware files are in the nqc repository:
@@ -548,6 +612,12 @@ Escribe el programa, pulsa **F5** y se compila, se descarga y se ejecuta en el l
 La interfaz está en inglés y español (botón **EN / ES** en el panel o **Idioma** en los ajustes); los editores de bloques, por ahora, solo en inglés. La instalación es la misma de arriba.
 
 **Cómo se conecta cada ladrillo:** el RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; el ladrillo debe estar encendido, cerca de la torre y apuntando a ella). La app usa la torre USB; la torre serial aún no se ha probado. El NXT se programa con un **cable USB** directo al computador, sin torre. El **EV3** (con Pybricks 4) se programa por **cable USB** o **Bluetooth**, y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor** por **Bluetooth**, desde sus editores de bloques en Chrome o Chromium.
+
+**Actualizar:** los pasos para macOS y Linux están en [Update](#update). Tus programas y ajustes se conservan.
+
+**Desinstalar:** los pasos para macOS y Linux están en [Uninstall](#uninstall). Tus programas no se borran.
+
+**Lo nuevo en la 2.9.0: pestañas y el registro como texto.** Cada programa tiene su pestaña, y las que tienen archivo vuelven la próxima vez. **Guardar texto…** escribe el registro de datos en el formato de `nqc -datalog_full` y BricxCC, junto a **Guardar CSV…**.
 
 **Lo nuevo en la 2.8.0: pantalla de código nueva.** El editor ocupa la ventana, con el estilo del panel: **Ejecutar**, **Detener** y **Descargar** abajo; tres botones redondos sobre el editor para el estado del ladrillo, las herramientas y los ajustes; y la consola abierta debajo. La casita vuelve al panel. Las ventanas de herramientas y los editores de bloques tienen el mismo estilo, y la **Pantalla del NXT** usa el NXT del panel. En macOS ya se ve la letra Orbitron.
 
