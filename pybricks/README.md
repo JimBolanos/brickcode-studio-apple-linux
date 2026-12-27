@@ -290,4 +290,4 @@ then.
 Not yet: `draw_image`, fonts, `StopWatch`, the `arc` and `move_by` moves a
 drive base can do, the NXT energy-meter and Vernier sensors, and NXT motors.
 
-Blockly 13.4.0, Apache 2.0.
+Blockly 13.5.1, Apache 2.0.

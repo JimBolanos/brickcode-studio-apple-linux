@@ -67,6 +67,8 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 The headlines of 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
 
+**2.6.3 — newer Blockly.** The block editors now use Blockly 13.5.1.
+
 **2.6.2 — My Blocks with inputs work again.** In every block editor, a My Block
 with inputs now declares them, and in the Pybricks editors it can change a
 variable of the program.
@@ -533,6 +535,8 @@ Escribe el programa, pulsa **F5** y se compila, se descarga y se ejecuta en el l
 La interfaz está en inglés y español (botón **EN / ES** en el panel o selector en la barra superior); los editores de bloques, por ahora, solo en inglés. La instalación es la misma de arriba.
 
 **Cómo se conecta cada ladrillo:** el RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; el ladrillo debe estar encendido, cerca de la torre y apuntando a ella). La app usa la torre USB; la torre serial aún no se ha probado. El NXT se programa con un **cable USB** directo al computador, sin torre. El **EV3** (con Pybricks 4) se programa por **cable USB** o **Bluetooth**, y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor** por **Bluetooth**, desde sus editores de bloques en Chrome o Chromium.
+
+**Lo nuevo en la 2.6.3:** los editores de bloques usan ahora Blockly 13.5.1.
 
 **Lo nuevo en la 2.6.2:** los My Blocks con entradas vuelven a funcionar en todos los editores de bloques, y en los de Pybricks un My Block puede cambiar una variable del programa.
 

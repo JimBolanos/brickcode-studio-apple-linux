@@ -284,7 +284,7 @@
 { "NQC reference", "Referencia de NQC" },
 { "NXC guide", "Guía de NXC" },
 { "MIT License\n© 2026 Jim Bolaños", "Licencia MIT\n© 2026 Jim Bolaños" },
-{ "Blockly 13.4.0, Apache 2.0.\nnqc by Dave Baum · nbc by John Hansen.\nPybricks protocol and mpy-cross by\nThe Pybricks Authors, MIT.", "Blockly 13.4.0, Apache 2.0.\nnqc de Dave Baum · nbc de John Hansen.\nProtocolo Pybricks y mpy-cross de\nThe Pybricks Authors, MIT." },
+{ "Blockly 13.5.1, Apache 2.0.\nnqc by Dave Baum · nbc by John Hansen.\nPybricks protocol and mpy-cross by\nThe Pybricks Authors, MIT.", "Blockly 13.5.1, Apache 2.0.\nnqc de Dave Baum · nbc de John Hansen.\nProtocolo Pybricks y mpy-cross de\nThe Pybricks Authors, MIT." },
 { "Not affiliated with or endorsed by the LEGO Group\nor by Pybricks. LEGO, MINDSTORMS, RCX, Scout, NXT\nand EV3 are trademarks of the LEGO Group.", "Sin afiliación ni respaldo del Grupo LEGO ni de\nPybricks. LEGO, MINDSTORMS, RCX, Scout, NXT\ny EV3 son marcas del Grupo LEGO." },
 { "RCX / Scout  \u00b7  NQC blocks", "RCX / Scout  \u00b7  bloques NQC" },
 { "NXT  \u00b7  NXC blocks", "NXT  \u00b7  bloques NXC" },

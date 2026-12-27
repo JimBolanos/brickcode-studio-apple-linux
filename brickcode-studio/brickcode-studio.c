@@ -42,7 +42,7 @@
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.6.2"
+#define APP_VERSION  "2.6.3"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
@@ -5061,7 +5061,7 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_label_set_xalign(GTK_LABEL(lic), 0.0);
     gtk_box_append(GTK_BOX(legal), lic);
     GtkWidget *cred = gtk_label_new(
-        "Blockly 13.4.0, Apache 2.0.\nnqc by Dave Baum · nbc by John Hansen.\n"
+        "Blockly 13.5.1, Apache 2.0.\nnqc by Dave Baum · nbc by John Hansen.\n"
         "Pybricks protocol and mpy-cross by\nThe Pybricks Authors, MIT.");
     gtk_widget_add_css_class(cred, "ab-k");
     gtk_label_set_xalign(GTK_LABEL(cred), 0.0);

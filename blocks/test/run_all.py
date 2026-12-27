@@ -18,7 +18,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 SUITE = ["run", "net", "control", "sensors", "ops", "vars", "pal",
-         "ir", "nxc", "nxc2", "myblock_inputs", "nxt_sensors", "nxt_bt", "nxt_pics", "roundtrip", "saveas", "pin",
+         "ir", "nxc", "nxc2", "myblock_inputs", "version", "nxt_sensors", "nxt_bt", "nxt_pics", "roundtrip", "saveas", "pin",
          "spy"]
 
 

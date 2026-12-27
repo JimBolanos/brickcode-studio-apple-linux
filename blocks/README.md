@@ -95,7 +95,7 @@ with `nqc -TSpy`.
 `brickcode-blocks.html` is generated. `build.py` inlines `blockly.min.js` and
 the Blockly sprite sheet into `index.html` to produce it.
 
-Blockly 13.4.0, Apache 2.0.
+Blockly 13.5.1, Apache 2.0.
 
 ## The tests
 

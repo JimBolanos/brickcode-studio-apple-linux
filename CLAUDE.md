@@ -29,7 +29,7 @@ installs everything under `~/.local/brickcode`. The compilers end up in
 ## Keeping Blockly up to date
 
 At the start of any work on the block editors, compare the vendored Blockly
-(`blocks/blockly.min.js`, 13.4.0 when this was written) with
+(`blocks/blockly.min.js`, 13.5.1 when this was written) with
 `npm view blockly version`, and tell Jim if there is a newer release. Update
 only when he says so, then rebuild and run every test, in `blocks/test` and
 `pybricks/test`.

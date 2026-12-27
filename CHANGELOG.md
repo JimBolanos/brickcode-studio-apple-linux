@@ -2,6 +2,12 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.6.3 — 2026-12-27
+
+### Changed
+
+- The block editors use **Blockly 13.5.1** (was 13.4.0).
+
 ## 2.6.2 — 2026-12-26
 
 ### Fixed
