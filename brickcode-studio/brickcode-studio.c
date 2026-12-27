@@ -3004,70 +3004,8 @@ static void apply_theme(AppState *st, gboolean dark) {
 }
 
 
-/* App icon, drawn with cairo (no image files needed): a dark rounded square,
- * a four-color ring and a play triangle. Coordinates are on a 128x128 grid. */
-static void icon_rrect(cairo_t *cr, double x, double y, double w, double h, double r) {
-    cairo_new_sub_path(cr);
-    cairo_arc(cr, x + w - r, y + r,     r, -M_PI / 2, 0);
-    cairo_arc(cr, x + w - r, y + h - r, r, 0, M_PI / 2);
-    cairo_arc(cr, x + r,     y + h - r, r, M_PI / 2, M_PI);
-    cairo_arc(cr, x + r,     y + r,     r, M_PI, 3 * M_PI / 2);
-    cairo_close_path(cr);
-}
-
-static void icon_fill(cairo_t *cr, double x, double y, double w, double h, double r,
-                      int R, int G, int B) {
-    icon_rrect(cr, x, y, w, h, r);
-    cairo_set_source_rgb(cr, R / 255.0, G / 255.0, B / 255.0);
-    cairo_fill(cr);
-}
-
-/* App icon: a small programmable brick (screen, orange button, ports)
- * on a dark rounded square. Drawn on a 512 grid. */
-static void draw_app_icon(cairo_t *cr, double size) {
-    cairo_save(cr);
-    cairo_scale(cr, size / 512.0, size / 512.0);
-
-    icon_rrect(cr, 0, 0, 512, 512, 112.64);
-    cairo_pattern_t *g = cairo_pattern_create_linear(0, 0, 0, 512);
-    cairo_pattern_add_color_stop_rgb(g, 0, 28 / 255.0, 42 / 255.0, 74 / 255.0);
-    cairo_pattern_add_color_stop_rgb(g, 1, 18 / 255.0, 26 / 255.0, 48 / 255.0);
-    cairo_set_source(cr, g);
-    cairo_fill(cr);
-    cairo_pattern_destroy(g);
-
-    icon_fill(cr, 66, 92, 380, 340, 44, 120, 126, 136);       /* lower edge */
-    icon_fill(cr, 66, 84, 380, 336, 44, 222, 226, 232);       /* body */
-    icon_fill(cr, 80, 92, 352, 20, 10, 244, 246, 250);        /* top shine */
-    icon_fill(cr, 112, 128, 288, 138, 16, 60, 64, 72);        /* screen frame */
-    icon_fill(cr, 122, 138, 268, 118, 10, 150, 176, 140);     /* screen */
-    icon_fill(cr, 196, 170, 22, 22, 3, 34, 52, 34);           /* eyes */
-    icon_fill(cr, 296, 170, 22, 22, 3, 34, 52, 34);
-    icon_fill(cr, 196, 214, 108, 12, 5, 34, 52, 34);          /* smile */
-    icon_fill(cr, 184, 200, 16, 14, 5, 34, 52, 34);
-    icon_fill(cr, 300, 200, 16, 14, 5, 34, 52, 34);
-    icon_fill(cr, 112, 292, 64, 48, 12, 70, 76, 88);          /* arrow buttons */
-    icon_fill(cr, 336, 292, 64, 48, 12, 70, 76, 88);
-    icon_fill(cr, 180, 362, 152, 30, 12, 70, 76, 88);         /* back button */
-
-    cairo_set_source_rgb(cr, 250 / 255.0, 140 / 255.0, 20 / 255.0);   /* orange button */
-    cairo_new_path(cr);
-    cairo_save(cr); cairo_translate(cr, 256, 316); cairo_scale(cr, 46, 34);
-    cairo_arc(cr, 0, 0, 1, 0, 2 * M_PI); cairo_restore(cr);
-    cairo_fill(cr);
-    cairo_set_source_rgb(cr, 1, 176 / 255.0, 70 / 255.0);
-    cairo_new_path(cr);
-    cairo_save(cr); cairo_translate(cr, 256, 310); cairo_scale(cr, 32, 18);
-    cairo_arc(cr, 0, 0, 1, 0, 2 * M_PI); cairo_restore(cr);
-    cairo_fill(cr);
-
-    for (int k = 0; k < 4; k++)                               /* ports */
-        icon_fill(cr, 112 + 64 * k, 404, 52, 20, 6, 40, 44, 52);
-    cairo_restore(cr);
-}
-
 static void icon_draw_cb(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data) {
-    draw_app_icon(cr, MIN(w, h));
+    bk_draw_logo(cr, w, h);                  /* bricks.inc: the one drawing */
 }
 
 static GtkWidget *make_icon_widget(int size) {

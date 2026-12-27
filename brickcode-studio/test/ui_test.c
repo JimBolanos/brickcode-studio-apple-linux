@@ -251,6 +251,21 @@ static void run_checks(GtkApplication *app) {
         settle();
     }
 
+    /* Remote and Firmware wear the app's icon, not an older drawing of it */
+    cairo_surface_t *in_window = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 64, 64);
+    cairo_surface_t *logo = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 64, 64);
+    cairo_t *a = cairo_create(in_window), *b = cairo_create(logo);
+    icon_draw_cb(NULL, a, 64, 64, NULL);
+    bk_draw_logo(b, 64, 64);
+    cairo_surface_flush(in_window);
+    cairo_surface_flush(logo);
+    CHECK(memcmp(cairo_image_surface_get_data(in_window), cairo_image_surface_get_data(logo),
+                 64 * cairo_image_surface_get_stride(logo)) == 0);
+    cairo_destroy(a);
+    cairo_destroy(b);
+    cairo_surface_destroy(in_window);
+    cairo_surface_destroy(logo);
+
     printf("FAILS %d\n", fails);
     g_application_quit(G_APPLICATION(app));
 }
