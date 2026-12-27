@@ -985,6 +985,42 @@ def main():
         else:
             print("%-26s OK     definida antes de llamarla" % "my block")
 
+        # ---- My Blocks with inputs, one of which also changes a variable of
+        # the program: the def takes the inputs, and says the variable is global ----
+        mine = (HEAD + '<variables><variable id="f">freq</variable>'
+                '<variable id="c">count</variable></variables>' +
+                setup(dev("brick", "ev3"), y=500) +
+                '<block type="procedures_defnoreturn" x="30" y="300">'
+                '<mutation><arg name="freq" varid="f"/></mutation>'
+                '<field name="NAME">tone</field><statement name="STACK">'
+                '<block type="math_change"><field name="VAR" id="c">count</field>'
+                '<value name="DELTA">' + n(1) + "</value><next>"
+                '<block type="variables_set"><field name="VAR" id="f">freq</field>'
+                '<value name="VALUE"><block type="pb_arith"><value name="A">'
+                '<block type="variables_get"><field name="VAR" id="f">freq</field></block>'
+                '</value><field name="OP">*</field><value name="B">' + n(2) +
+                "</value></block></value><next>"
+                '<block type="pb_beep"><value name="FREQ">'
+                '<block type="variables_get"><field name="VAR" id="f">freq</field></block>'
+                '</value><value name="MS">' + n(80) + "</value></block>"
+                "</next></block></next></block></statement></block>"
+                '<block type="pb_program" x="30" y="30"><statement name="DO">'
+                '<block type="procedures_callnoreturn">'
+                '<mutation name="tone"><arg name="freq"/></mutation>'
+                '<value name="ARG0">' + n(220) + "</value><next>" +
+                pr('<block type="variables_get"><field name="VAR" id="c">count</field></block>') +
+                "</next></block></statement></block></xml>")
+        src = load(mine)
+        r = run(src)
+        want = [["EV3Brick"], ["beep", 440, 80], ["screen_print", "1"]]
+        if not r["ok"]:
+            fail("my block inputs", "%s: %s" % (r["where"], r["error"]))
+        elif r["log"] != want:
+            fail("my block inputs", r["log"])
+        else:
+            print("%-26s OK     recibe sus entradas y cambia una variable"
+                  % "my block inputs")
+
         # ---- Variables: every one starts at 0, so reading one that was
         # never written runs instead of dying ----
         var = (HEAD +
