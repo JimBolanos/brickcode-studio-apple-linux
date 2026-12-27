@@ -139,6 +139,10 @@ A release has to be tagged `vX.Y.Z` for older copies to notice it.
 
 ## The datalog export
 
+**Files from the NXT**: `nxtfile.inc` lists and reads files (FIND, OPEN_READ,
+READ, CLOSE; one handle per search, closed at the end). Test it with
+`cc -Wall -o /tmp/nxtfile_test nxtfile_test.c` in `brickcode-studio/test`.
+
 **Datalog** runs `nqc -datalog_full`; `datalog.inc` reads its lines and writes
 the CSV. Test it with:
 

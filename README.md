@@ -67,6 +67,11 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 The headlines of 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
 
+**2.7.0 — bring the NXT's files to the computer.** **NXT datalog** saves the
+`.csv` your program recorded, and **Save to computer…** in the NXT Explorer
+saves any file. See [the user guide](docs/USER_GUIDE.en.md#nxt-data-logging).
+Tried with a simulated NXT, not yet with a real one.
+
 **2.6.3 — newer Blockly.** The block editors now use Blockly 13.5.1.
 
 **2.6.2 — My Blocks with inputs work again.** In every block editor, a My Block
@@ -183,7 +188,8 @@ BrickCode Studio uses the **USB tower**. The older **serial tower** has not been
 - Compile / Run / Download from the top bar, console below
 - Device chip: shows whether an NXT or an RCX tower is connected
 - RCX tools: tower port detection, firmware sheet with a real progress bar, datalog (with export to CSV), IR range, auto-shutoff
-- NXT Explorer: files, battery and firmware over USB
+- NXT Explorer: files, battery and firmware over USB, and saving any file to the computer
+- NXT datalog: save the `.csv` files an NXC program recorded on the NXT
 - Visual block editor (**BLOCKS** in the bottom bar, the button on the editor screen, or **File → Block editor…**): drag blocks instead of typing, in NQC or NXC, with a separate set of blocks for the Spybot. It opens in Chrome or Chromium (your usual browser if neither is installed), already set to the language the toolbar is on. Saved programs carry their blocks inside, so you can open them again and keep building — see [`blocks`](blocks).
 - NXT Screen: the NXT display shown live on the computer over USB, drawn as the NXT brick, with clickable buttons (◀ Enter ▶ Exit) and keyboard keys to move through the NXT menus. Tested on macOS (Mac mini M4 with an NXT); still in testing on Linux.
 - Remote (RCX): the buttons of the LEGO IR remote (messages, motors A/B/C, programs P1-P5, stop, sound), sent with `nqc`. The motor buttons run the motor while held, like the real remote. The installers patch nqc at build time so it does not wait for a reply the RCX never sends to remote commands (needed for the motor to keep running). Tested on a Mac mini M4 with an RCX 2.0.
@@ -535,6 +541,8 @@ Escribe el programa, pulsa **F5** y se compila, se descarga y se ejecuta en el l
 La interfaz está en inglés y español (botón **EN / ES** en el panel o selector en la barra superior); los editores de bloques, por ahora, solo en inglés. La instalación es la misma de arriba.
 
 **Cómo se conecta cada ladrillo:** el RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; el ladrillo debe estar encendido, cerca de la torre y apuntando a ella). La app usa la torre USB; la torre serial aún no se ha probado. El NXT se programa con un **cable USB** directo al computador, sin torre. El **EV3** (con Pybricks 4) se programa por **cable USB** o **Bluetooth**, y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor** por **Bluetooth**, desde sus editores de bloques en Chrome o Chromium.
+
+**Lo nuevo en la 2.7.0:** los archivos del NXT se pueden traer al computador. **Registro del NXT** guarda los `.csv` que grabó tu programa, y **Guardar en el computador…** del Explorador NXT guarda cualquier archivo. Se probó con un NXT simulado, todavía no con uno real. La [guía en español](docs/USER_GUIDE.es.md) lo explica paso a paso.
 
 **Lo nuevo en la 2.6.3:** los editores de bloques usan ahora Blockly 13.5.1.
 

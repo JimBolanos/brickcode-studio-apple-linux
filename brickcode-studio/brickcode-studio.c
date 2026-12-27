@@ -42,7 +42,7 @@
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.6.3"
+#define APP_VERSION  "2.7.0"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
@@ -79,6 +79,7 @@ static const char *ES[][2] = {
 #include "bricks.inc"
 #include "update.inc"
 #include "datalog.inc"
+#include "nxtfile.inc"
 
 /* Where the newest release is announced, and where it is downloaded from. */
 #define UPD_LATEST "https://api.github.com/repos/JimBolanos/brickcode-studio-apple-linux/releases/latest"
@@ -1957,6 +1958,9 @@ typedef struct {
     GtkWidget *list_view;
     libusb_context *ctx;
     libusb_device_handle *handle;
+    AppState *st;
+    NxtFile files[NXTF_MAX];
+    int n_files;
 } ExplorerState;
 
 static libusb_device_handle *nxt_usb_open(libusb_context *ctx) {
@@ -2104,43 +2108,184 @@ fail:
     return FALSE;
 }
 
+static int nxtf_usb(void *h, const uint8_t *req, int req_len,
+                    uint8_t *reply, int reply_size) {
+    int n = 0;
+    if (libusb_bulk_transfer(h, NXT_EP_OUT, (unsigned char *)req, req_len,
+                             &n, NXT_TIMEOUT_MS) != 0) return 0;
+    if (libusb_bulk_transfer(h, NXT_EP_IN, reply, reply_size,
+                             &n, NXT_TIMEOUT_MS) != 0) return 0;
+    return n;
+}
+
 static void explorer_refresh(ExplorerState *ex) {
     gtk_string_list_splice(ex->file_model, 0,
                             g_list_model_get_n_items(G_LIST_MODEL(ex->file_model)),
                             NULL);
+    ex->n_files = 0;
     if (!ex->handle) return;
 
-    guint8 req[2 + NXT_NAME_LEN];
-    guint8 reply[64];
-
-    req[0] = CMD_SYSTEM_REPLY;
-    req[1] = SYS_FIND_FIRST;
-    pack_name(req + 2, "*.*");
-
-    if (!nxt_transact(ex->handle, req, sizeof(req), reply, sizeof(reply)))
+    int n = nxtf_list(nxtf_usb, ex->handle, "*.*", ex->files, NXTF_MAX);
+    if (n < 0) {
+        gtk_label_set_text(GTK_LABEL(ex->info_label), "The NXT is there but did not answer.");
         return;
-
-    while (reply[2] == 0x00) { /* status == success */
-        guint8 file_handle = reply[3];
-        char name[NXT_NAME_LEN + 1] = {0};
-        memcpy(name, reply + 4, NXT_NAME_LEN);
-        guint32 size = reply[24] | (reply[25] << 8) |
-                       (reply[26] << 16) | (reply[27] << 24);
-
-        char entry[64];
-        snprintf(entry, sizeof(entry), T("%s   (%u bytes)"), name, size);
-        gtk_string_list_append(ex->file_model, entry);
-
-        guint8 close_req[3] = {CMD_SYSTEM_REPLY, SYS_CLOSE, file_handle};
-        guint8 close_reply[4];
-        nxt_transact(ex->handle, close_req, sizeof(close_req),
-                     close_reply, sizeof(close_reply));
-
-        guint8 next_req[3] = {CMD_SYSTEM_REPLY, SYS_FIND_NEXT, file_handle};
-        if (!nxt_transact(ex->handle, next_req, sizeof(next_req), reply,
-                           sizeof(reply)))
-            break;
     }
+    ex->n_files = n;
+    for (int i = 0; i < n; i++) {
+        char entry[64];
+        snprintf(entry, sizeof(entry), T("%s   (%u bytes)"),
+                 ex->files[i].name, ex->files[i].size);
+        gtk_string_list_append(ex->file_model, entry);
+    }
+}
+
+/* The selected file's name, or NULL. */
+static const char *explorer_selected(ExplorerState *ex) {
+    guint i = gtk_single_selection_get_selected(
+        GTK_SINGLE_SELECTION(gtk_list_view_get_model(GTK_LIST_VIEW(ex->list_view))));
+    return ex->handle && i < (guint)ex->n_files ? ex->files[i].name : NULL;
+}
+
+/* -- Files from the NXT to this computer. They are read first and the USB
+ * cable released, then the dialog asks where to put them. -- */
+typedef struct { char name[21]; uint8_t *data; size_t size; } NxtCopy;
+
+typedef struct {
+    AppState *st;
+    GtkWidget *label;      /* the Explorer's status line, or NULL */
+    GPtrArray *files;      /* of NxtCopy */
+} NxtSave;
+
+static void nxt_copy_free(gpointer p) {
+    free(((NxtCopy *)p)->data);
+    g_free(p);
+}
+
+static void nxt_say(AppState *st, GtkWidget *label, const char *msg, const char *tag) {
+    log_output(st, msg, tag);
+    if (label) gtk_label_set_text(GTK_LABEL(label), msg);
+}
+
+/* Reads `name` and adds it to `files`. */
+static void nxt_fetch(AppState *st, GtkWidget *label, libusb_device_handle *h,
+                      const char *name, GPtrArray *files) {
+    NxtCopy *c = g_new0(NxtCopy, 1);
+    g_strlcpy(c->name, name, sizeof c->name);
+    int status = nxtf_read(nxtf_usb, h, name, &c->data, &c->size);
+    if (status == 0) {
+        g_ptr_array_add(files, c);
+        return;
+    }
+    char msg[300];
+    if (status < 0)
+        g_strlcpy(msg, T("The NXT is there but did not answer."), sizeof msg);
+    else
+        snprintf(msg, sizeof msg, T("Could not read %s from the NXT (0x%02X). If a "
+                 "program is running on it, stop it and try again."), name, status);
+    nxt_say(st, label, msg, "err");
+    nxt_copy_free(c);
+}
+
+static void nxt_write(NxtSave *s, const NxtCopy *c, const char *path) {
+    GError *error = NULL;
+    char msg[600];
+    if (path && g_file_set_contents(path, (const char *)c->data, c->size, &error))
+        snprintf(msg, sizeof msg, T("Saved from the NXT: %s (%u bytes)"),
+                 path, (unsigned)c->size);
+    else
+        snprintf(msg, sizeof msg, T("Could not save %s: %s"), c->name,
+                 error ? error->message : "?");
+    nxt_say(s->st, s->label, msg, error || !path ? "err" : "ok");
+    g_clear_error(&error);
+}
+
+static void nxt_save_free(NxtSave *s) {
+    if (s->label) g_object_unref(s->label);
+    g_ptr_array_unref(s->files);
+    g_free(s);
+}
+
+static void nxt_save_one(GObject *source, GAsyncResult *res, gpointer user_data) {
+    NxtSave *s = user_data;
+    GFile *file = gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source), res, NULL);
+    if (file) {
+        char *path = g_file_get_path(file);
+        nxt_write(s, g_ptr_array_index(s->files, 0), path);
+        g_free(path);
+        g_object_unref(file);
+    }
+    nxt_save_free(s);
+}
+
+static void nxt_save_many(GObject *source, GAsyncResult *res, gpointer user_data) {
+    NxtSave *s = user_data;
+    GFile *folder = gtk_file_dialog_select_folder_finish(GTK_FILE_DIALOG(source), res, NULL);
+    char *dir = folder ? g_file_get_path(folder) : NULL;
+    for (guint i = 0; dir && i < s->files->len; i++) {
+        const NxtCopy *c = g_ptr_array_index(s->files, i);
+        char path[1024];
+        nxtf_free_path(path, sizeof path, dir, c->name);
+        nxt_write(s, c, path);
+    }
+    g_free(dir);
+    g_clear_object(&folder);
+    nxt_save_free(s);
+}
+
+/* Takes ownership of `files`. */
+static void nxt_save_ask(AppState *st, GtkWindow *parent, GtkWidget *label,
+                         GPtrArray *files) {
+    if (!files->len) {
+        g_ptr_array_unref(files);
+        return;
+    }
+    NxtSave *s = g_new0(NxtSave, 1);
+    s->st = st;
+    s->label = label ? g_object_ref(label) : NULL;
+    s->files = files;
+    GtkFileDialog *dialog = gtk_file_dialog_new();
+    if (files->len == 1) {
+        char name[32];
+        nxtf_safe_name(name, sizeof name, ((NxtCopy *)g_ptr_array_index(files, 0))->name);
+        gtk_file_dialog_set_title(dialog, "Save from the NXT");
+        gtk_file_dialog_set_initial_name(dialog, name);
+        gtk_file_dialog_save(dialog, parent, NULL, nxt_save_one, s);
+    } else {
+        gtk_file_dialog_set_title(dialog, "Choose a folder for the NXT files");
+        gtk_file_dialog_select_folder(dialog, parent, NULL, nxt_save_many, s);
+    }
+}
+
+static void explorer_save_cb(GtkButton *btn, gpointer user_data) {
+    ExplorerState *ex = user_data;
+    const char *name = explorer_selected(ex);
+    if (!name) return;
+    GPtrArray *files = g_ptr_array_new_with_free_func(nxt_copy_free);
+    nxt_fetch(ex->st, ex->info_label, ex->handle, name, files);
+    nxt_save_ask(ex->st, GTK_WINDOW(ex->window), ex->info_label, files);
+}
+
+/* Every .csv file on the NXT, without opening the Explorer. */
+static void nxt_datalog_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    libusb_context *ctx = NULL;
+    if (libusb_init(&ctx) != 0) { log_output(st, "libusb could not start.", "err"); return; }
+    libusb_device_handle *h = nxt_usb_open(ctx);
+    GPtrArray *files = g_ptr_array_new_with_free_func(nxt_copy_free);
+    if (!h) {
+        log_output(st, "NXT not found or busy. Close the NXT Explorer and check the USB cable.", "err");
+    } else {
+        NxtFile found[NXTF_MAX];
+        int n = nxtf_list(nxtf_usb, h, "*.csv", found, NXTF_MAX);
+        if (n < 0) log_output(st, "The NXT is there but did not answer.", "err");
+        if (n == 0) log_output(st, "There are no .csv files on the NXT.", "info");
+        for (int i = 0; i < n; i++)
+            nxt_fetch(st, NULL, h, found[i].name, files);
+        libusb_release_interface(h, 0);
+        libusb_close(h);
+    }
+    libusb_exit(ctx);
+    nxt_save_ask(st, GTK_WINDOW(st->window), NULL, files);
 }
 
 static void explorer_refresh_cb(GtkButton *btn, gpointer user_data) {
@@ -2227,13 +2372,8 @@ static void test_brick_cb(GtkButton *btn, gpointer user_data) {
 
 static void explorer_delete_cb(GtkButton *btn, gpointer user_data) {
     ExplorerState *ex = user_data;
-    guint selected = gtk_single_selection_get_selected(
-        GTK_SINGLE_SELECTION(gtk_list_view_get_model(GTK_LIST_VIEW(ex->list_view))));
-    if (selected == GTK_INVALID_LIST_POSITION || !ex->handle) return;
-
-    const char *entry = gtk_string_list_get_string(ex->file_model, selected);
-    char name[NXT_NAME_LEN + 1] = {0};
-    sscanf(entry, "%20s", name);
+    const char *name = explorer_selected(ex);
+    if (!name) return;
 
     guint8 req[2 + NXT_NAME_LEN];
     req[0] = CMD_SYSTEM_REPLY;
@@ -2276,6 +2416,7 @@ static void explorer_close_cb(GtkButton *btn, gpointer user_data) {
 static void open_explorer_cb(GtkButton *btn, gpointer user_data) {
     AppState *st = user_data;
     ExplorerState *ex = g_new0(ExplorerState, 1);
+    ex->st = st;
 
     ex->window = gtk_window_new();
     gtk_window_set_title(GTK_WINDOW(ex->window), "NXT Explorer");
@@ -2303,7 +2444,10 @@ static void open_explorer_cb(GtkButton *btn, gpointer user_data) {
     GtkWidget *btnbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     GtkWidget *connect_btn = gtk_button_new_with_label("Connect");
     GtkWidget *refresh_btn = gtk_button_new_with_label("Refresh");
+    GtkWidget *save_btn = gtk_button_new_with_label("Save to computer…");
     GtkWidget *delete_btn = gtk_button_new_with_label("Delete selected");
+    gtk_widget_add_css_class(save_btn, "qa-btn");
+    gtk_widget_add_css_class(save_btn, "qa-purple");
     gtk_widget_add_css_class(connect_btn, "qa-btn");
     gtk_widget_add_css_class(connect_btn, "qa-green");
     gtk_widget_add_css_class(refresh_btn, "qa-btn");
@@ -2312,6 +2456,7 @@ static void open_explorer_cb(GtkButton *btn, gpointer user_data) {
     gtk_widget_add_css_class(delete_btn, "qa-pink");
     gtk_box_append(GTK_BOX(btnbox), connect_btn);
     gtk_box_append(GTK_BOX(btnbox), refresh_btn);
+    gtk_box_append(GTK_BOX(btnbox), save_btn);
     gtk_box_append(GTK_BOX(btnbox), delete_btn);
     gtk_box_append(GTK_BOX(vbox), btnbox);
 
@@ -2334,6 +2479,7 @@ static void open_explorer_cb(GtkButton *btn, gpointer user_data) {
 
     g_signal_connect(connect_btn, "clicked", G_CALLBACK(explorer_connect_cb), ex);
     g_signal_connect(refresh_btn, "clicked", G_CALLBACK(explorer_refresh_cb), ex);
+    g_signal_connect(save_btn, "clicked", G_CALLBACK(explorer_save_cb), ex);
     g_signal_connect(delete_btn, "clicked", G_CALLBACK(explorer_delete_cb), ex);
     g_signal_connect(close_btn, "clicked", G_CALLBACK(explorer_close_cb), ex);
     g_signal_connect(ex->window, "destroy", G_CALLBACK(explorer_cleanup), ex);
@@ -5468,6 +5614,8 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_box_append(GTK_BOX(st->utils_nxc),
         chip_button("NXT Screen", "qa-blue", G_CALLBACK(open_screen_cb), st));
     gtk_box_append(GTK_BOX(st->utils_nxc),
+        chip_button("NXT datalog", "qa-pink", G_CALLBACK(nxt_datalog_cb), st));
+    gtk_box_append(GTK_BOX(st->utils_nxc),
         chip_button("Test tools", "qa-green", G_CALLBACK(test_tools_cb), st));
     gtk_box_append(GTK_BOX(st->utils_nxc),
         chip_button("Test NXT", "qa-green", G_CALLBACK(test_brick_cb), st));
@@ -5649,6 +5797,8 @@ static void activate(GtkApplication *app, gpointer user_data) {
         side_button("NXT Explorer", "sq-blue", G_CALLBACK(open_explorer_cb), st));
     gtk_box_append(GTK_BOX(st->side_nxc_tools),
         side_button("NXT Screen", "sq-green", G_CALLBACK(open_screen_cb), st));
+    gtk_box_append(GTK_BOX(st->side_nxc_tools),
+        side_button("NXT datalog", "sq-pink", G_CALLBACK(nxt_datalog_cb), st));
     gtk_box_append(GTK_BOX(st->side_nxc_tools),
         side_button("Test NXT", "sq-green", G_CALLBACK(test_brick_cb), st));
     gtk_box_append(GTK_BOX(st->side_nxc_tools),

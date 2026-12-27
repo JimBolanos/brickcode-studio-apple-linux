@@ -143,7 +143,7 @@ La franja de estado muestra el resultado del último comando (*Listo.*, errores 
 ### La barra lateral
 
 - **Ladrillos**: un punto para la torre RCX y otro para el NXT. Se enciende cuando el dispositivo se detecta.
-- **Herramientas**: en modo NQC *Control remoto*, *VLL*, *Registro de datos*, *Firmware…*, *Probar ladrillo* y *Probar herramientas*; en modo NXC *Explorador NXT*, *Pantalla del NXT*, *Probar NXT* y *Probar herramientas*.
+- **Herramientas**: en modo NQC *Control remoto*, *VLL*, *Registro de datos*, *Firmware…*, *Probar ladrillo* y *Probar herramientas*; en modo NXC *Explorador NXT*, *Pantalla del NXT*, *Registro del NXT*, *Probar NXT* y *Probar herramientas*.
 - **Ajustes** (abajo): muestra u oculta el panel de ajustes.
 
 ## 4. Archivos y editor
@@ -292,7 +292,49 @@ Al cambiar a **NXC · NXT**, el panel de ajustes muestra el puerto de conexión 
 
 - **Conectar** conecta con el NXT y muestra su batería (en mV) y su versión de firmware.
 - **Actualizar** refresca la lista de archivos, con el tamaño de cada uno en bytes.
+- **Guardar en el computador…** copia el archivo elegido del NXT a la carpeta que escojas.
 - **Eliminar selección** borra el archivo elegido. No pide confirmación.
+
+### Registro de datos en el NXT
+
+Tu programa puede grabar lecturas en un archivo dentro del NXT, y la app lo trae al computador.
+
+1. Abre o pega este programa ([`examples/datalog.nxc`](../examples/datalog.nxc)) y pulsa **Ejecutar (F5)**. Lee el sensor de luz del puerto 3 durante 10 segundos y suena al terminar.
+
+```c
+// Records the light sensor (port 3) every half second for 10 seconds into
+// datalog.csv on the NXT. Then press "NXT datalog" to save it on the computer.
+#define SAMPLES 20
+
+task main()
+{
+    byte handle;
+    unsigned int size = 1024, written;
+    string line = "sample,light";              // nbc splits a literal at its comma
+
+    SetSensorLight(IN_3);
+    DeleteFile("datalog.csv");                 // start a new file each run
+    CreateFile("datalog.csv", size, handle);
+    WriteLnString(handle, line, written);
+
+    for (int i = 1; i <= SAMPLES; i++) {
+        int light = Sensor(IN_3);
+        line = NumToStr(i) + "," + NumToStr(light);
+        WriteLnString(handle, line, written);
+        NumOut(0, LCD_LINE1, light);
+        Wait(500);
+    }
+
+    CloseFile(handle);                         // without this the file is not kept whole
+    PlayTone(880, 200);
+    Wait(300);
+}
+```
+
+2. Pulsa **Registro del NXT** (barra lateral). La app copia todos los archivos `.csv` del NXT: si hay uno, te pide el nombre; si hay varios, te pide una carpeta. Nunca escribe encima de un archivo de esa carpeta.
+3. Abre el `.csv` en cualquier hoja de cálculo.
+
+Cierra el archivo en tu programa (`CloseFile`) antes de leerlo. Si la app dice que no puede leerlo, detén primero el programa. Cualquier otro archivo se copia con **Guardar en el computador…** en el Explorador NXT. Funciona por el cable USB. Se probó con un NXT simulado, todavía no con uno real.
 
 **Pantalla del NXT** (barra lateral) muestra un dibujo del NXT con su pantalla, refrescada dos veces por segundo. Se conecta al abrirse; **Conectar** vuelve a intentarlo. Haz clic en los botones dibujados (◀, el Enter naranja, ▶ y el Exit gris) como en los del propio NXT, para moverte por sus menús desde el computador; mantén uno pulsado para una pulsación larga. Las flechas, Return y Esc hacen lo mismo. El Explorador NXT y la Pantalla del NXT no pueden usar el cable USB a la vez, así que cierra uno antes de abrir el otro. Probado en macOS; en Linux sigue en pruebas.
 
@@ -323,7 +365,8 @@ Si el NXT está en modo firmware (SAMBA), la barra superior lo indica, pero la a
 
 | Botón | Qué hace |
 | --- | --- |
-| Explorador NXT | Ventana para ver y borrar los archivos del NXT (sección 6). |
+| Explorador NXT | Ventana para ver, guardar en el computador y borrar los archivos del NXT (sección 6). |
+| Registro del NXT | Guarda los archivos `.csv` que tu programa grabó en el NXT (sección 6). |
 | Pantalla del NXT | La pantalla y los botones del NXT en el computador (sección 6). |
 | Probar herramientas | Igual que en NQC: revisa `nqc` y `nbc`. |
 | Probar NXT | Abre el NXT por USB y le pide batería y versión de firmware. Si responde, el cable y los permisos están bien. |

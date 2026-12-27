@@ -2,6 +2,21 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.7.0 — 2026-12-27
+
+### Added
+
+- **Copy files from the NXT to the computer.** **Save to computer…** in the NXT
+  Explorer saves the chosen file, and the new **NXT datalog** button saves every
+  `.csv` your program recorded, without overwriting. Over USB. Tried with a
+  simulated NXT, not yet with a real one.
+- Example `examples/datalog.nxc`: record a sensor into a `.csv` file.
+
+### Fixed
+
+- The NXT Explorer closed the file search before asking for the next file,
+  which the LEGO protocol does not allow, so it could list only one file.
+
 ## 2.6.3 — 2026-12-27
 
 ### Changed

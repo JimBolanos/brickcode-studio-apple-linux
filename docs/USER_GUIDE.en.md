@@ -153,7 +153,7 @@ The status bar shows the result of the last command (*Ready.*, errors or progres
 ### The sidebar
 
 - **Bricks**: a dot for the RCX tower and another for the NXT. It lights up when the device is detected.
-- **Tools**: in NQC mode *Remote*, *VLL*, *Datalog*, *Firmware…*, *Test brick* and *Test tools*; in NXC mode *NXT Explorer*, *NXT Screen*, *Test NXT* and *Test tools*.
+- **Tools**: in NQC mode *Remote*, *VLL*, *Datalog*, *Firmware…*, *Test brick* and *Test tools*; in NXC mode *NXT Explorer*, *NXT Screen*, *NXT datalog*, *Test NXT* and *Test tools*.
 - **Settings** (bottom): shows or hides the settings panel.
 
 ## 4. Files and editor
@@ -302,7 +302,49 @@ When you switch to **NXC · NXT**, the settings panel shows the connection port 
 
 - **Connect** connects to the NXT and shows its battery (in mV) and firmware version.
 - **Refresh** updates the file list, with each size in bytes.
+- **Save to computer…** copies the chosen file from the NXT to a folder you pick.
 - **Delete selected** deletes the chosen file. It does not ask for confirmation.
+
+### NXT data logging
+
+Your program can record readings into a file on the NXT, and the app brings it to the computer.
+
+1. Open or paste this program ([`examples/datalog.nxc`](../examples/datalog.nxc)) and press **Run (F5)**. It reads the light sensor on port 3 for 10 seconds and beeps when it is done.
+
+```c
+// Records the light sensor (port 3) every half second for 10 seconds into
+// datalog.csv on the NXT. Then press "NXT datalog" to save it on the computer.
+#define SAMPLES 20
+
+task main()
+{
+    byte handle;
+    unsigned int size = 1024, written;
+    string line = "sample,light";              // nbc splits a literal at its comma
+
+    SetSensorLight(IN_3);
+    DeleteFile("datalog.csv");                 // start a new file each run
+    CreateFile("datalog.csv", size, handle);
+    WriteLnString(handle, line, written);
+
+    for (int i = 1; i <= SAMPLES; i++) {
+        int light = Sensor(IN_3);
+        line = NumToStr(i) + "," + NumToStr(light);
+        WriteLnString(handle, line, written);
+        NumOut(0, LCD_LINE1, light);
+        Wait(500);
+    }
+
+    CloseFile(handle);                         // without this the file is not kept whole
+    PlayTone(880, 200);
+    Wait(300);
+}
+```
+
+2. Press **NXT datalog** (sidebar). The app copies every `.csv` file on the NXT: with one file it asks for its name, with several it asks for a folder. It never writes over a file in that folder.
+3. Open the `.csv` in any spreadsheet.
+
+Close the file in your program (`CloseFile`) before reading it. If the NXT says it cannot be read, stop the program first. Any other file can be copied with **Save to computer…** in the NXT Explorer. It works over the USB cable. Tried with a simulated NXT, not yet with a real one.
 
 **NXT Screen** (sidebar) shows a drawing of the NXT with its display, refreshed twice a second. It connects when it opens; **Connect** tries again. Click the drawn buttons (◀ orange Enter ▶ and the gray Exit) like the NXT's own, to move through its menus from the computer; hold one for a long press. The arrow keys, Return and Esc do the same. The NXT Explorer and the NXT Screen cannot use the USB cable at the same time, so close one before opening the other. Tested on macOS; still in testing on Linux.
 
@@ -333,7 +375,8 @@ If the NXT is in firmware mode (SAMBA), the top bar says so, but the app does no
 
 | Button | What it does |
 | --- | --- |
-| NXT Explorer | Window to see and delete the files on the NXT (section 6). |
+| NXT Explorer | Window to see, save to the computer and delete the files on the NXT (section 6). |
+| NXT datalog | Saves the `.csv` files your program recorded on the NXT (section 6). |
 | NXT Screen | The NXT display and buttons on the computer (section 6). |
 | Test tools | Same as in NQC: checks `nqc` and `nbc`. |
 | Test NXT | Opens the NXT over USB and asks for battery and firmware version. If it answers, the cable and permissions are fine. |
