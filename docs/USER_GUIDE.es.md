@@ -122,33 +122,41 @@ Abajo hay cuatro entradas:
 | **BLOQUES** | Abre un menú pequeño para elegir el editor de bloques (RCX / Scout NQC, Spybot NQC, NXT NXC, o Pybricks para EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime o Robot Inventor) y luego lo abre en Chrome o Chromium. Es una puerta, no una pantalla: te quedas donde estabas. Ver la sección 11. |
 | **ACERCA DE** | Qué es la app, qué usa, la documentación y los enlaces. |
 
-La pantalla del editor tiene una barra lateral, el editor, la consola y, cuando la pides, un panel de ajustes a la derecha. Se trabaja con un programa a la vez; para trabajar en otro, cierra la ventana (la app pregunta si hay cambios sin guardar) y ábrela de nuevo.
+Las cuatro entradas están en el panel y en Acerca de. La pantalla del editor tiene sus propias barras.
 
-| Elemento | Qué hace |
-| --- | --- |
-| Icono del ladrillo (arriba a la izquierda) | Abre **Acerca de**: versión, licencia y autor. |
-| Etiqueta NQC / NXC y nombre del archivo | Muestra el lenguaje activo y el programa abierto (`sin título` si aún no lo guardas). Un punto • tras el nombre indica cambios sin guardar. |
-| Menú ⋮ | **Nuevo**, **Abrir…**, **Guardar** y **Guardar como…**. |
-| Selector NQC · RCX / Scout y NXC · NXT | Cambia el lenguaje y las herramientas de la barra lateral. |
-| Selector de idioma | English o Español, al instante. |
-| Indicador de ladrillo | Un punto y un texto: *Ningún ladrillo conectado*, *Torre RCX conectada*, *NXT conectado*, *NXT + torre RCX* o *NXT en modo firmware*. Verde cuando hay un ladrillo o una torre. |
-| **Cancelar** | Detiene el comando en curso. Solo está activo mientras algo se ejecuta. |
-| **Descargar** | Compila y envía el programa al ladrillo sin ejecutarlo. |
-| **Ejecutar (F5)** | Compila, envía y ejecuta. F5 hace lo mismo desde el teclado. |
-| Botón ⚙ (borde derecho) | Muestra u oculta el panel de ajustes. |
-| Botón >_ (borde derecho) | Muestra u oculta la consola. |
+### La pantalla del editor
 
-La franja de estado muestra el resultado del último comando (*Listo.*, errores o el progreso).
+![La pantalla del editor](screenshot-nqc-dark-es.png)
 
-### La barra lateral
+El programa ocupa la ventana, con la consola debajo. Se trabaja con un programa a la vez.
 
-- **Ladrillos**: un punto para la torre RCX y otro para el NXT. Se enciende cuando el dispositivo se detecta.
-- **Herramientas**: en modo NQC *Control remoto*, *VLL*, *Registro de datos*, *Firmware…*, *Probar ladrillo* y *Probar herramientas*; en modo NXC *Explorador NXT*, *Pantalla del NXT*, *Registro del NXT*, *Probar NXT* y *Probar herramientas*.
-- **Ajustes** (abajo): muestra u oculta el panel de ajustes.
+| Dónde | Elemento | Qué hace |
+| --- | --- | --- |
+| Arriba a la izquierda | Casita | Vuelve al panel. |
+| Arriba a la izquierda | Etiqueta NQC / NXC y nombre del archivo | El lenguaje activo y el programa abierto (`sin título` si aún no lo guardas). Un punto • tras el nombre indica cambios sin guardar. |
+| Arriba a la izquierda | Menú ⋮ | **Nuevo**, **Abrir…**, **Guardar**, **Guardar como…**, los editores de bloques y **Acerca de BrickCode Studio**. |
+| Arriba a la izquierda | **+** | Nuevo programa. |
+| Arriba a la derecha | **NQC · RCX / Scout** y **NXC · NXT** | Cambia el lenguaje y sus herramientas. |
+| Sobre el editor | Botón del ladrillo | Estado del ladrillo: la torre RCX y el NXT. Su punto se pone verde cuando encuentra uno. |
+| Sobre el editor | Botón de la llave | Las herramientas (abajo). |
+| Sobre el editor | Botón del engranaje | Los ajustes: modelo, tema del editor, **Idioma** y, del lado del RCX, archivo de firmware, puerto de la torre y apagado automático; la línea de comandos. |
+| Encabezado de la consola | **>_** | Muestra u oculta la consola. A la izquierda está el último resultado (*Listo.*, errores o el progreso) y a la derecha **Guardar registro…** y **Limpiar**. |
+| Abajo a la izquierda | **Código** / **Bloques** | **Bloques** abre en el navegador el editor de bloques del lenguaje y modelo actuales (sección 11). |
+| Abajo a la derecha | Programa (NQC) o puerto (NXC) | La ranura de programa del RCX, o **USB** / **Bluetooth** para el NXT. |
+| Abajo a la derecha | **Descargar**, en azul | Compila y envía el programa sin ejecutarlo. |
+| Abajo a la derecha | **Detener** | Detiene el comando en curso. Solo está activo mientras algo se ejecuta. |
+| Abajo a la derecha | **Ejecutar (F5)**, en verde | Compila, envía y ejecuta. F5 hace lo mismo desde el teclado. |
+
+### Las herramientas
+
+- **NQC**: *Control remoto*, *VLL*, *Registro de datos*, *Firmware…*, *Probar ladrillo*, *Probar herramientas* y, bajo **En el ladrillo**, *Ejecutar programa*, *Borrar ladrillo*, *IR cerca* e *IR lejos*.
+- **NXC**: *Explorador NXT*, *Pantalla del NXT*, *Registro del NXT*, *Probar NXT* y *Probar herramientas*.
+
+![Las herramientas](screenshot-tools-es.png)
 
 ## 4. Archivos y editor
 
-El editor tiene números de línea y resalta la sintaxis del lenguaje activo: palabras clave, funciones del ladrillo, directivas `#`, números, cadenas y comentarios. El tema del editor, oscuro o claro, se elige en el panel de ajustes.
+El editor tiene números de línea y resalta la sintaxis del lenguaje activo: palabras clave, funciones del ladrillo, directivas `#`, números, cadenas y comentarios. El tema del editor, oscuro o claro, se elige en los ajustes.
 
 1. **Nuevo** (menú ⋮ o botón +) reemplaza el contenido del editor por un programa de ejemplo. No pregunta si hay cambios sin guardar, así que guarda antes.
 2. **Abrir…** abre archivos `.nqc`, `.nxc`, `.nqh` y `.nxh`. La app cambia sola a NQC o NXC según la extensión.
@@ -161,7 +169,7 @@ La carpeta `examples/` incluye programas listos, por ejemplo `forward_and_back.n
 
 ## 5. Modo NQC: RCX, Scout y Spybot
 
-Abre el panel de ajustes (⚙) para ver las opciones de NQC.
+Abre los ajustes (botón del engranaje) para ver las opciones de NQC.
 
 ![Ajustes, NQC](screenshot-settings-es.png)
 
@@ -178,7 +186,7 @@ Abre el panel de ajustes (⚙) para ver las opciones de NQC.
 
 **Cómo se manda un programa.** Con **Descargar** la app compila y envía el programa a la ranura elegida. Con **Ejecutar (F5)** hace lo mismo y lo ejecuta de inmediato. El ladrillo debe estar encendido, cerca de la torre y apuntando hacia ella. Si hay errores de compilación, aparecen en la consola y la app marca la línea en el editor.
 
-**Puerto de la torre.** Se configura en *Utilidades del ladrillo*, campo **Puerto de la torre**. En Linux y macOS el valor correcto para la torre USB es `usb`. El botón **Detectar** lo rellena por ti. La torre serial aún no se ha probado; si la usas, escribe su puerto, por ejemplo `/dev/ttyUSB0`, y cuéntanos cómo te va. Si lo dejas vacío, `nqc` usa su valor por defecto.
+**Puerto de la torre.** Se configura en los ajustes, campo **Puerto de la torre**. En Linux y macOS el valor correcto para la torre USB es `usb`. El botón **Detectar** lo rellena por ti. La torre serial aún no se ha probado; si la usas, escribe su puerto, por ejemplo `/dev/ttyUSB0`, y cuéntanos cómo te va. Si lo dejas vacío, `nqc` usa su valor por defecto.
 
 ### El Spybot
 
@@ -217,7 +225,7 @@ task main()
 ```
 
 1. Ejecútalo y espera el sonido.
-2. Apunta el RCX a la torre y pulsa **Registro de datos** (en la barra lateral o en *Utilidades del ladrillo*). La consola muestra cada dato con su origen, por ejemplo `Sensor 1: 45`.
+2. Apunta el RCX a la torre y pulsa **Registro de datos** (en las herramientas). La consola muestra cada dato con su origen, por ejemplo `Sensor 1: 45`.
 3. Pulsa **Guardar registro…**, junto a **Limpiar**, y elige dónde guardar el archivo.
 
 ![El registro de datos y el botón Guardar registro](screenshot-datalog-es.png)
@@ -235,7 +243,7 @@ entry,source,number,value
 
 ### Control remoto
 
-**Control remoto** (barra lateral) abre una ventana con las teclas del control remoto infrarrojo del RCX, para mover los motores y mandar mensajes sin escribir un programa.
+**Control remoto** (herramientas) abre una ventana con las teclas del control remoto infrarrojo del RCX, para mover los motores y mandar mensajes sin escribir un programa.
 
 ![Control remoto](screenshot-remote-es.png)
 
@@ -251,7 +259,7 @@ El RCX necesita su firmware, debe estar encendido y apuntando a la torre, y el *
 
 ### VLL (Micro Scout)
 
-**VLL** (barra lateral, modo NQC) abre una ventana para controlar un Micro Scout desde un ladrillo **Scout**. La app le pide al Scout (por la torre USB) que envíe un código VLL con su luz, así que no hace falta ningún programa.
+**VLL** (herramientas, modo NQC) abre una ventana para controlar un Micro Scout desde un ladrillo **Scout**. La app le pide al Scout (por la torre USB) que envíe un código VLL con su luz, así que no hace falta ningún programa.
 
 ![VLL](screenshot-vll-es.png)
 
@@ -275,7 +283,7 @@ El RCX necesita su firmware una sola vez, y lo pierde si se le quitan las pilas 
 
 ## 6. Modo NXC: NXT
 
-Al cambiar a **NXC · NXT**, el panel de ajustes muestra el puerto de conexión y el target fijo del NXT (firmware estándar).
+Al cambiar a **NXC · NXT**, la barra de abajo muestra el puerto de conexión, y los ajustes el modelo fijo del NXT (firmware estándar).
 
 ![Ajustes, NXC](screenshot-nxc-settings-es.png)
 
@@ -288,7 +296,7 @@ Al cambiar a **NXC · NXT**, el panel de ajustes muestra el puerto de conexión 
 3. Borra la versión anterior del archivo, escribe la nueva en bloques y la cierra. Si el NXT responde que está ocupado, reintenta hasta cuatro veces.
 4. Con **Ejecutar (F5)** arranca el programa; con **Descargar** solo lo deja guardado en el ladrillo.
 
-**Explorador NXT** (barra lateral) gestiona los archivos del ladrillo:
+**Explorador NXT** (herramientas) gestiona los archivos del ladrillo:
 
 - **Conectar** conecta con el NXT y muestra su batería (en mV) y su versión de firmware.
 - **Actualizar** refresca la lista de archivos, con el tamaño de cada uno en bytes.
@@ -331,16 +339,16 @@ task main()
 }
 ```
 
-2. Pulsa **Registro del NXT** (barra lateral). La app copia todos los archivos `.csv` del NXT: si hay uno, te pide el nombre; si hay varios, te pide una carpeta. Nunca escribe encima de un archivo de esa carpeta.
+2. Pulsa **Registro del NXT** (herramientas). La app copia todos los archivos `.csv` del NXT: si hay uno, te pide el nombre; si hay varios, te pide una carpeta. Nunca escribe encima de un archivo de esa carpeta.
 3. Abre el `.csv` en cualquier hoja de cálculo.
 
 Cierra el archivo en tu programa (`CloseFile`) antes de leerlo. Si la app dice que no puede leerlo, detén primero el programa. Cualquier otro archivo se copia con **Guardar en el computador…** en el Explorador NXT. Funciona por el cable USB. Se probó con un NXT simulado, todavía no con uno real.
 
-**Pantalla del NXT** (barra lateral) muestra un dibujo del NXT con su pantalla, refrescada dos veces por segundo. Se conecta al abrirse; **Conectar** vuelve a intentarlo. Haz clic en los botones dibujados (◀, el Enter naranja, ▶ y el Exit gris) como en los del propio NXT, para moverte por sus menús desde el computador; mantén uno pulsado para una pulsación larga. Las flechas, Return y Esc hacen lo mismo. El Explorador NXT y la Pantalla del NXT no pueden usar el cable USB a la vez, así que cierra uno antes de abrir el otro. Probado en macOS; en Linux sigue en pruebas.
+**Pantalla del NXT** (herramientas) muestra un dibujo del NXT con su pantalla, refrescada dos veces por segundo. Se conecta al abrirse; **Conectar** vuelve a intentarlo. Haz clic en los botones dibujados (◀, el Enter naranja, ▶ y el Exit gris) como en los del propio NXT, para moverte por sus menús desde el computador; mantén uno pulsado para una pulsación larga. Las flechas, Return y Esc hacen lo mismo. El Explorador NXT y la Pantalla del NXT no pueden usar el cable USB a la vez, así que cierra uno antes de abrir el otro. Probado en macOS; en Linux sigue en pruebas.
 
 ![Pantalla del NXT](screenshot-nxt-screen-es.png)
 
-Si el NXT está en modo firmware (SAMBA), la barra superior lo indica, pero la app no sube programas en ese estado.
+Si el NXT está en modo firmware (SAMBA), el estado del ladrillo lo indica, pero la app no sube programas en ese estado.
 
 ![Modo NXC](screenshot-nxc-es.png)
 
@@ -350,7 +358,7 @@ Si el NXT está en modo firmware (SAMBA), la barra superior lo indica, pero la a
 
 | Botón | Qué hace | Comando de nqc |
 | --- | --- | --- |
-| Ejecutar (Utilidades del ladrillo) | Ejecuta el programa que ya está en el ladrillo, sin enviar nada. | `-run` |
+| Ejecutar programa | Ejecuta el programa que ya está en el ladrillo, sin enviar nada. | `-run` |
 | Borrar ladrillo | Borra todos los programas y el registro de datos del ladrillo. | `-clear` |
 | Registro de datos | Descarga el registro que grabó tu programa y lo muestra en la consola. Después, **Guardar registro…**, junto a **Limpiar**, lo escribe en un archivo CSV para una hoja de cálculo. | `-datalog_full` |
 | IR cerca | Pone la torre en alcance corto. | `-near` |
@@ -377,11 +385,11 @@ Además del modelo, el puerto y la ranura, el panel tiene **Tema del editor** (o
 
 ## 8. Consola y línea de comandos
 
-**Consola.** Se muestra bajo el editor (el botón **>_** la oculta). Cada comando aparece con el prefijo `$` y su salida en colores: cian para el comando, verde para éxito, rojo para errores, amarillo para avisos y gris para detalles. **Limpiar** la vacía. Cuando `nqc` o `nbc` informan un error con número de línea, la app salta a esa línea y la resalta en el editor.
+**Consola.** Se muestra bajo el editor, abierta desde el inicio (el botón **>_** la oculta). Cada comando aparece con el prefijo `$` y su salida en colores: cian para el comando, verde para éxito, rojo para errores, amarillo para avisos y gris para detalles. **Limpiar** la vacía. Cuando `nqc` o `nbc` informan un error con número de línea, la app salta a esa línea y la resalta en el editor.
 
-**Línea de comandos.** Es la fila de abajo del panel de ajustes. Su prefijo (`nqc` o `nbc`, según el modo) ya está escrito; tú añades los argumentos y pulsas **Ejecutar**. Sirve para cualquier opción que la interfaz no tenga como botón, por ejemplo `-firmware fast.lgo`, `-sleep 5` o `-pgm 3 -run`. Las flechas ↑ y ↓ recorren los comandos anteriores.
+**Línea de comandos.** Es la última fila de los ajustes. Su prefijo (`nqc` o `nbc`, según el modo) ya está escrito; tú añades los argumentos y pulsas **Ejecutar**. Sirve para cualquier opción que la interfaz no tenga como botón, por ejemplo `-firmware fast.lgo`, `-sleep 5` o `-pgm 3 -run`. Las flechas ↑ y ↓ recorren los comandos anteriores.
 
-**Tiempos.** Cada comando tiene un límite de 90 segundos; el envío de firmware, de 7 minutos. Si se agota el tiempo, la app detiene el comando y lo avisa. **Cancelar** lo detiene antes.
+**Tiempos.** Cada comando tiene un límite de 90 segundos; el envío de firmware, de 7 minutos. Si se agota el tiempo, la app detiene el comando y lo avisa. **Detener** lo detiene antes.
 
 **Cambio de modo.** Al cambiar entre NQC y NXC, si el editor todavía tiene el programa inicial sin tocar, la app pone el programa inicial del otro lenguaje. Tu propio código nunca se reemplaza.
 
@@ -405,7 +413,7 @@ Si nada de esto resuelve el problema, abre un *issue* en el repositorio de GitHu
 
 ## 10. Idioma, ajustes y enlaces
 
-**Idioma.** El botón **EN / ES** del panel, o el selector de la barra superior, cambia toda la interfaz entre English y Español al instante. La primera vez, la app elige el idioma del sistema y recuerda tu elección.
+**Idioma.** El botón **EN / ES** del panel, o **Idioma** en los ajustes, cambia toda la interfaz entre English y Español al instante. La primera vez, la app elige el idioma del sistema y recuerda tu elección.
 
 **Versiones nuevas.** Al abrir, la app le pregunta a GitHub cuál es el último release. Si hay uno más nuevo, aparece **Versión X disponible** en la esquina superior izquierda del panel; **Buscar actualizaciones**, en Acerca de, vuelve a preguntar cuando quieras. Los dos solo abren la página de descarga: no se descarga ni se instala nada solo, y para actualizar instalas la versión nueva igual que la primera vez. La consulta no lleva nada sobre ti ni sobre tus programas (GitHub ve tu dirección IP, como en cualquier visita), y sin conexión la app simplemente no dice nada. Usa `curl`, que macOS y casi todos los Linux ya traen.
 
@@ -413,7 +421,7 @@ Si nada de esto resuelve el problema, abre un *issue* en el repositorio de GitHu
 
 **Tema en Omarchy.** En Omarchy la app sigue en vivo los colores del tema del sistema.
 
-**Acerca de.** El icono del ladrillo abre una ventana con la versión, la licencia (MIT) y el autor, Jim Bolaños.
+**Acerca de.** **Acerca de BrickCode Studio** en el menú ⋮ (o **ACERCA DE** en el panel) muestra la versión, la licencia (MIT) y el autor, Jim Bolaños.
 
 **Enlaces.**
 
@@ -425,7 +433,7 @@ BrickCode Studio no está afiliado a LEGO. LEGO, Mindstorms, RCX, Scout y NXT so
 
 ## 11. El editor de bloques
 
-¿Prefieres arrastrar bloques a escribir? **BLOQUES** en la barra inferior te deja elegir cuál editor (RCX / Scout, Spybot, NXT, o uno de los de Pybricks de la sección 12), y el botón **Editor de bloques** abre el del modo y modelo actuales; los dos lo abren en Chrome o Chromium, o en tu navegador habitual si no está ninguno. Es una sola página autocontenida: Blockly, la paleta y los iconos van dentro, así que funciona sin red.
+¿Prefieres arrastrar bloques a escribir? **BLOQUES** en el panel te deja elegir cuál editor (RCX / Scout, Spybot, NXT, o uno de los de Pybricks de la sección 12), y **Bloques**, abajo en la pantalla del editor, abre el del modo y modelo actuales; los dos lo abren en Chrome o Chromium, o en tu navegador habitual si no está ninguno. Es una sola página autocontenida: Blockly, la paleta y los iconos van dentro, así que funciona sin red.
 
 Escribe **NQC** para el RCX y el Scout o **NXC** para el NXT, y el conmutador de arriba a la derecha elige cuál. La app le pasa el lenguaje en el que ya está, así que normalmente abre en el correcto.
 

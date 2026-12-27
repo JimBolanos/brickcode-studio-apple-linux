@@ -1,6 +1,6 @@
 # Maintainer: Jim Bolaños
 pkgname=brickcode-studio
-pkgver=2.7.0
+pkgver=2.8.0
 pkgrel=1
 pkgdesc="Native GTK4 editor for NQC (RCX/Scout) and NXC (NXT) programming"
 arch=('x86_64')
@@ -13,6 +13,7 @@ optdepends=('nqc: needed for NQC mode (RCX, Scout, Spybotics)'
 conflicts=('lego-brick-ide' 'nxc-ide' 'classicbrick-studio')
 replaces=('lego-brick-ide' 'nxc-ide' 'classicbrick-studio')
 source=("brickcode-studio.c" "nqc_tables.inc" "i18n_es.inc" "bricks.inc" "update.inc" "datalog.inc" "nxtfile.inc"
+        "codescreen.inc" "icons.inc"
         "../blocks/brickcode-blocks.html" "../blocks/brickcode-blocks-rcx.html"
         "../blocks/brickcode-blocks-nxt.html" "../blocks/brickcode-blocks-spy.html"
         "../pybricks/pybricks-blocks.html"
@@ -23,14 +24,14 @@ source=("brickcode-studio.c" "nqc_tables.inc" "i18n_es.inc" "bricks.inc" "update
         "brickcode-studio.desktop" "brickcode-studio.svg"
         icon-48.png icon-64.png icon-128.png icon-256.png icon-512.png)
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 build() {
     cd "$srcdir"
     gcc $(pkg-config --cflags gtk4 libusb-1.0 fontconfig) -O2 \
         -DBLOCKS_DIR='"/usr/share/brickcode-studio/blocks"' \
         -o brickcode-studio \
-        brickcode-studio.c $(pkg-config --libs gtk4 libusb-1.0 fontconfig)
+        brickcode-studio.c $(pkg-config --libs gtk4 libusb-1.0 fontconfig) -lm
 }
 
 package() {

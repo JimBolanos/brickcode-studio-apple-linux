@@ -77,7 +77,8 @@ mkdir -p "$FONTS"
 cp "$SRC/Orbitron-ExtraBold.ttf" "$SRC/Orbitron-OFL.txt" "$FONTS/"
 cc -O2 -DBLOCKS_DIR="\"$BLOCKS\"" \
    $(pkg-config --cflags gtk4 libusb-1.0 fontconfig) -o "$PREFIX/bin/brickcode-studio" \
-   "$SRC/brickcode-studio.c" $(pkg-config --libs gtk4 libusb-1.0 fontconfig)
+   "$SRC/brickcode-studio.c" "$SRC/macfont.c" $(pkg-config --libs gtk4 libusb-1.0 fontconfig) \
+   -framework CoreText -framework CoreFoundation
 
 # A small .app so it can be started from Finder / Spotlight
 APP="$HOME/Applications/BrickCode Studio.app"

@@ -53,6 +53,17 @@ with open(MEDIA, "rb") as fh:
     sprite = base64.b64encode(fh.read()).decode("ascii")
 src = src.replace("__SPRITES_DATA_URI__", "data:image/svg+xml;base64," + sprite)
 
+# the shared look (blocks/skin.css), with its font inside
+with open(os.path.join(SHARED, "skin.css"), encoding="utf-8") as fh:
+    skin = fh.read()
+with open(os.path.join(SHARED, "..", "brickcode-studio", "Orbitron-ExtraBold.ttf"), "rb") as fh:
+    font = base64.b64encode(fh.read()).decode("ascii")
+skin = skin.replace("../brickcode-studio/Orbitron-ExtraBold.ttf", "data:font/ttf;base64," + font)
+SKIN_TAG = '<link rel="stylesheet" href="../blocks/skin.css">'
+if SKIN_TAG not in src:
+    raise SystemExit("no encuentro " + SKIN_TAG)
+src = src.replace(SKIN_TAG, "<style>\n" + skin + "</style>")
+
 # 2. Blockly itself
 tag = '<script src="blockly.min.js"></script>'
 if tag not in src:

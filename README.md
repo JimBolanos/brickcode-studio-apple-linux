@@ -10,7 +10,7 @@ Write a program, press **F5**, and it compiles, downloads and runs on the brick 
 or drag blocks instead of typing, and the editor writes the NQC, NXC or Pybricks
 Python for you.
 Works on **Linux** (Omarchy theme followed live) and **macOS on Apple Silicon**, with no vendor driver.
-The interface is available in **English and Spanish** (selector in the top bar).
+The interface is available in **English and Spanish** (**EN / ES** on the dashboard, or **Language** in the settings).
 
 Pick the brick on the dashboard and the editor opens set up for it — language,
 target and tools in one click.
@@ -19,6 +19,7 @@ target and tools in one click.
 
 ![NQC mode, RCX](docs/screenshot-nqc-en.png)
 ![NXC mode, NXT](docs/screenshot-nxc-en.png)
+![Settings](docs/screenshot-settings-en.png)
 ![About](docs/screenshot-about-en.png)
 
 The block editor, writing NQC for the RCX and NXC for the NXT:
@@ -64,8 +65,15 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 
 ## What's new
 
-The headlines of 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
+The headlines of 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
+
+**2.8.0 — a new code screen.** The editor now fills the window, in the style of
+the dashboard: **Run**, **Stop** and **Download** at the bottom, three round
+buttons over the editor for the brick status, the tools and the settings, and the
+console open underneath. The house goes back to the dashboard. The tool windows
+and the block editors wear the same style, and **NXT Screen** uses the
+dashboard's NXT. On macOS the Orbitron lettering now shows.
 
 **2.7.0 — bring the NXT's files to the computer.** **NXT datalog** saves the
 `.csv` your program recorded, and **Save to computer…** in the NXT Explorer
@@ -153,8 +161,8 @@ editor. In 2.4 it only wrote code to copy and paste; it now sends it too.
 sets the language *and* the target together — until now those were two separate
 controls in two different places — and drops you in the editor ready to type.
 
-**A visual block editor.** **BLOCKS** in the bottom bar opens a small menu to pick
-which one (RCX / Scout NQC, Spybot NQC, NXT NXC, or Pybricks for the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime or Robot Inventor); the button in the drawer
+**A visual block editor.** **BLOCKS** on the dashboard opens a small menu to pick
+which one (RCX / Scout NQC, Spybot NQC, NXT NXC, or Pybricks for the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime or Robot Inventor); **Blocks** on the code screen
 opens the one for the current mode and target. It opens in Chrome or Chromium. It writes NQC for the
 RCX and Scout or NXC for the NXT, with the MINDSTORMS palette, and it works offline. Saved programs carry
 their blocks inside a trailing comment, so you can open one again and keep
@@ -167,8 +175,7 @@ thing. The app now opens dark; Light is still one click away in Settings.
 **NXT Screen**, the NXT display shown live on the computer over USB, drawn as the
 brick, with clickable buttons and keyboard keys.
 
-**A bottom bar**: HOME, CODE, BLOCKS, ABOUT. The editor itself is unchanged —
-same sidebar, same console, same drawer, same utilities.
+**A bottom bar**: HOME, CODE, BLOCKS, ABOUT.
 
 ## What you need to connect
 
@@ -183,14 +190,14 @@ BrickCode Studio uses the **USB tower**. The older **serial tower** has not been
 
 ## Features
 
-- macOS-style interface: sidebar with Bricks and Tools, light and dark look, one program at a time
+- A code screen that fills the window: round buttons for brick status, tools and settings, light and dark look, one program at a time
 - Syntax highlighting, error line highlighted in the editor
-- Compile / Run / Download from the top bar, console below
-- Device chip: shows whether an NXT or an RCX tower is connected
+- Run, Stop and Download in the bottom bar, console below (open from the start)
+- Brick status button: shows whether an NXT or an RCX tower is connected
 - RCX tools: tower port detection, firmware sheet with a real progress bar, datalog (with export to CSV), IR range, auto-shutoff
 - NXT Explorer: files, battery and firmware over USB, and saving any file to the computer
 - NXT datalog: save the `.csv` files an NXC program recorded on the NXT
-- Visual block editor (**BLOCKS** in the bottom bar, the button on the editor screen, or **File → Block editor…**): drag blocks instead of typing, in NQC or NXC, with a separate set of blocks for the Spybot. It opens in Chrome or Chromium (your usual browser if neither is installed), already set to the language the toolbar is on. Saved programs carry their blocks inside, so you can open them again and keep building — see [`blocks`](blocks).
+- Visual block editor (**BLOCKS** on the dashboard, **Blocks** on the code screen, or the ⋮ menu): drag blocks instead of typing, in NQC or NXC, with a separate set of blocks for the Spybot. It opens in Chrome or Chromium (your usual browser if neither is installed), already set to the language of the program. Saved programs carry their blocks inside, so you can open them again and keep building — see [`blocks`](blocks).
 - NXT Screen: the NXT display shown live on the computer over USB, drawn as the NXT brick, with clickable buttons (◀ Enter ▶ Exit) and keyboard keys to move through the NXT menus. Tested on macOS (Mac mini M4 with an NXT); still in testing on Linux.
 - Remote (RCX): the buttons of the LEGO IR remote (messages, motors A/B/C, programs P1-P5, stop, sound), sent with `nqc`. The motor buttons run the motor while held, like the real remote. The installers patch nqc at build time so it does not wait for a reply the RCX never sends to remote commands (needed for the motor to keep running). Tested on a Mac mini M4 with an RCX 2.0.
 - Pybricks block editors for the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub: build with blocks, then **Run on EV3** / **Run on hub** compiles the program with Pybricks' mpy-cross and sends it over USB or Bluetooth; the brick's output shows under the code. See [`pybricks`](pybricks) and [Built on Pybricks](#built-on-pybricks).
@@ -272,8 +279,8 @@ bash macos/update-mac.sh
 ```
 
 It builds nqc, nbc and the app into `~/.local/brickcode` and creates `~/Applications/BrickCode Studio.app`.
-The RCX needs its firmware once: gear button → Brick utilities → pick
-`~/.local/brickcode/share/firmware/firm0328.lgo` (the installer copies it there) → Send firmware
+The RCX needs its firmware once: wrench button → **Firmware…** → pick
+`firm0328.lgo` (the installer copies it) → **Install firmware**
 (keep the RCX close to the tower and still, about 3-5 minutes).
 
 ### Debian, Ubuntu, Linux Mint
@@ -386,7 +393,7 @@ The target menu in BrickCode Studio shows the matching firmware file next to eac
 
 ## Troubleshooting
 
-Open the Brick utilities in the drawer and use **Test tools** (checks that `nqc` and `nbc` are found) and
+Open the tools (wrench button) and use **Test tools** (checks that `nqc` and `nbc` are found) and
 **Test brick** / **Test NXT** (asks the brick for its version or battery, so you know the USB link works).
 
 **Firmware fails with `!!!!` and `firmware transfer failed (-3)`.** The `!` marks are nqc retries and `-3` means the RCX did not answer.
@@ -538,9 +545,11 @@ See the [`examples`](examples) folder: `forward_and_back.nqc`, `counter_to_displ
 
 BrickCode Studio es un editor nativo para programar ladrillos clásicos: **NQC** (RCX, Scout, Spybot), **NXC** (NXT) y **Python de Pybricks** con bloques para el **EV3** y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor**.
 Escribe el programa, pulsa **F5** y se compila, se descarga y se ejecuta en el ladrillo.
-La interfaz está en inglés y español (botón **EN / ES** en el panel o selector en la barra superior); los editores de bloques, por ahora, solo en inglés. La instalación es la misma de arriba.
+La interfaz está en inglés y español (botón **EN / ES** en el panel o **Idioma** en los ajustes); los editores de bloques, por ahora, solo en inglés. La instalación es la misma de arriba.
 
 **Cómo se conecta cada ladrillo:** el RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; el ladrillo debe estar encendido, cerca de la torre y apuntando a ella). La app usa la torre USB; la torre serial aún no se ha probado. El NXT se programa con un **cable USB** directo al computador, sin torre. El **EV3** (con Pybricks 4) se programa por **cable USB** o **Bluetooth**, y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor** por **Bluetooth**, desde sus editores de bloques en Chrome o Chromium.
+
+**Lo nuevo en la 2.8.0: pantalla de código nueva.** El editor ocupa la ventana, con el estilo del panel: **Ejecutar**, **Detener** y **Descargar** abajo; tres botones redondos sobre el editor para el estado del ladrillo, las herramientas y los ajustes; y la consola abierta debajo. La casita vuelve al panel. Las ventanas de herramientas y los editores de bloques tienen el mismo estilo, y la **Pantalla del NXT** usa el NXT del panel. En macOS ya se ve la letra Orbitron.
 
 **Lo nuevo en la 2.7.0:** los archivos del NXT se pueden traer al computador. **Registro del NXT** guarda los `.csv` que grabó tu programa, y **Guardar en el computador…** del Explorador NXT guarda cualquier archivo. Se probó con un NXT simulado, todavía no con uno real. La [guía en español](docs/USER_GUIDE.es.md) lo explica paso a paso.
 

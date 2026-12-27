@@ -1,0 +1,44 @@
+/* The look of the app's code screen, shared by both block editors: Orbitron,
+   outlined pill buttons, magenta on what is selected, blue to copy or save,
+   green to run. The blocks and their palettes are not touched. */
+@font-face {
+  font-family: "Orbitron";   /* SIL OFL, see brickcode-studio/Orbitron-OFL.txt */
+  src: url("../brickcode-studio/Orbitron-ExtraBold.ttf") format("truetype");
+  font-weight: 400 900;
+}
+:root { --line: rgba(138,138,138,.55); --sel: #C10085; --get: #0085F3; --run: #00B044; }
+body[data-theme="light"] { --get: #3B82F6; --run: #28B24B; }
+
+header button, .modal button, .banner button, header .brandname, header .title,
+header .tag, .side h2, .sidehead, .modal h3 {
+  font-family: "Orbitron", system-ui, sans-serif;
+}
+header button, .modal button, .banner button {
+  background: none; color: var(--fg); border: 2px solid var(--line); border-radius: 999px;
+  font-size: 10px; font-weight: 800; text-transform: uppercase;
+  padding: 6px 11px;
+}
+header button:hover, .modal button:hover, .banner button:hover {
+  background: rgba(138,138,138,.18); filter: none;
+}
+header button.primary, header button.go, .modal button.primary, .modal button.go {
+  background: none; border-color: var(--get); color: var(--get);
+}
+header button#btnRun { border-color: var(--run); color: var(--run); }
+
+/* the NQC / NXC switch */
+.seg { background: none; border: 2px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { padding: 3px 9px; border: 2px solid transparent; border-radius: 999px;
+              font-size: 10px; color: var(--muted); }
+.seg button.on { background: none; border-color: var(--sel); color: var(--fg); }
+
+header { gap: 7px; }
+header .brandname, header .title { font-size: 12px; font-weight: 800; }
+header .tag { background: none; border: 2px solid var(--line); font-size: 9px; }
+.side h2, .sidehead { font-size: 10.5px; text-transform: uppercase; }
+.side h2 #stat, .sidehead .count {
+  font: 12px system-ui, sans-serif; text-transform: none;
+}
+.sheet input, .modal input[type=text] { border-radius: 12px; }
+.blocklyFlyoutButtonBackground { fill: transparent !important; stroke: var(--line) !important; stroke-width: 2; }
+.blocklyFlyoutButtonShadow { fill: transparent !important; }

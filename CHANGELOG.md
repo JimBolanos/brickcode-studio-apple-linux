@@ -2,6 +2,32 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.8.0 — 2026-12-27
+
+### Changed
+
+- **A new code screen.** The editor fills the window, with the dashboard's
+  lettering and outlined buttons: a house that goes back to the dashboard, the
+  file tab and **+** at the top, three round buttons over the editor (brick
+  status, tools, settings), and at the bottom **Code / Blocks**, the program
+  slot or port, **Download**, **Stop** and **Run**. The console is open from the
+  start. The sidebar and the settings drawer are gone; everything in them is
+  behind those buttons.
+- **About** moved to the ⋮ menu (and stays on the dashboard).
+- The **Remote**, **VLL**, firmware and **NXT Explorer** windows wear the same
+  style.
+- **NXT Screen** uses the dashboard's drawing of the NXT, with the live display
+  and the four buttons in it.
+- The **block editors** have the same toolbar style. The blocks and their
+  colours are unchanged.
+
+### Fixed
+
+- On macOS the Orbitron lettering was not loaded: macOS does not see fonts added
+  through fontconfig.
+- Changing language (NQC / NXC) on a fresh program no longer marks it as
+  unsaved, and in Spanish the name stays *sin título*.
+
 ## 2.7.0 — 2026-12-27
 
 ### Added

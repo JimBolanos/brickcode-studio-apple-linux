@@ -60,8 +60,9 @@ BUILD="$OUT/build"; mkdir -p "$BUILD"
 # BRICKCODE_BLOCKS / _FONTS / _DOCS / _FIRMWARE / _BIN.
 cc -O2 \
    $(pkg-config --cflags gtk4 libusb-1.0 fontconfig) \
-   -o "$BUILD/brickcode-studio" "$SRC/brickcode-studio.c" \
-   $(pkg-config --libs gtk4 libusb-1.0 fontconfig) -lm
+   -o "$BUILD/brickcode-studio" "$SRC/brickcode-studio.c" "$SRC/macfont.c" \
+   $(pkg-config --libs gtk4 libusb-1.0 fontconfig) \
+   -framework CoreText -framework CoreFoundation -lm
 
 step "3/8 Lay out the bundle"
 C="$APP/Contents"; R="$C/Resources"

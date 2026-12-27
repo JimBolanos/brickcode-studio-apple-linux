@@ -42,7 +42,7 @@
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.7.0"
+#define APP_VERSION  "2.8.0"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
@@ -313,7 +313,7 @@ typedef struct {
     gboolean upd_manual;       /* asked for with the button, so say if it failed */
     char upd_version[32];
     GtkWidget *badge_label;
-    GtkWidget *subtitle_label;
+    GtkWidget *subtitle_label, *brick_note;  /* status bar, brick popover */
 
     /* NXC settings */
     GtkWidget *nxc_settings;
@@ -328,8 +328,6 @@ typedef struct {
     GtkWidget *slot_dropdown;
 
     /* Utilities (collapsible) */
-    GtkWidget *utils_row;    /* the brick utilities, now on the TOOLS screen */
-    GtkWidget *utils_expander;
     GtkWidget *utils_nxc;
     GtkWidget *utils_nqc;
     GtkWidget *tower_entry;
@@ -361,8 +359,10 @@ typedef struct {
     GtkWidget *topbar;
     GtkWidget *stack;        /* HOME / CODE / TOOLS / ABOUT */
     GtkWidget *nav_btn[4];
-    GtkWidget *drawer;       /* right settings drawer (GtkRevealer) */
-    GtkWidget *console_box;
+    GtkWidget *console_panel;   /* the console's text; its header always stays */
+    GtkWidget *console_status, *console_dot;
+    GtkWidget *bottom_nav, *statusbar;
+    GtkWidget *slot_box, *port_box, *nqc_extra;
     char *post_rxe;          /* NXT: file to upload after nbc succeeds */
     gboolean post_run;       /* ...and whether to start it afterwards */
 
@@ -386,7 +386,6 @@ typedef struct {
     gpointer tap_data;
 
     /* Sidebar and header */
-    GtkWidget *side_nqc_tools, *side_nxc_tools;
     GtkWidget *side_rcx_dot, *side_nxt_dot;
     GtkWidget *seg_btn[2];
 
@@ -532,6 +531,12 @@ static void set_status(AppState *st, const char *text, const char *dot_class) {
     gtk_widget_remove_css_class(st->status_dot, "status-busy");
     gtk_widget_remove_css_class(st->status_dot, "status-error");
     gtk_widget_add_css_class(st->status_dot, dot_class);
+
+    gtk_label_set_text(GTK_LABEL(st->console_status), text);
+    gtk_widget_remove_css_class(st->console_dot, "status-ok");
+    gtk_widget_remove_css_class(st->console_dot, "status-busy");
+    gtk_widget_remove_css_class(st->console_dot, "status-error");
+    gtk_widget_add_css_class(st->console_dot, dot_class);
 }
 
 static void update_title(AppState *st) {
@@ -540,7 +545,7 @@ static void update_title(AppState *st) {
               st->current_file ? st->current_file : T("untitled"));
     gtk_window_set_title(GTK_WINDOW(st->window), title);
     char *base = st->current_file ? g_path_get_basename(st->current_file)
-                                  : g_strdup("untitled");
+                                  : g_strdup(T("untitled"));
     char *shown = g_strdup_printf("%s%s", base, st->dirty ? " •" : "");
     gtk_label_set_text(GTK_LABEL(st->filename_label), shown);
     g_free(shown);
@@ -607,17 +612,16 @@ static void apply_mode(AppState *st, Mode new_mode) {
 
     gtk_label_set_text(GTK_LABEL(st->badge_label), mi->badge);
     gtk_label_set_text(GTK_LABEL(st->subtitle_label), mi->subtitle);
+    gtk_label_set_text(GTK_LABEL(st->brick_note), mi->subtitle);
     gtk_label_set_text(GTK_LABEL(st->cmd_prefix), mi->tool);
-    gtk_expander_set_expanded(GTK_EXPANDER(st->utils_expander), TRUE);
-    gtk_label_set_text(GTK_LABEL(gtk_expander_get_label_widget(GTK_EXPANDER(st->utils_expander))),
-        new_mode == MODE_NQC ? "Brick utilities (RCX / Scout)" : "NXT utilities");
-
     gtk_widget_set_visible(st->nqc_settings, new_mode == MODE_NQC);
     gtk_widget_set_visible(st->nxc_settings, new_mode == MODE_NXC);
     gtk_widget_set_visible(st->utils_nqc, new_mode == MODE_NQC);
     gtk_widget_set_visible(st->utils_nxc, new_mode == MODE_NXC);
-    if (st->side_nqc_tools) gtk_widget_set_visible(st->side_nqc_tools, new_mode == MODE_NQC);
-    if (st->side_nxc_tools) gtk_widget_set_visible(st->side_nxc_tools, new_mode == MODE_NXC);
+    gtk_widget_set_visible(st->nqc_extra, new_mode == MODE_NQC);
+    gtk_widget_set_visible(st->slot_box, new_mode == MODE_NQC);
+    gtk_widget_set_visible(st->port_box, new_mode == MODE_NXC);
+    gtk_widget_set_visible(st->bt_revealer, new_mode == MODE_NXC);
 
     gtk_entry_set_placeholder_text(GTK_ENTRY(st->cmd_entry),
         new_mode == MODE_NQC
@@ -634,6 +638,7 @@ static void apply_mode(AppState *st, Mode new_mode) {
                             !*text)) {
         gtk_text_buffer_set_text(st->buffer, starter_for(st, new_mode), -1);
         st->dirty = FALSE;
+        update_title(st);
     }
     g_free(text);
 
@@ -779,10 +784,16 @@ static char *blocks_html_path(const char *file) {
 
 /* Orbitron, for the wordmark. Added to this process only, so it never
  * shows up in the user's font list. Missing font, system font, no fuss. */
+#ifdef __APPLE__
+void mac_add_font(const char *path);   /* macfont.c */
+#endif
 static void load_app_font(void) {
     char *p = find_data_file("fonts", APP_FONT_FILE, "BRICKCODE_FONTS");
     if (!p) return;
     FcConfigAppFontAddFile(NULL, (const FcChar8 *) p);
+#ifdef __APPLE__
+    mac_add_font(p);
+#endif
     g_free(p);
 }
 
@@ -1385,7 +1396,7 @@ static void scan_nqc_line(AppState *st, const char *line) {
         char *found = detect_port(&reason);
         if (*found && g_strcmp0(found, port) != 0) {
             snprintf(buf, sizeof(buf),
-                T("Suggestion: set the Tower port to %s (%s) under Brick utilities."),
+                T("Suggestion: set the Tower port to %s (%s) in Settings."),
                 found, T(reason));
             log_output(st, buf, "info");
         }
@@ -2428,6 +2439,7 @@ static void open_explorer_cb(GtkButton *btn, gpointer user_data) {
     gtk_widget_set_margin_end(vbox, 8);
     gtk_widget_set_margin_top(vbox, 8);
     gtk_widget_set_margin_bottom(vbox, 8);
+    gtk_widget_add_css_class(vbox, "editor");
     gtk_window_set_child(GTK_WINDOW(ex->window), vbox);
 
     GtkWidget *top_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
@@ -2447,13 +2459,13 @@ static void open_explorer_cb(GtkButton *btn, gpointer user_data) {
     GtkWidget *save_btn = gtk_button_new_with_label("Save to computer…");
     GtkWidget *delete_btn = gtk_button_new_with_label("Delete selected");
     gtk_widget_add_css_class(save_btn, "qa-btn");
-    gtk_widget_add_css_class(save_btn, "qa-purple");
+    gtk_widget_add_css_class(save_btn, "dl");
     gtk_widget_add_css_class(connect_btn, "qa-btn");
     gtk_widget_add_css_class(connect_btn, "qa-green");
     gtk_widget_add_css_class(refresh_btn, "qa-btn");
     gtk_widget_add_css_class(refresh_btn, "qa-blue");
     gtk_widget_add_css_class(delete_btn, "qa-btn");
-    gtk_widget_add_css_class(delete_btn, "qa-pink");
+    gtk_widget_add_css_class(delete_btn, "danger");
     gtk_box_append(GTK_BOX(btnbox), connect_btn);
     gtk_box_append(GTK_BOX(btnbox), refresh_btn);
     gtk_box_append(GTK_BOX(btnbox), save_btn);
@@ -2553,6 +2565,8 @@ static const char *theme_get(AppState *st, const char *key, const char *fallback
 static void on_theme_file_changed(GFileMonitor *monitor, GFile *file,
                                    GFile *other_file, GFileMonitorEvent event,
                                    gpointer user_data);
+
+#include "codescreen.inc"
 
 static void apply_omarchy_style(AppState *st) {
     if (st->theme_colors) g_hash_table_unref(st->theme_colors);
@@ -2909,6 +2923,8 @@ static void apply_omarchy_style(AppState *st) {
         field_bg, border_c, accent, fg, muted_fg, green,
         field_bg, fg, red, fg, border_c, accent, fg);
 
+    editor_css(c, bg, darker_bg, dark_bg, fg, muted_fg, green, blue, red);
+
     if (st->css_provider) {
         gtk_style_context_remove_provider_for_display(
             gdk_display_get_default(), GTK_STYLE_PROVIDER(st->css_provider));
@@ -3066,129 +3082,7 @@ static GtkWidget *make_icon_widget(int size) {
  * About window
  * --------------------------------------------------------------------- */
 
-static void about_close_cb(GtkButton *btn, gpointer user_data) {
-    gtk_window_destroy(GTK_WINDOW(user_data));
-}
 
-static void about_cb(GtkButton *btn, gpointer user_data) {
-    AppState *st = user_data;
-
-    GtkWidget *dialog = gtk_window_new();
-    gtk_window_set_title(GTK_WINDOW(dialog), "About");
-    gtk_window_set_default_size(GTK_WINDOW(dialog), 400, -1);
-    gtk_window_set_resizable(GTK_WINDOW(dialog), FALSE);
-    gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(st->window));
-    gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
-
-    GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    gtk_widget_add_css_class(card, "card");
-    gtk_widget_set_margin_start(card, 14);
-    gtk_widget_set_margin_end(card, 14);
-    gtk_widget_set_margin_top(card, 16);
-    gtk_widget_set_margin_bottom(card, 16);
-    gtk_window_set_child(GTK_WINDOW(dialog), card);
-
-    GtkWidget *icon_box = make_icon_widget(88);
-    gtk_widget_set_halign(icon_box, GTK_ALIGN_CENTER);
-    gtk_box_append(GTK_BOX(card), icon_box);
-
-    GtkWidget *title = gtk_label_new(APP_NAME);
-    gtk_widget_add_css_class(title, "about-title");
-    gtk_widget_set_halign(title, GTK_ALIGN_CENTER);
-    gtk_widget_set_margin_top(title, 10);
-    gtk_box_append(GTK_BOX(card), title);
-
-    GtkWidget *version = gtk_label_new("Version " APP_VERSION);
-    gtk_widget_add_css_class(version, "about-version");
-    gtk_widget_set_halign(version, GTK_ALIGN_CENTER);
-    gtk_box_append(GTK_BOX(card), version);
-
-    GtkWidget *subtitle = gtk_label_new("NQC · NXC · Pybricks  ·  Linux and macOS");
-    gtk_widget_add_css_class(subtitle, "about-subtitle");
-    gtk_widget_set_halign(subtitle, GTK_ALIGN_CENTER);
-    gtk_widget_set_margin_top(subtitle, 6);
-    gtk_box_append(GTK_BOX(card), subtitle);
-
-    GtkWidget *body = gtk_label_new(
-        "Write NQC for the RCX, Scout and Spybot, or\n"
-        "NXC for the NXT, press F5, and the program\n"
-        "compiles, downloads and runs on the brick.");
-    gtk_widget_add_css_class(body, "about-body");
-    gtk_label_set_justify(GTK_LABEL(body), GTK_JUSTIFY_CENTER);
-    gtk_widget_set_halign(body, GTK_ALIGN_CENTER);
-    gtk_widget_set_margin_top(body, 8);
-    gtk_box_append(GTK_BOX(card), body);
-
-    GtkWidget *info_card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    gtk_widget_add_css_class(info_card, "about-card");
-    gtk_widget_set_margin_top(info_card, 12);
-
-    const char *rows[][2] = {
-        {"Compilers",    "nqc (NQC)  ·  nbc (NXC)"},
-        {"NQC targets",  "RCX2 · RCX · Scout · Spy"},
-        {"NQC link",     "IR tower (USB / serial)"},
-        {"NXC link",     "USB (libusb) · Bluetooth on Linux"},
-        {"Pybricks",     "EV3 · BOOST · Technic · SPIKE · Inventor"},
-        {"Highlighting", "Custom (GRegex)"},
-        {"Theme",        "Light · Dark · follows Omarchy on Linux"},
-    };
-    for (guint i = 0; i < G_N_ELEMENTS(rows); i++) {
-        GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-        GtkWidget *label = gtk_label_new(rows[i][0]);
-        gtk_widget_add_css_class(label, "about-row-label");
-        gtk_label_set_xalign(GTK_LABEL(label), 0.0);
-        GtkWidget *value = gtk_label_new(rows[i][1]);
-        gtk_widget_add_css_class(value, "about-row-value");
-        gtk_label_set_xalign(GTK_LABEL(value), 1.0);
-        gtk_widget_set_hexpand(value, TRUE);
-        gtk_box_append(GTK_BOX(row), label);
-        gtk_box_append(GTK_BOX(row), value);
-        gtk_box_append(GTK_BOX(info_card), row);
-    }
-    gtk_box_append(GTK_BOX(card), info_card);
-
-    GtkWidget *license = gtk_label_new("MIT License");
-    gtk_widget_add_css_class(license, "about-license");
-    gtk_widget_set_halign(license, GTK_ALIGN_CENTER);
-    gtk_widget_set_margin_top(license, 12);
-    gtk_box_append(GTK_BOX(card), license);
-
-    GtkWidget *github = gtk_link_button_new_with_label(
-        "https://github.com/JimBolanos", "github.com/JimBolanos");
-    gtk_widget_add_css_class(github, "about-link");
-    gtk_widget_set_halign(github, GTK_ALIGN_CENTER);
-    gtk_box_append(GTK_BOX(card), github);
-
-    GtkWidget *rebrickable = gtk_link_button_new_with_label(
-        "https://rebrickable.com/users/jimmy.bolanos/", "rebrickable.com/users/jimmy.bolanos");
-    gtk_widget_add_css_class(rebrickable, "about-link");
-    gtk_widget_set_halign(rebrickable, GTK_ALIGN_CENTER);
-    gtk_box_append(GTK_BOX(card), rebrickable);
-
-    GtkWidget *copyright_label = gtk_label_new("© 2026 Jim Bolaños");
-    gtk_widget_add_css_class(copyright_label, "about-copyright");
-    gtk_widget_set_halign(copyright_label, GTK_ALIGN_CENTER);
-    gtk_box_append(GTK_BOX(card), copyright_label);
-
-    GtkWidget *legal = gtk_label_new(
-        "Independent project - not affiliated with or endorsed\n"
-        "by the LEGO Group. LEGO and MINDSTORMS are trademarks\n"
-        "of the LEGO Group.");
-    gtk_widget_add_css_class(legal, "about-copyright");
-    gtk_label_set_justify(GTK_LABEL(legal), GTK_JUSTIFY_CENTER);
-    gtk_widget_set_halign(legal, GTK_ALIGN_CENTER);
-    gtk_widget_set_margin_top(legal, 8);
-    gtk_box_append(GTK_BOX(card), legal);
-
-    GtkWidget *close_btn = gtk_button_new_with_label("Close");
-    gtk_widget_add_css_class(close_btn, "browse-btn");
-    gtk_widget_set_halign(close_btn, GTK_ALIGN_CENTER);
-    gtk_widget_set_margin_top(close_btn, 12);
-    g_signal_connect(close_btn, "clicked", G_CALLBACK(about_close_cb), dialog);
-    gtk_box_append(GTK_BOX(card), close_btn);
-
-    gtk_window_present(GTK_WINDOW(dialog));
-}
 
 /* ---------------------------------------------------------------------
  * Raw command row (with history)
@@ -3392,15 +3286,12 @@ static GtkWidget *menu_item(const char *label, GCallback cb, gpointer data,
     return b;
 }
 
-static void toggle_drawer_cb(GtkButton *btn, gpointer user_data) {
-    AppState *st = user_data;
-    gtk_widget_set_visible(st->drawer, !gtk_widget_get_visible(st->drawer));
-}
-
 static void toggle_console_cb(GtkButton *btn, gpointer user_data) {
     AppState *st = user_data;
-    gtk_widget_set_visible(st->console_box,
-                           !gtk_widget_get_visible(st->console_box));
+    gtk_widget_set_visible(st->console_panel,
+                           !gtk_widget_get_visible(st->console_panel));
+    GtkWidget *paned = gtk_widget_get_ancestor(st->console_panel, GTK_TYPE_PANED);
+    gtk_paned_set_position(GTK_PANED(paned), -1);   /* give the editor the room */
 }
 
 static GtkWidget *settings_column(const char *label_text, GtkWidget *child) {
@@ -3422,12 +3313,6 @@ static GtkWidget *chip_button(const char *label, const char *css_class,
     return b;
 }
 
-static GtkWidget *nqc_flag_button(AppState *st, const char *label,
-                                   const char *css_class, const char *flag) {
-    GtkWidget *b = chip_button(label, css_class, G_CALLBACK(nqc_util_cb), st);
-    g_object_set_data(G_OBJECT(b), "nqc-flag", (gpointer)flag);
-    return b;
-}
 
 /* ---------------------------------------------------------------------
  * NXT Screen: shows the NXT display, refreshed twice a second.
@@ -3440,7 +3325,6 @@ static GtkWidget *nqc_flag_button(AppState *st, const char *label,
 #define DISPLAY_NORMAL_OFF 119          /* start of the normal screen in that module */
 #define SCREEN_BYTES       800
 #define SCREEN_CHUNK       50
-#define SCREEN_ZOOM        3
 
 typedef struct {
     GtkWidget *window, *area, *status;
@@ -3471,100 +3355,76 @@ static gboolean screen_read(ScreenState *s) {
     return TRUE;
 }
 
-/* The NXT brick, drawn with cairo (logical size 380 x 520); the LCD sits at LCD_X, LCD_Y. */
-#define BRICK_W 380
-#define BRICK_H 440
-#define LCD_X   40
-#define LCD_Y   46
+/* The window shows the Dashboard's NXT (bricks.inc) with the live LCD in it.
+ * Positions below are in that drawing's own units. */
+#define BRICK_W 504
+#define BRICK_H 653
 
 /* Keys in the order of the NXT button values: left, enter, right, exit. */
 static const struct { double x, y, w, h; } SCREEN_KEYS[4] = {
-    { 44, 284, 60, 56 }, { 154, 278, 72, 66 }, { 276, 284, 60, 56 }, { 160, 358, 60, 30 },
+    { 46, 150, 28, 26 }, { 86, 146, 34, 34 }, { 132, 150, 28, 26 }, { 88, 188, 30, 17 },
 };
 
-static void screen_rrect(cairo_t *cr, double x, double y, double w, double h, double r) {
-    cairo_new_sub_path(cr);
-    cairo_arc(cr, x + w - r, y + r, r, -G_PI / 2, 0);
-    cairo_arc(cr, x + w - r, y + h - r, r, 0, G_PI / 2);
-    cairo_arc(cr, x + r, y + h - r, r, G_PI / 2, G_PI);
-    cairo_arc(cr, x + r, y + r, r, G_PI, 3 * G_PI / 2);
-    cairo_close_path(cr);
+/* Where the drawing lands in a w x h area: scale and origin. bk_draw_nxt
+ * leaves a margin meant for the cards, so it is given a larger virtual area. */
+static double screen_fit(int w, int h, double *ox, double *oy) {
+    double s = bk_scale_n(w / BK_SCALE, h / BK_SCALE, 0, 266.1);
+    *ox = w / 2.0 - s * (3.8 + 202.2) / 2;
+    *oy = h / 2.0 - s * 266.1 / 2;
+    return s;
+}
+
+/* The NXT button under a point, 1-4, or 0. */
+static int screen_key_at(int w, int h, double x, double y) {
+    double ox, oy, s = screen_fit(w, h, &ox, &oy);
+    double dx = (x - ox) / s, dy = (y - oy) / s;
+    for (int i = 0; i < 4; i++)
+        if (dx >= SCREEN_KEYS[i].x - 3 && dx < SCREEN_KEYS[i].x + SCREEN_KEYS[i].w + 3 &&
+            dy >= SCREEN_KEYS[i].y - 3 && dy < SCREEN_KEYS[i].y + SCREEN_KEYS[i].h + 3)
+            return i + 1;
+    return 0;
 }
 
 static void screen_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointer data) {
     ScreenState *s = data;
+    double ox, oy, k = screen_fit(w, h, &ox, &oy);
 
-    /* body: light gray, with a darker strip on top for the port letters */
-    cairo_pattern_t *p = cairo_pattern_create_linear(0, 0, 0, BRICK_H);
-    cairo_pattern_add_color_stop_rgb(p, 0, 0.96, 0.96, 0.96);
-    cairo_pattern_add_color_stop_rgb(p, 1, 0.86, 0.86, 0.86);
-    screen_rrect(cr, 1, 1, BRICK_W - 2, BRICK_H - 2, 24);
-    cairo_set_source(cr, p);
-    cairo_fill_preserve(cr);
-    cairo_pattern_destroy(p);
-    cairo_set_source_rgb(cr, 0.70, 0.70, 0.70);
-    cairo_set_line_width(cr, 1.5);
-    cairo_stroke(cr);
-    cairo_set_source_rgb(cr, 0.80, 0.80, 0.80);
-    screen_rrect(cr, 2, 2, BRICK_W - 4, 30, 22);
-    cairo_fill(cr);
-    cairo_rectangle(cr, 2, 17, BRICK_W - 4, 15);
-    cairo_fill(cr);
-    cairo_set_source_rgb(cr, 0.42, 0.42, 0.42);
-    cairo_select_font_face(cr, "sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-    cairo_set_font_size(cr, 12);
-    const char *ports[3] = { "A", "B", "C" };
-    for (int i = 0; i < 3; i++) {
-        cairo_move_to(cr, 70 + i * 60, 23);
-        cairo_show_text(cr, ports[i]);
-    }
-    cairo_move_to(cr, 300, 23);
-    cairo_show_text(cr, "USB");
+    int vw = w / BK_SCALE, vh = h / BK_SCALE;
+    cairo_save(cr);
+    cairo_translate(cr, (w - vw) / 2.0, (h - vh) / 2.0);
+    bk_draw_nxt(cr, vw, vh);
+    cairo_restore(cr);
 
-    /* LCD: dark bezel, then the 100 x 64 screen */
-    cairo_set_source_rgb(cr, 0.15, 0.15, 0.15);
-    screen_rrect(cr, LCD_X - 8, LCD_Y - 8, 100 * SCREEN_ZOOM + 16, 64 * SCREEN_ZOOM + 16, 8);
-    cairo_fill(cr);
-    cairo_set_source_rgb(cr, 0.78, 0.84, 0.72);          /* LCD background */
-    cairo_rectangle(cr, LCD_X, LCD_Y, 100 * SCREEN_ZOOM, 64 * SCREEN_ZOOM);
-    cairo_fill(cr);
+    /* the 100 x 64 LCD, centred on the drawing's screen */
+    double z = (int)(k * 1.05 * 2) / 2.0;              /* half steps stay sharp on Retina */
+    int lx = ox + 103 * k - 50 * z, ly = oy + 82 * k - 32 * z;
+    cairo_save(cr);
+    cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
     cairo_set_source_rgb(cr, 0.05, 0.08, 0.05);          /* ink */
     for (int y = 0; y < 64; y++)
         for (int x = 0; x < 100; x++)
             if (screen_pixel(s->buf, x, y))
-                cairo_rectangle(cr, LCD_X + x * SCREEN_ZOOM, LCD_Y + y * SCREEN_ZOOM,
-                                SCREEN_ZOOM, SCREEN_ZOOM);
+                cairo_rectangle(cr, lx + x * z, ly + y * z, z, z);
     cairo_fill(cr);
+    cairo_restore(cr);
 
-    /* keys: gray arrows, orange Enter, gray Exit (darker while pressed) */
-    for (int i = 0; i < 4; i++) {
-        double x = SCREEN_KEYS[i].x, y = SCREEN_KEYS[i].y;
-        double kw = SCREEN_KEYS[i].w, kh = SCREEN_KEYS[i].h;
-        double k = s->held == i + 1 ? 0.8 : 1.0;
-        if (i == 1) {
-            cairo_set_source_rgb(cr, 0.96 * k, 0.54 * k, 0.12 * k);
-            screen_rrect(cr, x, y, kw, kh, 12);
-        } else if (i == 3) {
-            cairo_set_source_rgb(cr, 0.68 * k, 0.68 * k, 0.68 * k);
-            screen_rrect(cr, x, y, kw, kh, 8);
-        } else {                                         /* triangle, corners rounded by the stroke */
-            cairo_set_source_rgb(cr, 0.77 * k, 0.77 * k, 0.77 * k);
-            cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
-            if (i == 0) {
-                cairo_move_to(cr, x + 3, y + kh / 2);
-                cairo_line_to(cr, x + kw - 3, y + 3);
-                cairo_line_to(cr, x + kw - 3, y + kh - 3);
-            } else {
-                cairo_move_to(cr, x + kw - 3, y + kh / 2);
-                cairo_line_to(cr, x + 3, y + 3);
-                cairo_line_to(cr, x + 3, y + kh - 3);
-            }
-            cairo_close_path(cr);
-            cairo_set_line_width(cr, 6);
-            cairo_stroke_preserve(cr);
-        }
-        cairo_fill(cr);
+    if (!s->held) return;                               /* darken the pressed key */
+    int i = s->held - 1;
+    cairo_save(cr);
+    cairo_translate(cr, ox, oy);
+    cairo_scale(cr, k, k);
+    cairo_set_source_rgba(cr, 0, 0, 0, 0.28);
+    if (i == 0 || i == 2) {                             /* the arrows point outward */
+        double tip = i ? 160 : 46, base = i ? 132 : 74;
+        cairo_move_to(cr, tip, 163);
+        cairo_line_to(cr, base, 150);
+        cairo_line_to(cr, base, 176);
+        cairo_close_path(cr);
+    } else {
+        bk_rrect(cr, SCREEN_KEYS[i].x, SCREEN_KEYS[i].y, SCREEN_KEYS[i].w, SCREEN_KEYS[i].h, 5);
     }
+    cairo_fill(cr);
+    cairo_restore(cr);
 }
 
 static void screen_stop(ScreenState *s) {
@@ -3634,10 +3494,9 @@ static void screen_release(ScreenState *s) {
 }
 
 static void screen_area_pressed(GtkGestureClick *g, gint n, gdouble x, gdouble y, gpointer data) {
-    for (int i = 0; i < 4; i++)
-        if (x >= SCREEN_KEYS[i].x && x < SCREEN_KEYS[i].x + SCREEN_KEYS[i].w &&
-            y >= SCREEN_KEYS[i].y && y < SCREEN_KEYS[i].y + SCREEN_KEYS[i].h)
-            screen_press(data, i + 1);
+    GtkWidget *area = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(g));
+    int key = screen_key_at(gtk_widget_get_width(area), gtk_widget_get_height(area), x, y);
+    if (key) screen_press(data, key);
 }
 
 static void screen_area_released(GtkGestureClick *g, gint n, gdouble x, gdouble y, gpointer data) {
@@ -3685,6 +3544,7 @@ static void open_screen_cb(GtkButton *btn, gpointer user_data) {
     gtk_widget_set_margin_end(box, 10);
     gtk_widget_set_margin_top(box, 10);
     gtk_widget_set_margin_bottom(box, 10);
+    gtk_widget_add_css_class(box, "editor");
     gtk_window_set_child(GTK_WINDOW(s->window), box);
 
     s->area = gtk_drawing_area_new();
@@ -3911,6 +3771,7 @@ static void open_remote_cb(GtkButton *btn, gpointer user_data) {
 
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_widget_add_css_class(box, "drawer");
+    gtk_widget_add_css_class(box, "editor");
     gtk_widget_set_margin_start(box, 14);
     gtk_widget_set_margin_end(box, 14);
     gtk_widget_set_margin_top(box, 12);
@@ -3963,7 +3824,7 @@ static void open_remote_cb(GtkButton *btn, gpointer user_data) {
     /* Stop outputs and sound */
     GtkWidget *last = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     gtk_widget_set_halign(last, GTK_ALIGN_CENTER);
-    gtk_box_append(GTK_BOX(last), remote_button(st, "Stop", "qa-pink", 0x0040));
+    gtk_box_append(GTK_BOX(last), remote_button(st, "Stop", "danger", 0x0040));
     gtk_box_append(GTK_BOX(last), remote_button(st, "Sound", "qa-orange", 0x0080));
     gtk_box_append(GTK_BOX(box), last);
 
@@ -4025,6 +3886,7 @@ static void open_vll_cb(GtkButton *btn, gpointer user_data) {
 
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_widget_add_css_class(box, "drawer");
+    gtk_widget_add_css_class(box, "editor");
     gtk_widget_set_margin_start(box, 14);
     gtk_widget_set_margin_end(box, 14);
     gtk_widget_set_margin_top(box, 12);
@@ -4377,6 +4239,7 @@ static void open_firmware_sheet_cb(GtkButton *btn, gpointer user_data) {
 
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 14);
     gtk_widget_add_css_class(box, "fw-sheet");
+    gtk_widget_add_css_class(box, "editor");
     gtk_window_set_child(GTK_WINDOW(f->win), box);
 
     GtkWidget *head = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 16);
@@ -4594,31 +4457,6 @@ static void lang_changed_cb(GObject *dropdown, GParamSpec *pspec,
 }
 
 /* ---- Sidebar helpers ---- */
-static GtkWidget *side_button(const char *label, const char *sq_class,
-                              GCallback cb, gpointer data) {
-    GtkWidget *b = gtk_button_new();
-    gtk_widget_add_css_class(b, "side-btn");
-    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 9);
-    GtkWidget *sq = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_widget_add_css_class(sq, "side-sq");
-    gtk_widget_add_css_class(sq, sq_class);
-    gtk_widget_set_valign(sq, GTK_ALIGN_CENTER);
-    GtkWidget *l = gtk_label_new(label);
-    gtk_label_set_xalign(GTK_LABEL(l), 0.0);
-    gtk_box_append(GTK_BOX(row), sq);
-    gtk_box_append(GTK_BOX(row), l);
-    gtk_button_set_child(GTK_BUTTON(b), row);
-    g_signal_connect(b, "clicked", cb, data);
-    return b;
-}
-
-static GtkWidget *side_section(const char *label) {
-    GtkWidget *l = gtk_label_new(label);
-    gtk_widget_add_css_class(l, "side-sec");
-    gtk_label_set_xalign(GTK_LABEL(l), 0.0);
-    return l;
-}
-
 static GtkWidget *side_brick_row(const char *label, GtkWidget **dot_out) {
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 9);
     gtk_widget_add_css_class(row, "side-brick");
@@ -4653,7 +4491,10 @@ static void show_screen(AppState *st, const char *id) {
             gtk_widget_remove_css_class(st->nav_btn[i], "nav-on");
     }
     /* The file tab, the language switch and Run belong to the editor. */
-    gtk_widget_set_visible(st->topbar, g_strcmp0(id, "code") == 0);
+    gboolean code = g_strcmp0(id, "code") == 0;
+    gtk_widget_set_visible(st->topbar, code);
+    gtk_widget_set_visible(st->bottom_nav, !code);
+    gtk_widget_set_visible(st->statusbar, !code);
 }
 
 static void nav_clicked_cb(GtkButton *b, gpointer user_data) {
@@ -5133,7 +4974,7 @@ static GtkWidget *about_screen(AppState *st) {
         "Sending firm0328.lgo to an RCX, and when you need to.",
         "firmware"));
     gtk_box_append(GTK_BOX(docs), doc_row(st, "dot-cyan", "Tools, one by one",
-        "Every utility in the drawer, and what it does to the brick.",
+        "Every tool, and what it does to the brick.",
         "7-tools-one-by-one"));
     gtk_box_append(GTK_BOX(docs), doc_row(st, "dot-green", "Troubleshooting",
         "The tower, the firmware, and what to try when nothing answers.",
@@ -5278,6 +5119,9 @@ static GtkWidget *bottom_nav(AppState *st) {
     return nav;
 }
 
+static void open_about_cb(GtkButton *b, gpointer st) { show_screen(st, "about"); }
+static void go_home_cb(GtkButton *b, gpointer st) { show_screen(st, "home"); }
+
 static void seg_toggled_cb(GtkToggleButton *tb, gpointer user_data) {
     AppState *st = user_data;
     if (!gtk_toggle_button_get_active(tb)) return;
@@ -5319,11 +5163,13 @@ static void activate(GtkApplication *app, gpointer user_data) {
     st->topbar = topbar;
     gtk_widget_add_css_class(topbar, "topbar");
 
-    GtkWidget *about_btn = gtk_button_new();
-    gtk_button_set_child(GTK_BUTTON(about_btn), make_icon_widget(34));
-    gtk_widget_add_css_class(about_btn, "home-btn");
-    gtk_widget_set_tooltip_text(about_btn, "About " APP_NAME);
-    gtk_box_append(GTK_BOX(topbar), about_btn);
+    gtk_widget_add_css_class(topbar, "editor");
+
+    GtkWidget *home_btn = round_button(IC_HOME, "home-button", "Dashboard");
+    gtk_widget_remove_css_class(home_btn, "round-btn");
+    gtk_widget_add_css_class(home_btn, "home-btn");
+    g_signal_connect(home_btn, "clicked", G_CALLBACK(go_home_cb), st);
+    gtk_box_append(GTK_BOX(topbar), home_btn);
 
     GtkWidget *tab = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     gtk_widget_add_css_class(tab, "tab-chip");
@@ -5360,12 +5206,23 @@ static void activate(GtkApplication *app, gpointer user_data) {
                                                  G_CALLBACK(open_spike_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (Robot Inventor)…",
                                                  G_CALLBACK(open_inventor_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
+    gtk_box_append(GTK_BOX(file_list), menu_item("About " APP_NAME,
+                                                 G_CALLBACK(open_about_cb), st, file_pop));
     gtk_popover_set_child(GTK_POPOVER(file_pop), file_list);
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(kebab), file_pop);
     gtk_box_append(GTK_BOX(tab), st->badge_label);
     gtk_box_append(GTK_BOX(tab), st->filename_label);
     gtk_box_append(GTK_BOX(tab), kebab);
     gtk_box_append(GTK_BOX(topbar), tab);
+
+    GtkWidget *plus = gtk_button_new_with_label("+");
+    gtk_widget_add_css_class(plus, "plus-btn");
+    gtk_widget_set_name(plus, "new-program");
+    gtk_widget_set_tooltip_text(plus, "New program");
+    gtk_widget_set_valign(plus, GTK_ALIGN_CENTER);
+    g_signal_connect(plus, "clicked", G_CALLBACK(new_file_cb), st);
+    gtk_box_append(GTK_BOX(topbar), plus);
 
     GtkWidget *top_spacer = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_set_hexpand(top_spacer, TRUE);
@@ -5399,10 +5256,6 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_widget_set_valign(st->lang_dropdown, GTK_ALIGN_CENTER);
     gtk_widget_set_tooltip_text(st->lang_dropdown, "Language");
     gtk_drop_down_set_selected(GTK_DROP_DOWN(st->lang_dropdown), g_lang);
-    gtk_box_append(GTK_BOX(topbar), st->lang_dropdown);
-
-    GtkWidget *dev_chip = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    gtk_widget_add_css_class(dev_chip, "dev-chip");
     st->dev_dot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_add_css_class(st->dev_dot, "status-dot");
     gtk_widget_add_css_class(st->dev_dot, "status-idle");
@@ -5411,22 +5264,13 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_widget_set_size_request(st->dev_dot, 10, 10);
     st->dev_label = gtk_label_new("No brick connected");
     gtk_widget_add_css_class(st->dev_label, "dev-label");
-    gtk_box_append(GTK_BOX(dev_chip), st->dev_dot);
-    gtk_box_append(GTK_BOX(dev_chip), st->dev_label);
-    gtk_box_append(GTK_BOX(topbar), dev_chip);
 
-    st->cancel_btn = gtk_button_new_with_label("Cancel");
-    gtk_widget_add_css_class(st->cancel_btn, "browse-btn");
+    st->cancel_btn = round_button(IC_STOP, "stop", "Cancel");
     gtk_widget_set_sensitive(st->cancel_btn, FALSE);
-    st->btn_upload = gtk_button_new_with_label("⬇  Download");
-    gtk_widget_add_css_class(st->btn_upload, "pill-btn");
-    gtk_widget_add_css_class(st->btn_upload, "pill-blue");
-    st->btn_run = gtk_button_new_with_label("▶  Run  (F5)");
-    gtk_widget_add_css_class(st->btn_run, "pill-btn");
-    gtk_widget_add_css_class(st->btn_run, "pill-green");
-    gtk_box_append(GTK_BOX(topbar), st->cancel_btn);
-    gtk_box_append(GTK_BOX(topbar), st->btn_upload);
-    gtk_box_append(GTK_BOX(topbar), st->btn_run);
+    st->btn_upload = round_button(IC_DOWNLOAD, "download", "Download");
+    gtk_widget_add_css_class(st->btn_upload, "dl");
+    st->btn_run = round_button(IC_PLAY, "run", "Run  (F5)");
+    gtk_widget_add_css_class(st->btn_run, "go");
     gtk_box_append(GTK_BOX(root), topbar);
 
     st->subtitle_label = gtk_label_new("");
@@ -5447,6 +5291,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_text_buffer_set_text(st->lineno_buffer, "1", -1);
 
     st->editor = GTK_TEXT_VIEW(gtk_text_view_new());
+    gtk_widget_set_name(GTK_WIDGET(st->editor), "editor");
     gtk_text_view_set_monospace(st->editor, TRUE);
     gtk_text_view_set_wrap_mode(st->editor, GTK_WRAP_NONE);
     gtk_widget_add_css_class(GTK_WIDGET(st->editor), "code-editor");
@@ -5510,35 +5355,43 @@ static void activate(GtkApplication *app, gpointer user_data) {
 
     GtkWidget *btn_clear = gtk_button_new_with_label("Clear");
     gtk_widget_add_css_class(btn_clear, "browse-btn");
-    GtkWidget *console_head = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_widget_set_name(console_panel, "console-text");
+    gtk_widget_set_size_request(console_panel, -1, 140);
+    st->console_panel = console_panel;
+
+    GtkWidget *console_head = gtk_center_box_new();
     gtk_widget_add_css_class(console_head, "console-head");
-    GtkWidget *console_label = gtk_label_new("Console");
-    gtk_widget_add_css_class(console_label, "console-label");
-    gtk_widget_set_hexpand(console_label, TRUE);
-    gtk_label_set_xalign(GTK_LABEL(console_label), 0.0);
-    gtk_box_append(GTK_BOX(console_head), console_label);
+    GtkWidget *status_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    st->console_dot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_add_css_class(st->console_dot, "status-dot");
+    gtk_widget_add_css_class(st->console_dot, "status-ok");
+    gtk_widget_set_valign(st->console_dot, GTK_ALIGN_CENTER);
+    st->console_status = gtk_label_new("Ready.");
+    gtk_widget_set_name(st->console_status, "console-status");
+    gtk_widget_add_css_class(st->console_status, "status-text");
+    gtk_label_set_ellipsize(GTK_LABEL(st->console_status), PANGO_ELLIPSIZE_END);
+    gtk_label_set_max_width_chars(GTK_LABEL(st->console_status), 40);
+    gtk_box_append(GTK_BOX(status_row), st->console_dot);
+    gtk_box_append(GTK_BOX(status_row), st->console_status);
+    gtk_center_box_set_start_widget(GTK_CENTER_BOX(console_head), status_row);
+
+    GtkWidget *term = round_button(IC_CONSOLE, "console-toggle", "Show / hide the console");
+    gtk_widget_add_css_class(term, "console-tab");
+    g_signal_connect(term, "clicked", G_CALLBACK(toggle_console_cb), st);
+    gtk_center_box_set_center_widget(GTK_CENTER_BOX(console_head), term);
+
+    GtkWidget *head_end = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     st->dlog_button = gtk_button_new_with_label("Save datalog…");
     gtk_widget_add_css_class(st->dlog_button, "browse-btn");
     gtk_widget_set_visible(st->dlog_button, FALSE);
     g_signal_connect(st->dlog_button, "clicked", G_CALLBACK(dlog_save_cb), st);
-    gtk_box_append(GTK_BOX(console_head), st->dlog_button);
-    gtk_box_append(GTK_BOX(console_head), btn_clear);
-    st->console_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-    gtk_box_append(GTK_BOX(st->console_box), console_head);
-    gtk_box_append(GTK_BOX(st->console_box), console_panel);
-    gtk_widget_set_vexpand(console_panel, TRUE);
+    gtk_box_append(GTK_BOX(head_end), st->dlog_button);
+    gtk_box_append(GTK_BOX(head_end), btn_clear);
+    gtk_center_box_set_end_widget(GTK_CENTER_BOX(console_head), head_end);
 
-    /* Right drawer: settings, utilities and the raw command line */
-    GtkWidget *drawer_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
-    gtk_widget_add_css_class(drawer_box, "drawer");
-    GtkWidget *drawer_title = gtk_label_new("Settings");
-    gtk_widget_add_css_class(drawer_title, "console-label");
-    gtk_label_set_xalign(GTK_LABEL(drawer_title), 0.0);
-    gtk_box_append(GTK_BOX(drawer_box), drawer_title);
-
-    /* ---- Settings row: NQC and NXC variants share the space ---- */
-    GtkWidget *settings_row = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
-    gtk_widget_add_css_class(settings_row, "settings-row");
+    GtkWidget *console_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_box_append(GTK_BOX(console_box), console_head);
+    gtk_box_append(GTK_BOX(console_box), console_panel);
 
     /* NQC: target + program slot */
     st->nqc_settings = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
@@ -5554,14 +5407,11 @@ static void activate(GtkApplication *app, gpointer user_data) {
     GtkWidget *target_col = settings_column("TARGET", st->target_dropdown);
     gtk_box_append(GTK_BOX(target_col), st->target_note);
     gtk_box_append(GTK_BOX(st->nqc_settings), target_col);
+    gtk_widget_set_name(st->nqc_settings, "settings-nqc");
 
     const char *slot_names[] = { "1", "2", "3", "4", "5", NULL };
     st->slot_dropdown = gtk_drop_down_new_from_strings(slot_names);
     gtk_widget_add_css_class(st->slot_dropdown, "settings-dd");
-    gtk_box_append(GTK_BOX(st->nqc_settings),
-                   settings_column("PROGRAM SLOT", st->slot_dropdown));
-    gtk_box_append(GTK_BOX(settings_row), st->nqc_settings);
-
     /* NXC: port (USB / Bluetooth) + fixed target */
     st->nxc_settings = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
     const char *port_opts[] = { "USB", "Bluetooth", NULL };
@@ -5573,9 +5423,9 @@ static void activate(GtkApplication *app, gpointer user_data) {
     st->bt_revealer = gtk_revealer_new();
     gtk_revealer_set_child(GTK_REVEALER(st->bt_revealer), st->bt_entry);
     gtk_revealer_set_reveal_child(GTK_REVEALER(st->bt_revealer), FALSE);
-    GtkWidget *port_col = settings_column("PORT", st->port_dropdown);
-    gtk_box_append(GTK_BOX(port_col), st->bt_revealer);
-    gtk_box_append(GTK_BOX(st->nxc_settings), port_col);
+    gtk_revealer_set_transition_type(GTK_REVEALER(st->bt_revealer),
+                                     GTK_REVEALER_TRANSITION_TYPE_SLIDE_LEFT);
+    gtk_widget_set_name(st->nxc_settings, "settings-nxc");
 
     const char *nxt_opts[] = { "NXT", NULL };
     GtkWidget *nxt_dd = gtk_drop_down_new_from_strings(nxt_opts);
@@ -5586,56 +5436,77 @@ static void activate(GtkApplication *app, gpointer user_data) {
     GtkWidget *nxt_col = settings_column("TARGET", nxt_dd);
     gtk_box_append(GTK_BOX(nxt_col), nxt_desc);
     gtk_box_append(GTK_BOX(st->nxc_settings), nxt_col);
-    gtk_box_append(GTK_BOX(settings_row), st->nxc_settings);
 
     /* Theme (both languages) */
     const char *theme_opts[] = { T("Dark"), T("Light"), NULL };
     st->theme_dropdown = gtk_drop_down_new_from_strings(theme_opts);
     gtk_widget_add_css_class(st->theme_dropdown, "settings-dd");
-    gtk_box_append(GTK_BOX(settings_row), settings_column("EDITOR THEME", st->theme_dropdown));
-    gtk_box_append(GTK_BOX(drawer_box), settings_row);
 
-    /* ---- Utilities (collapsible; contents depend on the language) ---- */
-    GtkWidget *utils_row = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-    gtk_widget_add_css_class(utils_row, "utils-row");
-    st->utils_row = utils_row;
-    st->utils_expander = gtk_expander_new(NULL);
-    GtkWidget *utils_title = gtk_label_new("Brick utilities");
-    gtk_widget_add_css_class(utils_title, "console-label");
-    gtk_expander_set_label_widget(GTK_EXPANDER(st->utils_expander), utils_title);
-    gtk_widget_add_css_class(st->utils_expander, "utils-expander");
-    GtkWidget *utils_content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-    gtk_widget_set_margin_top(utils_content, 8);
+    GtkWidget *theme_col = settings_column("EDITOR THEME", st->theme_dropdown);
+    GtkWidget *settings_left = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
+    gtk_widget_set_size_request(settings_left, 250, -1);
+    gtk_box_append(GTK_BOX(settings_left), st->nqc_settings);
+    gtk_box_append(GTK_BOX(settings_left), st->nxc_settings);
+    gtk_box_append(GTK_BOX(settings_left), theme_col);
+    gtk_widget_set_name(st->lang_dropdown, "language");
+    gtk_box_append(GTK_BOX(settings_left),
+                   settings_column("LANGUAGE", st->lang_dropdown));
 
-    /* NXC utilities */
-    st->utils_nxc = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    gtk_box_append(GTK_BOX(st->utils_nxc),
-        chip_button("NXT Explorer", "qa-purple", G_CALLBACK(open_explorer_cb), st));
-    gtk_box_append(GTK_BOX(st->utils_nxc),
-        chip_button("NXT Screen", "qa-blue", G_CALLBACK(open_screen_cb), st));
-    gtk_box_append(GTK_BOX(st->utils_nxc),
-        chip_button("NXT datalog", "qa-pink", G_CALLBACK(nxt_datalog_cb), st));
-    gtk_box_append(GTK_BOX(st->utils_nxc),
-        chip_button("Test tools", "qa-green", G_CALLBACK(test_tools_cb), st));
-    gtk_box_append(GTK_BOX(st->utils_nxc),
-        chip_button("Test NXT", "qa-green", G_CALLBACK(test_brick_cb), st));
-    gtk_box_append(GTK_BOX(utils_content), st->utils_nxc);
+    GtkWidget *brick_panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    gtk_box_append(GTK_BOX(brick_panel), side_brick_row("RCX tower", &st->side_rcx_dot));
+    gtk_box_append(GTK_BOX(brick_panel), side_brick_row("NXT", &st->side_nxt_dot));
+    gtk_box_append(GTK_BOX(brick_panel), st->dev_label);
+    st->brick_note = gtk_label_new("");
+    gtk_widget_add_css_class(st->brick_note, "status-text");
+    gtk_box_append(GTK_BOX(brick_panel), st->brick_note);
 
-    /* NQC utilities */
-    st->utils_nqc = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-    GtkWidget *row1 = gtk_flow_box_new();
-    gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(row1), GTK_SELECTION_NONE);
-    gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(row1), 3);
-    gtk_flow_box_set_homogeneous(GTK_FLOW_BOX(row1), TRUE);
-    gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(row1), 6);
-    gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(row1), 6);
-    gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "Run", "qa-blue", "-run"));
-    gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "Clear brick", "qa-pink", "-clear"));
-    gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "Datalog", "qa-purple", "-datalog_full"));
-    gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "IR near", "qa-green", "-near"));
-    gtk_flow_box_append(GTK_FLOW_BOX(row1), nqc_flag_button(st, "IR far", "qa-green", "-far"));
-    gtk_box_append(GTK_BOX(st->utils_nqc), row1);
+    /* Tools */
+    GtkWidget *tools_panel = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkWidget *brick_pop, *tools_pop, *settings_pop;
+    GtkWidget *brick_face = gtk_overlay_new();
+    gtk_overlay_set_child(GTK_OVERLAY(brick_face), icon_new(IC_BRICK, 24));
+    gtk_widget_set_halign(st->dev_dot, GTK_ALIGN_END);
+    gtk_widget_set_valign(st->dev_dot, GTK_ALIGN_START);
+    gtk_overlay_add_overlay(GTK_OVERLAY(brick_face), st->dev_dot);
+    gtk_widget_set_size_request(brick_face, 30, 28);
+    GtkWidget *fabs = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    gtk_widget_set_halign(fabs, GTK_ALIGN_END);
+    gtk_widget_set_valign(fabs, GTK_ALIGN_START);
+    gtk_widget_set_margin_top(fabs, 12);
+    gtk_widget_set_margin_end(fabs, 18);
+    gtk_box_append(GTK_BOX(fabs), panel_button(brick_face, "brick-button",
+                   "Brick status", brick_panel, &brick_pop));
+    gtk_box_append(GTK_BOX(fabs), panel_button(icon_new(IC_TOOLS, 24), "tools-button",
+                   "Tools", tools_panel, &tools_pop));
 
+    st->utils_nqc = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 18);
+    gtk_widget_set_name(st->utils_nqc, "tools-nqc");
+    GtkWidget *col = tool_column("Tools");
+    tool_button(col, "Remote", G_CALLBACK(open_remote_cb), st, tools_pop);
+    tool_button(col, "VLL", G_CALLBACK(open_vll_cb), st, tools_pop);
+    tool_flag(col, "Datalog", "-datalog_full", st, tools_pop);
+    tool_button(col, "Firmware…", G_CALLBACK(open_firmware_sheet_cb), st, tools_pop);
+    tool_button(col, "Test brick", G_CALLBACK(test_brick_cb), st, tools_pop);
+    tool_button(col, "Test tools", G_CALLBACK(test_tools_cb), st, tools_pop);
+    gtk_box_append(GTK_BOX(st->utils_nqc), col);
+    col = tool_column("On the brick");
+    tool_flag(col, "Run program", "-run", st, tools_pop);
+    tool_flag(col, "Clear brick", "-clear", st, tools_pop);
+    tool_flag(col, "IR near", "-near", st, tools_pop);
+    tool_flag(col, "IR far", "-far", st, tools_pop);
+    gtk_box_append(GTK_BOX(st->utils_nqc), col);
+    gtk_box_append(GTK_BOX(tools_panel), st->utils_nqc);
+
+    st->utils_nxc = tool_column("NXT tools");
+    gtk_widget_set_name(st->utils_nxc, "tools-nxc");
+    tool_button(st->utils_nxc, "NXT Explorer", G_CALLBACK(open_explorer_cb), st, tools_pop);
+    tool_button(st->utils_nxc, "NXT Screen", G_CALLBACK(open_screen_cb), st, tools_pop);
+    tool_button(st->utils_nxc, "NXT datalog", G_CALLBACK(nxt_datalog_cb), st, tools_pop);
+    tool_button(st->utils_nxc, "Test NXT", G_CALLBACK(test_brick_cb), st, tools_pop);
+    tool_button(st->utils_nxc, "Test tools", G_CALLBACK(test_tools_cb), st, tools_pop);
+    gtk_box_append(GTK_BOX(tools_panel), st->utils_nxc);
+
+    st->nqc_extra = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
     GtkWidget *row2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     st->fw_entry = gtk_entry_new();
     gtk_entry_set_placeholder_text(GTK_ENTRY(st->fw_entry), "firmware file (.lgo)");
@@ -5646,13 +5517,13 @@ static void activate(GtkApplication *app, gpointer user_data) {
     g_signal_connect(fw_pick, "clicked", G_CALLBACK(pick_firmware_cb), st);
     gtk_box_append(GTK_BOX(row2), st->fw_entry);
     gtk_box_append(GTK_BOX(row2), fw_pick);
-    gtk_box_append(GTK_BOX(row2),
-        chip_button("Send firmware", "qa-orange", G_CALLBACK(firmware_cb), st));
-    gtk_box_append(GTK_BOX(st->utils_nqc), row2);
+    GtkWidget *send_fw = gtk_button_new_with_label("Send firmware");
+    gtk_widget_add_css_class(send_fw, "browse-btn");
+    g_signal_connect(send_fw, "clicked", G_CALLBACK(firmware_cb), st);
+    gtk_box_append(GTK_BOX(row2), send_fw);
+    gtk_box_append(GTK_BOX(st->nqc_extra), settings_column("FIRMWARE FILE", row2));
 
     GtkWidget *row3 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *tower_lbl = gtk_label_new("Tower port");
-    gtk_widget_add_css_class(tower_lbl, "settings-label");
     st->tower_entry = gtk_entry_new();
     gtk_entry_set_placeholder_text(GTK_ENTRY(st->tower_entry),
         "empty = let nqc decide  ·  usb for the USB tower, or a serial port");
@@ -5661,14 +5532,11 @@ static void activate(GtkApplication *app, gpointer user_data) {
     GtkWidget *detect = gtk_button_new_with_label("Detect");
     gtk_widget_add_css_class(detect, "browse-btn");
     g_signal_connect(detect, "clicked", G_CALLBACK(detect_port_cb), st);
-    gtk_box_append(GTK_BOX(row3), tower_lbl);
     gtk_box_append(GTK_BOX(row3), st->tower_entry);
     gtk_box_append(GTK_BOX(row3), detect);
-    gtk_box_append(GTK_BOX(st->utils_nqc), row3);
+    gtk_box_append(GTK_BOX(st->nqc_extra), settings_column("Tower port", row3));
 
     GtkWidget *row4 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *sleep_lbl = gtk_label_new("Auto-shutoff");
-    gtk_widget_add_css_class(sleep_lbl, "settings-label");
     st->sleep_spin = gtk_spin_button_new_with_range(0, 255, 1);
     gtk_spin_button_set_value(GTK_SPIN_BUTTON(st->sleep_spin), 15);
     GtkWidget *min_lbl = gtk_label_new("min");
@@ -5676,46 +5544,10 @@ static void activate(GtkApplication *app, gpointer user_data) {
     GtkWidget *apply_sleep = gtk_button_new_with_label("Apply");
     gtk_widget_add_css_class(apply_sleep, "browse-btn");
     g_signal_connect(apply_sleep, "clicked", G_CALLBACK(nqc_sleep_cb), st);
-    gtk_box_append(GTK_BOX(row4), sleep_lbl);
     gtk_box_append(GTK_BOX(row4), st->sleep_spin);
     gtk_box_append(GTK_BOX(row4), min_lbl);
     gtk_box_append(GTK_BOX(row4), apply_sleep);
-    gtk_box_append(GTK_BOX(st->utils_nqc), row4);
-
-    GtkWidget *row5 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    gtk_box_append(GTK_BOX(row5),
-        chip_button("Test tools", "qa-green", G_CALLBACK(test_tools_cb), st));
-    gtk_box_append(GTK_BOX(row5),
-        chip_button("Test brick", "qa-green", G_CALLBACK(test_brick_cb), st));
-    gtk_box_append(GTK_BOX(row5),
-        chip_button("Remote", "qa-blue", G_CALLBACK(open_remote_cb), st));
-    gtk_box_append(GTK_BOX(row5),
-        chip_button("VLL", "qa-purple", G_CALLBACK(open_vll_cb), st));
-    gtk_box_append(GTK_BOX(row5),
-        chip_button("Firmware…", "qa-orange", G_CALLBACK(open_firmware_sheet_cb), st));
-    gtk_box_append(GTK_BOX(st->utils_nqc), row5);
-    gtk_box_append(GTK_BOX(utils_content), st->utils_nqc);
-
-    gtk_expander_set_child(GTK_EXPANDER(st->utils_expander), utils_content);
-    gtk_box_append(GTK_BOX(utils_row), st->utils_expander);
-    gtk_box_append(GTK_BOX(drawer_box), utils_row);
-
-    /* The block editor, where you can see it. It was only in the File menu,
-     * which is the last place you look for a different way to write the
-     * program you are staring at. */
-    GtkWidget *blocks_row = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    gtk_widget_add_css_class(blocks_row, "utils-row");
-    GtkWidget *blocks_btn = gtk_button_new_with_label("\u2b1a  Block editor");
-    gtk_widget_add_css_class(blocks_btn, "qa-btn");
-    gtk_widget_add_css_class(blocks_btn, "qa-pink");
-    g_signal_connect(blocks_btn, "clicked", G_CALLBACK(open_blocks_cb), st);
-    GtkWidget *blocks_hint = gtk_label_new(
-        "Drag blocks instead of typing  \u00b7  NQC and NXC");
-    gtk_widget_add_css_class(blocks_hint, "settings-label");
-    gtk_label_set_xalign(GTK_LABEL(blocks_hint), 0.0);
-    gtk_box_append(GTK_BOX(blocks_row), blocks_btn);
-    gtk_box_append(GTK_BOX(blocks_row), blocks_hint);
-    gtk_box_append(GTK_BOX(drawer_box), blocks_row);
+    gtk_box_append(GTK_BOX(st->nqc_extra), settings_column("Auto-shutoff", row4));
 
     /* ---- Raw command row ---- */
     GtkWidget *command_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
@@ -5730,95 +5562,76 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_box_append(GTK_BOX(command_row), st->cmd_prefix);
     gtk_box_append(GTK_BOX(command_row), st->cmd_entry);
     gtk_box_append(GTK_BOX(command_row), btn_cmd_run);
-    gtk_box_append(GTK_BOX(drawer_box), command_row);
+
+    GtkWidget *settings_right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
+    gtk_widget_set_size_request(settings_right, 360, -1);
+    gtk_box_append(GTK_BOX(settings_right), st->nqc_extra);
+    gtk_box_append(GTK_BOX(settings_right), command_row);
+    GtkWidget *settings_panel = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 22);
+    gtk_box_append(GTK_BOX(settings_panel), settings_left);
+    gtk_box_append(GTK_BOX(settings_panel), settings_right);
+    gtk_box_append(GTK_BOX(fabs), panel_button(icon_new(IC_GEAR, 24), "settings-button",
+                   "Settings", settings_panel, &settings_pop));
 
     /* ---- Workspace: editor over console | edge buttons | drawer ---- */
     GtkWidget *center = gtk_paned_new(GTK_ORIENTATION_VERTICAL);
     gtk_widget_set_hexpand(center, TRUE);
-    gtk_paned_set_start_child(GTK_PANED(center), editor_panel);
+    GtkWidget *editor_area = gtk_overlay_new();
+    gtk_overlay_set_child(GTK_OVERLAY(editor_area), editor_panel);
+    gtk_overlay_add_overlay(GTK_OVERLAY(editor_area), fabs);
+    gtk_paned_set_start_child(GTK_PANED(center), editor_area);
     gtk_paned_set_resize_start_child(GTK_PANED(center), TRUE);
     gtk_paned_set_shrink_start_child(GTK_PANED(center), FALSE);
-    gtk_paned_set_end_child(GTK_PANED(center), st->console_box);
+    gtk_paned_set_end_child(GTK_PANED(center), console_box);
     gtk_paned_set_resize_end_child(GTK_PANED(center), FALSE);
     gtk_paned_set_shrink_end_child(GTK_PANED(center), FALSE);
-    gtk_paned_set_position(GTK_PANED(center), 520);
 
-    GtkWidget *edge = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-    gtk_widget_add_css_class(edge, "edge");
-    GtkWidget *gear = gtk_button_new_with_label("⚙");
-    gtk_widget_set_tooltip_text(gear, "Settings and brick utilities");
-    GtkWidget *term = gtk_button_new_with_label(">_");
-    gtk_widget_set_tooltip_text(term, "Show / hide the console");
-    gtk_widget_add_css_class(gear, "edge-btn");
-    gtk_widget_add_css_class(term, "edge-btn");
-    g_signal_connect(gear, "clicked", G_CALLBACK(toggle_drawer_cb), st);
-    g_signal_connect(term, "clicked", G_CALLBACK(toggle_console_cb), st);
-    gtk_box_append(GTK_BOX(edge), gear);
-    gtk_box_append(GTK_BOX(edge), term);
+    /* ---- Bottom bar: code or blocks, then where to send it ---- */
+    GtkWidget *bar = gtk_center_box_new();
+    gtk_widget_add_css_class(bar, "bottom-bar");
+    gtk_widget_set_name(bar, "bottom-bar");
 
-    GtkWidget *drawer_scroll = gtk_scrolled_window_new();
-    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(drawer_scroll),
-                                   GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(drawer_scroll), drawer_box);
-    gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(drawer_scroll), 330);
-    gtk_scrolled_window_set_max_content_width(GTK_SCROLLED_WINDOW(drawer_scroll), 330);
-    gtk_widget_set_size_request(drawer_scroll, 330, -1);
-    gtk_widget_set_hexpand(drawer_scroll, FALSE);
-    st->drawer = drawer_scroll;
-    gtk_widget_set_visible(st->drawer, TRUE);
+    GtkWidget *view_seg = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_add_css_class(view_seg, "seg");
+    gtk_widget_set_valign(view_seg, GTK_ALIGN_CENTER);
+    GtkWidget *view_code = gtk_button_new_with_label("Code");
+    gtk_widget_add_css_class(view_code, "on");
+    GtkWidget *view_blocks = gtk_button_new_with_label("Blocks");
+    gtk_widget_set_tooltip_text(view_blocks, "Drag blocks instead of typing");
+    g_signal_connect(view_blocks, "clicked", G_CALLBACK(open_blocks_cb), st);
+    gtk_box_append(GTK_BOX(view_seg), view_code);
+    gtk_box_append(GTK_BOX(view_seg), view_blocks);
+    gtk_center_box_set_start_widget(GTK_CENTER_BOX(bar), view_seg);
 
-    /* ---- Left sidebar: bricks and tools ---- */
-    GtkWidget *sidebar = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
-    gtk_widget_add_css_class(sidebar, "sidebar");
-    gtk_widget_set_size_request(sidebar, 210, -1);
-    gtk_box_append(GTK_BOX(sidebar), side_section("Bricks"));
-    gtk_box_append(GTK_BOX(sidebar), side_brick_row("RCX tower", &st->side_rcx_dot));
-    gtk_box_append(GTK_BOX(sidebar), side_brick_row("NXT", &st->side_nxt_dot));
-    gtk_box_append(GTK_BOX(sidebar), side_section("Tools"));
+    GtkWidget *actions = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    st->slot_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_widget_set_name(st->slot_box, "slot");
+    gtk_widget_set_valign(st->slot_box, GTK_ALIGN_CENTER);
+    GtkWidget *slot_lbl = gtk_label_new("Program");
+    gtk_widget_add_css_class(slot_lbl, "settings-label");
+    gtk_box_append(GTK_BOX(st->slot_box), slot_lbl);
+    gtk_box_append(GTK_BOX(st->slot_box), st->slot_dropdown);
+    st->port_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_widget_set_name(st->port_box, "port");
+    gtk_widget_set_valign(st->port_box, GTK_ALIGN_CENTER);
+    gtk_box_append(GTK_BOX(st->port_box), st->port_dropdown);
+    gtk_widget_set_valign(st->bt_revealer, GTK_ALIGN_CENTER);
+    gtk_box_append(GTK_BOX(actions), st->bt_revealer);
+    gtk_box_append(GTK_BOX(actions), st->slot_box);
+    gtk_box_append(GTK_BOX(actions), st->port_box);
+    gtk_box_append(GTK_BOX(actions), st->btn_upload);
+    gtk_box_append(GTK_BOX(actions), st->cancel_btn);
+    gtk_box_append(GTK_BOX(actions), st->btn_run);
+    gtk_center_box_set_end_widget(GTK_CENTER_BOX(bar), actions);
 
-    st->side_nqc_tools = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
-    gtk_box_append(GTK_BOX(st->side_nqc_tools),
-        side_button("Remote", "sq-orange", G_CALLBACK(open_remote_cb), st));
-    gtk_box_append(GTK_BOX(st->side_nqc_tools),
-        side_button("VLL", "sq-blue", G_CALLBACK(open_vll_cb), st));
-    GtkWidget *dl_btn = side_button("Datalog", "sq-pink", G_CALLBACK(nqc_util_cb), st);
-    g_object_set_data(G_OBJECT(dl_btn), "nqc-flag", (gpointer)"-datalog_full");
-    gtk_box_append(GTK_BOX(st->side_nqc_tools), dl_btn);
-    gtk_box_append(GTK_BOX(st->side_nqc_tools),
-        side_button("Firmware…", "sq-gray", G_CALLBACK(open_firmware_sheet_cb), st));
-    gtk_box_append(GTK_BOX(st->side_nqc_tools),
-        side_button("Test brick", "sq-green", G_CALLBACK(test_brick_cb), st));
-    gtk_box_append(GTK_BOX(st->side_nqc_tools),
-        side_button("Test tools", "sq-blue", G_CALLBACK(test_tools_cb), st));
-    gtk_box_append(GTK_BOX(sidebar), st->side_nqc_tools);
-
-    st->side_nxc_tools = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
-    gtk_box_append(GTK_BOX(st->side_nxc_tools),
-        side_button("NXT Explorer", "sq-blue", G_CALLBACK(open_explorer_cb), st));
-    gtk_box_append(GTK_BOX(st->side_nxc_tools),
-        side_button("NXT Screen", "sq-green", G_CALLBACK(open_screen_cb), st));
-    gtk_box_append(GTK_BOX(st->side_nxc_tools),
-        side_button("NXT datalog", "sq-pink", G_CALLBACK(nxt_datalog_cb), st));
-    gtk_box_append(GTK_BOX(st->side_nxc_tools),
-        side_button("Test NXT", "sq-green", G_CALLBACK(test_brick_cb), st));
-    gtk_box_append(GTK_BOX(st->side_nxc_tools),
-        side_button("Test tools", "sq-gray", G_CALLBACK(test_tools_cb), st));
-    gtk_box_append(GTK_BOX(sidebar), st->side_nxc_tools);
-
-    GtkWidget *side_fill = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-    gtk_widget_set_vexpand(side_fill, TRUE);
-    gtk_box_append(GTK_BOX(sidebar), side_fill);
-    gtk_box_append(GTK_BOX(sidebar),
-        side_button("Settings", "sq-gray", G_CALLBACK(toggle_drawer_cb), st));
-
-    GtkWidget *body = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkWidget *body = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_add_css_class(body, "editor");
     gtk_widget_set_vexpand(body, TRUE);
-    gtk_box_append(GTK_BOX(body), sidebar);
     gtk_box_append(GTK_BOX(body), center);
-    gtk_box_append(GTK_BOX(body), edge);
-    gtk_box_append(GTK_BOX(body), st->drawer);
+    gtk_box_append(GTK_BOX(body), bar);
     /* The editor keeps every widget it had; it simply becomes one page. */
     st->stack = gtk_stack_new();
+    gtk_widget_set_name(st->stack, "screens");
     gtk_widget_set_vexpand(st->stack, TRUE);
     gtk_stack_set_transition_type(GTK_STACK(st->stack),
                                    GTK_STACK_TRANSITION_TYPE_CROSSFADE);
@@ -5827,11 +5640,15 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_stack_add_named(GTK_STACK(st->stack), about_screen(st), "about");
     gtk_stack_add_named(GTK_STACK(st->stack), body, "code");
     gtk_box_append(GTK_BOX(root), st->stack);
-    gtk_box_append(GTK_BOX(root), bottom_nav(st));
+    st->bottom_nav = bottom_nav(st);
+    gtk_widget_set_name(st->bottom_nav, "bottom-nav");
+    gtk_box_append(GTK_BOX(root), st->bottom_nav);
 
     /* ---- Status bar ---- */
     GtkWidget *statusbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     gtk_widget_add_css_class(statusbar, "statusbar");
+    gtk_widget_set_name(statusbar, "status-bar");
+    st->statusbar = statusbar;
     st->status_dot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_add_css_class(st->status_dot, "status-dot");
     gtk_widget_add_css_class(st->status_dot, "status-ok");
@@ -5907,7 +5724,6 @@ static void activate(GtkApplication *app, gpointer user_data) {
     g_signal_connect(st->cancel_btn, "clicked", G_CALLBACK(cancel_cb), st);
     g_signal_connect(st->btn_run, "clicked", G_CALLBACK(compile_run_cb), st);
     g_signal_connect(st->btn_upload, "clicked", G_CALLBACK(compile_upload_cb), st);
-    g_signal_connect(about_btn, "clicked", G_CALLBACK(about_cb), st);
     g_signal_connect(st->mode_dropdown, "notify::selected", G_CALLBACK(mode_changed_cb), st);
     g_signal_connect(st->lang_dropdown, "notify::selected", G_CALLBACK(lang_changed_cb), st);
     g_signal_connect(st->port_dropdown, "notify::selected", G_CALLBACK(port_changed_cb), st);

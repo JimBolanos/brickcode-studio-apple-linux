@@ -17,7 +17,11 @@ make
 ./brickcode-studio
 ```
 
-`PKGS = gtk4 libusb-1.0 fontconfig`. The `.prefix` stamp is deliberate: it
+`PKGS = gtk4 libusb-1.0 fontconfig`. On macOS `macfont.c` is built too (it
+registers Orbitron with CoreText). The code screen is `codescreen.inc` and
+`icons.inc`; `brickcode-studio/test/ui_test.c` drives it (build line in the
+file, run it under `xvfb-run`). The look of the block editors is
+`blocks/skin.css`, inlined by both `build.py`. The `.prefix` stamp is deliberate: it
 records the last `PREFIX` so `make && make install PREFIX=elsewhere` cannot
 leave a binary with the wrong path baked in. Its helper rules sit **after**
 the default goal, or `FORCE` becomes the default target.

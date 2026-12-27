@@ -119,7 +119,7 @@ English and Español in one click. The app remembers your choice.
 
 | Row | Cards | What a click does |
 | --- | --- | --- |
-| Top | **RCX**, **SCOUT**, **SPYBOT**, **NXT** | Opens the code editor set up for that brick: language, target and sidebar tools. |
+| Top | **RCX**, **SCOUT**, **SPYBOT**, **NXT** | Opens the code editor set up for that brick: language, target and tools. |
 | Top | **EV3** | Opens the Pybricks block editor for the EV3 in your browser. |
 | Bottom | **BOOST**, **ESSENTIAL**, **TECHNIC**, **SPIKE**, **INVENTOR** | Opens the Pybricks block editor for that hub in your browser. |
 
@@ -132,33 +132,41 @@ Along the bottom there are four entries:
 | **BLOCKS** | Opens a small menu to pick the block editor (RCX / Scout NQC, Spybot NQC, NXT NXC, or Pybricks for the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime or Robot Inventor), then opens it in Chrome or Chromium. It is a door, not a screen: you stay where you were. See section 11. |
 | **ABOUT** | What the app is, what it uses, the documentation and the links. |
 
-The editor screen has a sidebar, the editor, the console and, on demand, a settings panel on the right. You work on one program at a time; to work on another, close the window (the app asks to save if there are unsaved changes) and open it again.
+The four entries are on the dashboard and on About. The editor screen has its own bars instead.
 
-| Element | What it does |
-| --- | --- |
-| Brick icon (top left) | Opens **About**: version, license and author. |
-| NQC / NXC tag and file name | Shows the active language and the open program (`untitled` if not saved yet). A dot • after the name means unsaved changes. |
-| ⋮ menu | **New**, **Open…**, **Save** and **Save as…**. |
-| NQC · RCX / Scout and NXC · NXT selector | Switches the language and the tools shown in the sidebar. |
-| Language selector | English or Español, instantly. |
-| Brick indicator | A dot and a text: *No brick connected*, *RCX tower connected*, *NXT connected*, *NXT + RCX tower*, or *NXT in firmware mode*. Green when a brick or tower is found. |
-| **Cancel** | Stops the running command. Only active while something runs. |
-| **Download** | Compiles and sends the program to the brick without running it. |
-| **Run (F5)** | Compiles, sends and runs. F5 does the same from the keyboard. |
-| ⚙ button (right edge) | Shows or hides the settings panel. |
-| >_ button (right edge) | Shows or hides the console. |
+### The editor screen
 
-The status bar shows the result of the last command (*Ready.*, errors or progress).
+![The editor screen](screenshot-nqc-en.png)
 
-### The sidebar
+The program fills the window, with the console under it. You work on one program at a time.
 
-- **Bricks**: a dot for the RCX tower and another for the NXT. It lights up when the device is detected.
-- **Tools**: in NQC mode *Remote*, *VLL*, *Datalog*, *Firmware…*, *Test brick* and *Test tools*; in NXC mode *NXT Explorer*, *NXT Screen*, *NXT datalog*, *Test NXT* and *Test tools*.
-- **Settings** (bottom): shows or hides the settings panel.
+| Where | Element | What it does |
+| --- | --- | --- |
+| Top left | House | Goes back to the dashboard. |
+| Top left | NQC / NXC tag and file name | The active language and the open program (`untitled` if not saved yet). A dot • after the name means unsaved changes. |
+| Top left | ⋮ menu | **New**, **Open…**, **Save**, **Save as…**, the block editors and **About BrickCode Studio**. |
+| Top left | **+** | New program. |
+| Top right | **NQC · RCX / Scout** and **NXC · NXT** | Switches the language and its tools. |
+| Over the editor | Brick button | Brick status: the RCX tower and the NXT. Its dot turns green when one is found. |
+| Over the editor | Wrench button | The tools (below). |
+| Over the editor | Gear button | The settings: target, editor theme, **Language**, and on the RCX side firmware file, tower port, auto-shutoff; the command line. |
+| Console header | **>_** | Shows or hides the console. The last result (*Ready.*, errors or progress) is on the left, **Save datalog…** and **Clear** on the right. |
+| Bottom left | **Code** / **Blocks** | **Blocks** opens the block editor for the current language and target in your browser (section 11). |
+| Bottom right | Program (NQC) or port (NXC) | The RCX program slot, or **USB** / **Bluetooth** for the NXT. |
+| Bottom right | Blue **Download** | Compiles and sends the program without running it. |
+| Bottom right | **Stop** | Stops the running command. Only active while something runs. |
+| Bottom right | Green **Run (F5)** | Compiles, sends and runs. F5 does the same from the keyboard. |
+
+### The tools
+
+- **NQC**: *Remote*, *VLL*, *Datalog*, *Firmware…*, *Test brick*, *Test tools*, and under **On the brick** *Run program*, *Clear brick*, *IR near* and *IR far*.
+- **NXC**: *NXT Explorer*, *NXT Screen*, *NXT datalog*, *Test NXT* and *Test tools*.
+
+![The tools](screenshot-tools-en.png)
 
 ## 4. Files and editor
 
-The editor has line numbers and highlights the syntax of the active language: keywords, brick functions, `#` directives, numbers, strings and comments. The editor theme (dark or light) is chosen in the settings panel.
+The editor has line numbers and highlights the syntax of the active language: keywords, brick functions, `#` directives, numbers, strings and comments. The editor theme (dark or light) is chosen in the settings.
 
 1. **New** (⋮ menu or + button) replaces the editor content with an example program. It does not ask about unsaved changes, so save first.
 2. **Open…** opens `.nqc`, `.nxc`, `.nqh` and `.nxh` files. The app switches to NQC or NXC by the extension.
@@ -171,7 +179,7 @@ The `examples/` folder has ready-made programs, for example `forward_and_back.nq
 
 ## 5. NQC mode: RCX, Scout and Spybot
 
-Open the settings panel (⚙) to see the NQC options.
+Open the settings (gear button) to see the NQC options.
 
 ![Settings, NQC](screenshot-settings-en.png)
 
@@ -188,7 +196,7 @@ Open the settings panel (⚙) to see the NQC options.
 
 **How a program is sent.** **Download** compiles and sends the program to the chosen slot. **Run (F5)** does the same and runs it at once. The brick must be on, close to the tower and pointing at it. Compile errors appear in the console and the app marks the line in the editor.
 
-**Tower port.** Set in *Brick utilities*, **Tower port** field. On Linux and macOS the right value for the USB tower is `usb`. The **Detect** button fills it for you. The serial tower has not been tested yet; if you try it, type its port, for example `/dev/ttyUSB0`, and tell us how it goes. Empty means the `nqc` default.
+**Tower port.** Set in the settings, **Tower port** field. On Linux and macOS the right value for the USB tower is `usb`. The **Detect** button fills it for you. The serial tower has not been tested yet; if you try it, type its port, for example `/dev/ttyUSB0`, and tell us how it goes. Empty means the `nqc` default.
 
 ### The Spybot
 
@@ -227,7 +235,7 @@ task main()
 ```
 
 1. **Run** it and wait for the sound.
-2. Point the RCX at the tower and press **Datalog** (sidebar, or *Brick utilities*). The console lists every entry with where it came from, such as `Sensor 1: 45`.
+2. Point the RCX at the tower and press **Datalog** (tools). The console lists every entry with where it came from, such as `Sensor 1: 45`.
 3. Press **Save datalog…**, next to **Clear**, and choose where to put the file.
 
 ![The datalog and the Save datalog button](screenshot-datalog-en.png)
@@ -245,7 +253,7 @@ entry,source,number,value
 
 ### Remote
 
-**Remote** (sidebar) opens a window with the keys of the RCX infrared remote control, to move the motors and send messages without writing a program.
+**Remote** (tools) opens a window with the keys of the RCX infrared remote control, to move the motors and send messages without writing a program.
 
 ![Remote](screenshot-remote-en.png)
 
@@ -261,7 +269,7 @@ The RCX needs its firmware, must be on and pointing at the tower, and **Target**
 
 ### VLL (Micro Scout)
 
-**VLL** (sidebar, NQC mode) opens a window to control a Micro Scout from a **Scout** brick. The app tells the Scout (through the USB tower) to send a VLL code with its light, so no program is needed.
+**VLL** (tools, NQC mode) opens a window to control a Micro Scout from a **Scout** brick. The app tells the Scout (through the USB tower) to send a VLL code with its light, so no program is needed.
 
 ![VLL](screenshot-vll-en.png)
 
@@ -285,7 +293,7 @@ The RCX needs its firmware once, and loses it when the batteries are removed for
 
 ## 6. NXC mode: NXT
 
-When you switch to **NXC · NXT**, the settings panel shows the connection port and the fixed target of the NXT (standard firmware).
+When you switch to **NXC · NXT**, the bottom bar shows the connection port, and the settings the fixed target of the NXT (standard firmware).
 
 ![Settings, NXC](screenshot-nxc-settings-en.png)
 
@@ -298,7 +306,7 @@ When you switch to **NXC · NXT**, the settings panel shows the connection port 
 3. It deletes the previous version of the file, writes the new one in blocks and closes it. If the NXT says it is busy, it retries up to four times.
 4. **Run (F5)** starts the program; **Download** only leaves it saved on the brick.
 
-**NXT Explorer** (sidebar) manages the files on the brick:
+**NXT Explorer** (tools) manages the files on the brick:
 
 - **Connect** connects to the NXT and shows its battery (in mV) and firmware version.
 - **Refresh** updates the file list, with each size in bytes.
@@ -341,16 +349,16 @@ task main()
 }
 ```
 
-2. Press **NXT datalog** (sidebar). The app copies every `.csv` file on the NXT: with one file it asks for its name, with several it asks for a folder. It never writes over a file in that folder.
+2. Press **NXT datalog** (tools). The app copies every `.csv` file on the NXT: with one file it asks for its name, with several it asks for a folder. It never writes over a file in that folder.
 3. Open the `.csv` in any spreadsheet.
 
 Close the file in your program (`CloseFile`) before reading it. If the NXT says it cannot be read, stop the program first. Any other file can be copied with **Save to computer…** in the NXT Explorer. It works over the USB cable. Tried with a simulated NXT, not yet with a real one.
 
-**NXT Screen** (sidebar) shows a drawing of the NXT with its display, refreshed twice a second. It connects when it opens; **Connect** tries again. Click the drawn buttons (◀ orange Enter ▶ and the gray Exit) like the NXT's own, to move through its menus from the computer; hold one for a long press. The arrow keys, Return and Esc do the same. The NXT Explorer and the NXT Screen cannot use the USB cable at the same time, so close one before opening the other. Tested on macOS; still in testing on Linux.
+**NXT Screen** (tools) shows a drawing of the NXT with its display, refreshed twice a second. It connects when it opens; **Connect** tries again. Click the drawn buttons (◀ orange Enter ▶ and the gray Exit) like the NXT's own, to move through its menus from the computer; hold one for a long press. The arrow keys, Return and Esc do the same. The NXT Explorer and the NXT Screen cannot use the USB cable at the same time, so close one before opening the other. Tested on macOS; still in testing on Linux.
 
 ![NXT Screen](screenshot-nxt-screen-en.png)
 
-If the NXT is in firmware mode (SAMBA), the top bar says so, but the app does not upload programs in that state.
+If the NXT is in firmware mode (SAMBA), the brick status says so, but the app does not upload programs in that state.
 
 ![NXC mode](screenshot-nxc-en.png)
 
@@ -360,7 +368,7 @@ If the NXT is in firmware mode (SAMBA), the top bar says so, but the app does no
 
 | Button | What it does | nqc command |
 | --- | --- | --- |
-| Run (Brick utilities) | Runs the program already on the brick, sending nothing. | `-run` |
+| Run program | Runs the program already on the brick, sending nothing. | `-run` |
 | Clear brick | Deletes all programs and the datalog from the brick. | `-clear` |
 | Datalog | Downloads the data log your program recorded and shows it in the console. **Save datalog…**, next to **Clear**, then writes it to a CSV file for a spreadsheet. | `-datalog_full` |
 | IR near | Sets the tower to short range. | `-near` |
@@ -387,11 +395,11 @@ Besides the target, port and slot, the panel has **Editor theme** (dark or light
 
 ## 8. Console and command line
 
-**Console.** Shown under the editor (**>_** hides it). Every command appears prefixed with `$` and its output in colors: cyan for the command, green for success, red for errors, yellow for warnings and gray for details. **Clear** empties it. When `nqc` or `nbc` report an error with a line number, the app jumps to that line and highlights it.
+**Console.** Shown under the editor, open from the start (**>_** hides it). Every command appears prefixed with `$` and its output in colors: cyan for the command, green for success, red for errors, yellow for warnings and gray for details. **Clear** empties it. When `nqc` or `nbc` report an error with a line number, the app jumps to that line and highlights it.
 
-**Command line.** The bottom row of the settings panel. Its prefix (`nqc` or `nbc`, depending on the mode) is already written; you add the arguments and press **Run**. Use it for any option the interface has no button for, for example `-firmware fast.lgo`, `-sleep 5` or `-pgm 3 -run`. The ↑ and ↓ keys walk through previous commands.
+**Command line.** The last row of the settings. Its prefix (`nqc` or `nbc`, depending on the mode) is already written; you add the arguments and press **Run**. Use it for any option the interface has no button for, for example `-firmware fast.lgo`, `-sleep 5` or `-pgm 3 -run`. The ↑ and ↓ keys walk through previous commands.
 
-**Time limits.** Every command has a 90-second limit; the firmware transfer, 7 minutes. If time runs out, the app stops the command and says so. **Cancel** stops it earlier.
+**Time limits.** Every command has a 90-second limit; the firmware transfer, 7 minutes. If time runs out, the app stops the command and says so. **Stop** stops it earlier.
 
 **Changing mode.** When you switch between NQC and NXC, if the editor still has the untouched starter program, the app puts the starter program of the other language. Your own code is never replaced.
 
@@ -415,7 +423,7 @@ If none of this solves it, open an issue on the GitHub repository or write in th
 
 ## 10. Language, settings and links
 
-**Language.** The **EN / ES** switch on the dashboard, or the selector in the top bar, switches the whole interface between English and Español instantly. The first time, the app picks the system language and remembers your choice.
+**Language.** The **EN / ES** switch on the dashboard, or **Language** in the settings, switches the whole interface between English and Español instantly. The first time, the app picks the system language and remembers your choice.
 
 **New versions.** When it starts, the app asks GitHub for the latest release. If there is a newer one, **Version X available** appears in the top left corner of the dashboard; **Check for updates** in About asks again whenever you like. Both only open the download page: nothing is downloaded or installed by itself, and to update you install the new version the same way as the first one. The request carries nothing about you or your programs (GitHub sees your IP address, as with any visit), and with no connection the app simply stays quiet. It uses `curl`, which macOS and most Linux systems already have.
 
@@ -423,7 +431,7 @@ If none of this solves it, open an issue on the GitHub repository or write in th
 
 **Omarchy theme.** On Omarchy the app follows the system theme colors live.
 
-**About.** The brick icon opens a window with the version, the license (MIT) and the author, Jim Bolaños.
+**About.** **About BrickCode Studio** in the ⋮ menu (or **ABOUT** on the dashboard) shows the version, the license (MIT) and the author, Jim Bolaños.
 
 **Links.**
 
@@ -435,7 +443,7 @@ BrickCode Studio is not affiliated with LEGO. LEGO, Mindstorms, RCX, Scout and N
 
 ## 11. The block editor
 
-Prefer dragging blocks to typing? **BLOCKS** in the bottom bar asks which editor you want (RCX / Scout, Spybot, NXT, or one of the Pybricks editors of section 12), and the **Block editor** button in the settings drawer opens the one for the current mode and target; both open it in Chrome or Chromium, or in your usual browser if neither is installed. It is one self-contained page: Blockly, the palette and the icons are all inside it, so it works with no network.
+Prefer dragging blocks to typing? **BLOCKS** on the dashboard asks which editor you want (RCX / Scout, Spybot, NXT, or one of the Pybricks editors of section 12), and **Blocks** at the bottom of the editor screen opens the one for the current mode and target; both open it in Chrome or Chromium, or in your usual browser if neither is installed. It is one self-contained page: Blockly, the palette and the icons are all inside it, so it works with no network.
 
 It writes **NQC** for the RCX and Scout or **NXC** for the NXT, and the switch at the top right chooses which. The app passes the language it is already on, so it usually comes up right.
 

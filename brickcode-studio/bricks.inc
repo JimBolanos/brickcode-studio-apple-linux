@@ -106,9 +106,12 @@ static void bk_begin(cairo_t *cr, int w, int h, double dw, double dh) {
  * x0..x1 and y0..y1 are what the drawing actually covers, measured, not the
  * round numbers it was laid out in. */
 #define BK_H 266.0
+static double bk_scale_n(int w, int h, double y0, double y1) {
+    return MIN(w / 210.0, h / 272.0) * BK_SCALE * (BK_H / (y1 - y0));
+}
 static void bk_begin_n(cairo_t *cr, int w, int h,
                        double x0, double x1, double y0, double y1) {
-    double s = MIN(w / 210.0, h / 272.0) * BK_SCALE * (BK_H / (y1 - y0));
+    double s = bk_scale_n(w, h, y0, y1);
     cairo_translate(cr, w / 2.0, h / 2.0);
     cairo_scale(cr, s, s);
     cairo_translate(cr, -(x0 + x1) / 2, -(y0 + y1) / 2);

@@ -23,6 +23,17 @@ with open(MEDIA, "rb") as fh:
     sprite = base64.b64encode(fh.read()).decode("ascii")
 html = html.replace("__SPRITES_DATA_URI__", "data:image/svg+xml;base64," + sprite)
 
+# the shared look (blocks/skin.css), with its font inside
+with open(os.path.join(HERE, "skin.css"), encoding="utf-8") as fh:
+    skin = fh.read()
+with open(os.path.join(HERE, "..", "brickcode-studio", "Orbitron-ExtraBold.ttf"), "rb") as fh:
+    font = base64.b64encode(fh.read()).decode("ascii")
+skin = skin.replace("../brickcode-studio/Orbitron-ExtraBold.ttf", "data:font/ttf;base64," + font)
+SKIN_TAG = '<link rel="stylesheet" href="skin.css">'
+if SKIN_TAG not in html:
+    raise SystemExit("no encuentro " + SKIN_TAG)
+html = html.replace(SKIN_TAG, "<style>\n" + skin + "</style>")
+
 # 2. Blockly itself (and the Spanish messages, when the page asks for them)
 for tag, name in (
     ('<script src="blockly.min.js"></script>', "blockly.min.js"),
