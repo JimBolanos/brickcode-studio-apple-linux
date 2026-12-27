@@ -26,6 +26,18 @@ On a Mac, `macos/install-mac.sh` builds `nqc` and `nbc` from source and
 installs everything under `~/.local/brickcode`. The compilers end up in
 `~/.local/brickcode/bin`, which is where the test suite expects to find them.
 
+## Keeping Blockly up to date
+
+At the start of any work on the block editors, compare the vendored Blockly
+(`blocks/blockly.min.js`, 13.4.0 when this was written) with
+`npm view blockly version`, and tell Jim if there is a newer release. Update
+only when he says so, then rebuild and run every test, in `blocks/test` and
+`pybricks/test`.
+
+The generators read `arguments_`, an internal Blockly property: an update can
+change it without any error on the page. `blocks/test/myblock_inputs.py` is
+what catches that.
+
 ## The block editor
 
 `blocks/index.html` is the source. `blocks/brickcode-blocks.html` is
