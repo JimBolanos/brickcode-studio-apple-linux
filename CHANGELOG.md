@@ -20,6 +20,7 @@ All notable changes to BrickCode Studio. Dates are release dates.
   and the four buttons in it.
 - The **block editors** have the same toolbar style. The blocks and their
   colours are unchanged.
+- **A new app icon**, on the dashboard, in the block editors and on the desktop.
 
 ### Fixed
 

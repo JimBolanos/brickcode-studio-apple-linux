@@ -119,55 +119,43 @@ static void bk_begin_n(cairo_t *cr, int w, int h,
 
 /* The app's own icon, the same shapes as brickcode-studio.svg, drawn here
  * so the masthead needs neither librsvg nor an installed image file. */
-static void bk_ellipse(cairo_t *cr, const char *hex,
-                       double cx, double cy, double rx, double ry) {
-    cairo_save(cr);
-    cairo_new_path(cr);
-    cairo_translate(cr, cx, cy);
-    cairo_scale(cr, rx, ry);
-    cairo_arc(cr, 0, 0, 1, 0, 2 * G_PI);
-    cairo_restore(cr);
-    bk_hex(cr, hex);
-    cairo_fill(cr);
-}
-
 static void bk_draw_logo(cairo_t *cr, int w, int h) {
     cairo_save(cr);
     double s = MIN(w, h) / 512.0;
     cairo_translate(cr, (w - 512 * s) / 2, (h - 512 * s) / 2);
     cairo_scale(cr, s, s);
 
-    cairo_pattern_t *g = cairo_pattern_create_linear(0, 0, 0, 512);
-    cairo_pattern_add_color_stop_rgb(g, 0, 0x1C / 255.0, 0x2A / 255.0, 0x4A / 255.0);
-    cairo_pattern_add_color_stop_rgb(g, 1, 0x12 / 255.0, 0x1A / 255.0, 0x30 / 255.0);
-    bk_rrect(cr, 0, 0, 512, 512, 112.64);
-    cairo_set_source(cr, g);
+    bk_fill(cr, "#14161B", 8, 8, 496, 496, 112);     /* the tile */
+    bk_rrect(cr, 76, 76, 360, 360, 64);              /* turquoise frame */
+    bk_hex(cr, "#14C8B4");
+    cairo_set_line_width(cr, 20);
+    cairo_stroke(cr);
+
+    bk_fill(cr, "#F4F6F8", 124, 124, 264, 164, 30);  /* the face */
+    bk_fill(cr, "#14161B", 188, 168, 28, 34, 9);
+    bk_fill(cr, "#14161B", 296, 168, 28, 34, 9);
+    cairo_new_path(cr);                              /* smile */
+    cairo_move_to(cr, 198, 232);
+    cairo_curve_to(cr, 236.7, 260, 275.3, 260, 314, 232);
+    cairo_set_line_width(cr, 18);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    cairo_stroke(cr);
+
+    cairo_arc(cr, 164, 362, 34, 0, 2 * G_PI);        /* ring, square, play */
+    bk_hex(cr, "#0085F3");
+    cairo_set_line_width(cr, 16);
+    cairo_stroke(cr);
+    bk_fill(cr, "#14C8B4", 222, 328, 68, 68, 18);
+    cairo_new_path(cr);
+    cairo_move_to(cr, 332, 328);
+    cairo_line_to(cr, 386, 362);
+    cairo_line_to(cr, 332, 396);
+    cairo_close_path(cr);
+    bk_hex(cr, "#00B044");
+    cairo_set_line_width(cr, 12);                    /* round corners */
+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+    cairo_stroke_preserve(cr);
     cairo_fill(cr);
-    cairo_pattern_destroy(g);
-
-    bk_fill(cr, "#787E88", 66, 92, 380, 340, 44);
-    bk_fill(cr, "#DEE2E8", 66, 84, 380, 336, 44);
-    bk_fill(cr, "#F4F6FA", 80, 92, 352, 20, 10);
-    bk_fill(cr, "#3C4048", 112, 128, 288, 138, 16);
-    bk_fill(cr, "#96B08C", 122, 138, 268, 118, 10);
-
-    bk_fill(cr, "#223422", 196, 170, 22, 22, 3);
-    bk_fill(cr, "#223422", 296, 170, 22, 22, 3);
-    bk_fill(cr, "#223422", 196, 214, 108, 12, 5);
-    bk_fill(cr, "#223422", 184, 200, 16, 14, 5);
-    bk_fill(cr, "#223422", 300, 200, 16, 14, 5);
-
-    bk_fill(cr, "#464C58", 112, 292, 64, 48, 12);
-    bk_fill(cr, "#464C58", 336, 292, 64, 48, 12);
-    bk_fill(cr, "#464C58", 180, 362, 152, 30, 12);
-
-    bk_ellipse(cr, "#FA8C14", 256, 316, 46, 34);
-    bk_ellipse(cr, "#FFB046", 256, 310, 32, 18);
-
-    bk_fill(cr, "#282C34", 112, 404, 52, 20, 6);
-    bk_fill(cr, "#282C34", 176, 404, 52, 20, 6);
-    bk_fill(cr, "#282C34", 240, 404, 52, 20, 6);
-    bk_fill(cr, "#282C34", 304, 404, 52, 20, 6);
 
     cairo_restore(cr);
 }
