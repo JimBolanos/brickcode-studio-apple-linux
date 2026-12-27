@@ -2,7 +2,7 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
-## Unreleased
+## 2.6.2 — 2026-12-26
 
 ### Fixed
 
