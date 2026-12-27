@@ -2,6 +2,18 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## Unreleased
+
+### Fixed
+
+- **My Blocks with inputs** lost them in every block editor: the function came
+  out as `def go():` while the call still sent its values, so it failed (the
+  current Blockly no longer has `getVars()`). NQC, NXC and Pybricks declare
+  them again.
+- **Pybricks**: a My Block that sets or changes a variable of the program now
+  declares it `global`. Before, `change` stopped the program with an error and
+  `set` changed a copy.
+
 ## 2.6.1 — 2026-12-26
 
 ### Added
