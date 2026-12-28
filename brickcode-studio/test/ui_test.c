@@ -5,6 +5,7 @@
 #define main app_main
 #include "../brickcode-studio.c"
 #undef main
+#include <glib/gstdio.h>
 
 static int fails;
 #define CHECK(c) do { if (!(c)) { fails++; printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
@@ -108,6 +109,41 @@ static void check_screen_keys(void) {
     cairo_surface_destroy(img);
 }
 
+/* Datalog is also in the console bar, beside Clear: one press reads the RCX
+ * through a stand-in nqc and the two Save buttons appear next to it. */
+static void check_datalog_button(GtkWidget *win) {
+    char *bin = g_dir_make_tmp("dlog-XXXXXX", NULL);
+    char *fake = g_build_filename(bin, "nqc", NULL);
+    g_file_set_contents(fake, "#!/bin/sh\necho 'Sensor 1: 45'\n", -1, NULL);
+    g_chmod(fake, 0755);
+    char *old = g_strdup(g_getenv("PATH"));
+    char *path = g_strdup_printf("%s:%s", bin, old);
+    g_setenv("PATH", path, TRUE);
+
+    CHECK(SHOWN("datalog-read"));
+    CLICK(W("console-toggle"));
+    CHECK(!SHOWN("console-text"));
+    CLICK(W("datalog-read"));
+    CHECK(SHOWN("console-text"));               /* the data has to be seen */
+    CHECK(SHOWN("save-csv"));
+    CHECK(SHOWN("save-text"));
+
+    GtkWidget *target = W("target");            /* only an RCX has a datalog */
+    CHECK(target != NULL);
+    for (guint i = 0; target && i < 4; i++) {
+        gtk_drop_down_set_selected(GTK_DROP_DOWN(target), i);
+        settle();
+        CHECK(SHOWN("datalog-read") == (i < 2));
+    }
+    if (target) gtk_drop_down_set_selected(GTK_DROP_DOWN(target), 0);
+    settle();
+
+    g_setenv("PATH", old, TRUE);
+    g_remove(fake);
+    g_rmdir(bin);
+    g_free(path); g_free(old); g_free(fake); g_free(bin);
+}
+
 static void run_checks(GtkApplication *app) {
     GtkWidget *win = GTK_WIDGET(gtk_application_get_active_window(app));
     settle();
@@ -169,11 +205,13 @@ static void run_checks(GtkApplication *app) {
     check_tool_window(win, "tools-nqc", "Remote");
     check_tool_window(win, "tools-nqc", "VLL");
     check_tool_window(win, "tools-nqc", "Firmware…");
+    check_datalog_button(win);
 
     /* NXC: port at the bottom, NXT tools and settings */
     CLICK(button(win, "NXC  ·  NXT") ? button(win, "NXC  ·  NXT") : button(win, MODES[1].name));
     CHECK(SHOWN("port"));
     CHECK(!SHOWN("slot"));
+    CHECK(!SHOWN("datalog-read"));
     static const char *const nxt[] = { "NXT Explorer", "NXT Screen", "NXT datalog",
         "Test NXT", "Test tools", NULL };
     CHECK(has_buttons(W("tools-nxc"), nxt));
@@ -242,6 +280,7 @@ static void run_checks(GtkApplication *app) {
         gtk_drop_down_set_selected(GTK_DROP_DOWN(lang), 1);
         settle();
         CHECK(W("tools-nqc") && button(W("tools-nqc"), "Ejecutar programa"));
+        CHECK(W("datalog-read") && button(W("datalog-read"), "Datalog"));   /* same name in both */
         CLICK(W("new-program"));
         CHECK(label(win, "sin título"));
         CLICK(button(win, "NQC  ·  RCX / Scout"));

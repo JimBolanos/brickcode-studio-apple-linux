@@ -65,8 +65,12 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 
 ## What's new
 
-The headlines of 2.9, 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
+The headlines of 2.10, 2.9, 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
+
+**2.10.0 — Datalog in the console bar.** With the RCX chosen, **Datalog**, next to
+**Clear**, reads the data log, and **Save CSV…** and **Save text…** appear beside
+it. It is still in the tools too.
 
 **2.9.0 — tabs, and the datalog as text.** Each program gets its own tab, and the
 tabs with a file come back next time. **Save text…** writes the datalog in the
@@ -616,6 +620,8 @@ La interfaz está en inglés y español (botón **EN / ES** en el panel o **Idio
 **Actualizar:** los pasos para macOS y Linux están en [Update](#update). Tus programas y ajustes se conservan.
 
 **Desinstalar:** los pasos para macOS y Linux están en [Uninstall](#uninstall). Tus programas no se borran.
+
+**Lo nuevo en la 2.10.0: Datalog en la barra de la consola.** Con el RCX elegido, **Datalog**, junto a **Limpiar**, lee el registro de datos, y al lado aparecen **Guardar CSV…** y **Guardar texto…**. También sigue en las herramientas.
 
 **Lo nuevo en la 2.9.0: pestañas y el registro como texto.** Cada programa tiene su pestaña, y las que tienen archivo vuelven la próxima vez. **Guardar texto…** escribe el registro de datos en el formato de `nqc -datalog_full` y BricxCC, junto a **Guardar CSV…**.
 

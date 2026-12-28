@@ -141,7 +141,7 @@ El programa ocupa la ventana, con la consola debajo. Se trabaja con un programa 
 | Sobre el editor | Botón del ladrillo | Estado del ladrillo: la torre RCX y el NXT. Su punto se pone verde cuando encuentra uno. |
 | Sobre el editor | Botón de la llave | Las herramientas (abajo). |
 | Sobre el editor | Botón del engranaje | Los ajustes: modelo, tema del editor, **Idioma** y, del lado del RCX, archivo de firmware, puerto de la torre y apagado automático; la línea de comandos. |
-| Encabezado de la consola | **>_** | Muestra u oculta la consola. A la izquierda está el último resultado (*Listo.*, errores o el progreso) y a la derecha **Guardar CSV…**, **Guardar texto…** (cuando ya se descargó un registro) y **Limpiar**. |
+| Encabezado de la consola | **>_** | Muestra u oculta la consola. A la izquierda está el último resultado (*Listo.*, errores o el progreso) y a la derecha **Datalog** (solo con el RCX), **Guardar CSV…** y **Guardar texto…** (cuando ya se descargó un registro) y **Limpiar**. |
 | Abajo a la izquierda | **Código** / **Bloques** | **Bloques** abre en el navegador el editor de bloques del lenguaje y modelo actuales (sección 11). |
 | Abajo a la derecha | Programa (NQC) o puerto (NXC) | La ranura de programa del RCX, o **USB** / **Bluetooth** para el NXT. |
 | Abajo a la derecha | **Descargar**, en azul | Compila y envía el programa sin ejecutarlo. |
@@ -227,8 +227,8 @@ task main()
 ```
 
 1. Ejecútalo y espera el sonido.
-2. Apunta el RCX a la torre y pulsa **Registro de datos** (en las herramientas). La consola muestra cada dato con su origen, por ejemplo `Sensor 1: 45`.
-3. Pulsa **Guardar CSV…** o **Guardar texto…**, junto a **Limpiar**, y elige dónde guardar el archivo.
+2. Apunta el RCX a la torre y pulsa **Datalog**, junto a **Limpiar** (también está en las herramientas, como **Registro de datos**). La consola muestra cada dato con su origen, por ejemplo `Sensor 1: 45`.
+3. Pulsa **Guardar CSV…** o **Guardar texto…**, que aparecen al lado, y elige dónde guardar el archivo.
 
 ![El registro de datos y los botones para guardarlo](screenshot-datalog-es.png)
 

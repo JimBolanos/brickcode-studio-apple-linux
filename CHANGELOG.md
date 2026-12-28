@@ -2,6 +2,15 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.10.0 — 2026-12-27
+
+### Added
+
+- **Datalog button in the console bar.** With the RCX chosen, **Datalog**, next
+  to **Clear**, downloads the data log and opens the console; **Save CSV…** and
+  **Save text…** appear beside it. **Datalog** in the tools (the wrench) still
+  works.
+
 ## 2.9.0 — 2026-12-27
 
 ### Added

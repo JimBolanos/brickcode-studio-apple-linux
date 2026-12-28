@@ -42,7 +42,7 @@
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.9.0"
+#define APP_VERSION  "2.10.0"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
@@ -307,6 +307,7 @@ typedef struct AppState {
     GArray *dlog;              /* DlogRow: the last datalog downloaded */
     gboolean dlog_capture;     /* the running command is that download */
     GtkWidget *dlog_button;    /* console header: there once there is data */
+    GtkWidget *dlog_read;      /* console header: downloads it, RCX only */
     GtkWidget *upd_button;     /* About: check, or download what was found */
     GtkWidget *upd_notice;     /* dashboard: only there when something is newer */
     UpdState upd_state;
@@ -620,6 +621,9 @@ static char *kf_str(GKeyFile *kf, const char *g, const char *k) {
  * Mode switching
  * --------------------------------------------------------------------- */
 
+static void dlog_read_refresh(AppState *st);
+static void toggle_console_cb(GtkButton *btn, gpointer user_data);
+
 static void apply_mode(AppState *st, Mode new_mode) {
     Mode old = st->mode;
     st->mode = new_mode;
@@ -636,6 +640,7 @@ static void apply_mode(AppState *st, Mode new_mode) {
     gtk_widget_set_visible(st->nqc_extra, new_mode == MODE_NQC);
     gtk_widget_set_visible(st->slot_box, new_mode == MODE_NQC);
     gtk_widget_set_visible(st->port_box, new_mode == MODE_NXC);
+    dlog_read_refresh(st);
     gtk_widget_set_visible(st->bt_revealer, new_mode == MODE_NXC);
 
     gtk_entry_set_placeholder_text(GTK_ENTRY(st->cmd_entry),
@@ -1865,6 +1870,14 @@ static void nqc_util_cb(GtkButton *btn, gpointer user_data) {
     g_ptr_array_add(args, (gpointer)flag);
     run_nqc(st, args, TIMEOUT_DEFAULT, "Command finished.", "Running command…");
     g_ptr_array_free(args, TRUE);
+}
+
+/* The console bar's Datalog: the same download as in Tools, with the console
+ * open so the entries are seen. */
+static void dlog_read_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    if (!gtk_widget_get_visible(st->console_panel)) toggle_console_cb(NULL, st);
+    nqc_util_cb(btn, st);
 }
 
 static void nqc_sleep_cb(GtkButton *btn, gpointer user_data) {
@@ -3126,12 +3139,19 @@ static void port_changed_cb(GObject *dropdown, GParamSpec *pspec,
     gtk_revealer_set_reveal_child(GTK_REVEALER(st->bt_revealer), sel == 1);
 }
 
+static void dlog_read_refresh(AppState *st) {
+    if (!st->dlog_read) return;
+    guint t = gtk_drop_down_get_selected(GTK_DROP_DOWN(st->target_dropdown));
+    gtk_widget_set_visible(st->dlog_read, st->mode == MODE_NQC && t < TARGET_SCOUT);
+}
+
 static void target_changed_cb(GObject *dropdown, GParamSpec *pspec,
                                gpointer user_data) {
     AppState *st = user_data;
     guint sel = gtk_drop_down_get_selected(GTK_DROP_DOWN(dropdown));
     if (sel < G_N_ELEMENTS(NQC_TARGETS))
         gtk_label_set_text(GTK_LABEL(st->target_note), NQC_TARGETS[sel].desc);
+    dlog_read_refresh(st);
 
     /* Still the untouched starter: give it the motors of the brick now chosen. */
     if (!st->buffer || st->mode != MODE_NQC) return;
@@ -5366,9 +5386,17 @@ static void activate(GtkApplication *app, gpointer user_data) {
 
     GtkWidget *head_end = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     st->dlog_button = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    st->dlog_read = (gtk_button_new_with_label)("Datalog");   /* not translated: short, and the same everywhere */
+    gtk_widget_set_name(st->dlog_read, "datalog-read");
+    gtk_widget_add_css_class(st->dlog_read, "browse-btn");
+    g_object_set_data(G_OBJECT(st->dlog_read), "nqc-flag", "-datalog_full");
+    g_signal_connect(st->dlog_read, "clicked", G_CALLBACK(dlog_read_cb), st);
+    gtk_box_append(GTK_BOX(head_end), st->dlog_read);
     GtkWidget *save_csv = gtk_button_new_with_label("Save CSV…");
     GtkWidget *save_text = gtk_button_new_with_label("Save text…");
     g_object_set_data(G_OBJECT(save_text), "text", "yes");
+    gtk_widget_set_name(save_csv, "save-csv");
+    gtk_widget_set_name(save_text, "save-text");
     GtkWidget *saves[] = { save_csv, save_text };
     for (int i = 0; i < 2; i++) {
         gtk_widget_add_css_class(saves[i], "browse-btn");
@@ -5392,6 +5420,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     target_names[G_N_ELEMENTS(NQC_TARGETS)] = NULL;
     st->target_dropdown = gtk_drop_down_new_from_strings(target_names);
     gtk_widget_add_css_class(st->target_dropdown, "settings-dd");
+    gtk_widget_set_name(st->target_dropdown, "target");
     st->target_note = gtk_label_new(NQC_TARGETS[0].desc);
     gtk_widget_add_css_class(st->target_note, "about-version");
     gtk_label_set_xalign(GTK_LABEL(st->target_note), 0.0);
@@ -5721,6 +5750,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     g_signal_connect(st->lang_dropdown, "notify::selected", G_CALLBACK(lang_changed_cb), st);
     g_signal_connect(st->port_dropdown, "notify::selected", G_CALLBACK(port_changed_cb), st);
     g_signal_connect(st->target_dropdown, "notify::selected", G_CALLBACK(target_changed_cb), st);
+    dlog_read_refresh(st);          /* the saved target may not be an RCX */
     g_signal_connect(st->theme_dropdown, "notify::selected", G_CALLBACK(theme_changed_cb), st);
     g_signal_connect(st->cmd_entry, "activate", G_CALLBACK(cmd_run_cb), st);
     g_signal_connect(btn_cmd_run, "clicked", G_CALLBACK(cmd_run_cb), st);

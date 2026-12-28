@@ -151,7 +151,7 @@ The program fills the window, with the console under it. You work on one program
 | Over the editor | Brick button | Brick status: the RCX tower and the NXT. Its dot turns green when one is found. |
 | Over the editor | Wrench button | The tools (below). |
 | Over the editor | Gear button | The settings: target, editor theme, **Language**, and on the RCX side firmware file, tower port, auto-shutoff; the command line. |
-| Console header | **>_** | Shows or hides the console. The last result (*Ready.*, errors or progress) is on the left, **Save CSV…**, **Save text…** (once a datalog is downloaded) and **Clear** on the right. |
+| Console header | **>_** | Shows or hides the console. The last result (*Ready.*, errors or progress) is on the left; on the right, **Datalog** (RCX only), **Save CSV…** and **Save text…** (once a datalog is downloaded) and **Clear**. |
 | Bottom left | **Code** / **Blocks** | **Blocks** opens the block editor for the current language and target in your browser (section 11). |
 | Bottom right | Program (NQC) or port (NXC) | The RCX program slot, or **USB** / **Bluetooth** for the NXT. |
 | Bottom right | Blue **Download** | Compiles and sends the program without running it. |
@@ -237,8 +237,8 @@ task main()
 ```
 
 1. **Run** it and wait for the sound.
-2. Point the RCX at the tower and press **Datalog** (tools). The console lists every entry with where it came from, such as `Sensor 1: 45`.
-3. Press **Save CSV…** or **Save text…**, next to **Clear**, and choose where to put the file.
+2. Point the RCX at the tower and press **Datalog**, next to **Clear** (it is also in the tools). The console lists every entry with where it came from, such as `Sensor 1: 45`.
+3. Press **Save CSV…** or **Save text…**, which appear beside it, and choose where to put the file.
 
 ![The datalog and the buttons that save it](screenshot-datalog-en.png)
 

@@ -150,7 +150,8 @@ READ, CLOSE; one handle per search, closed at the end). Test it with
 **Tabs** live in `tabs.inc`; the tab in front is in `st->buffer`,
 `current_file`, `mode` and `dirty`. Test them with `test/tabs_test.c`.
 
-**Datalog** runs `nqc -datalog_full`; `datalog.inc` reads its lines and writes
+**Datalog** (in Tools and, for the RCX, in the console bar: `datalog-read`)
+runs `nqc -datalog_full`; `datalog.inc` reads its lines and writes
 the CSV or the plain text. Test it with:
 
 ```
