@@ -68,6 +68,8 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 The headlines of 2.10, 2.9, 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
 
+**2.10.1 — fix:** changing between the RCX and the NXT no longer leaves the file of the other language open. And the [Windows edition](https://github.com/JimBolanos/brickcode-studio-win11#windows-on-arm) now works with the USB tower and the NXT on **Windows on ARM**.
+
 **2.10.0 — Datalog in the console bar.** With the RCX chosen, **Datalog**, next to
 **Clear**, reads the data log, and **Save CSV…** and **Save text…** appear beside
 it. It is still in the tools too.
@@ -620,6 +622,8 @@ La interfaz está en inglés y español (botón **EN / ES** en el panel o **Idio
 **Actualizar:** los pasos para macOS y Linux están en [Update](#update). Tus programas y ajustes se conservan.
 
 **Desinstalar:** los pasos para macOS y Linux están en [Uninstall](#uninstall). Tus programas no se borran.
+
+**2.10.1 — corrección:** al cambiar entre el RCX y el NXT ya no se queda abierto el archivo del otro lenguaje. Y la [edición de Windows](https://github.com/JimBolanos/brickcode-studio-win11/blob/main/README.es.md#windows-en-arm) ya funciona con la torre USB y el NXT en **Windows en ARM**.
 
 **Lo nuevo en la 2.10.0: Datalog en la barra de la consola.** Con el RCX elegido, **Datalog**, junto a **Limpiar**, lee el registro de datos, y al lado aparecen **Guardar CSV…** y **Guardar texto…**. También sigue en las herramientas.
 

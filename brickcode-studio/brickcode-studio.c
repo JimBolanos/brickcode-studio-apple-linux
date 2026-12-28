@@ -42,7 +42,7 @@
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.10.0"
+#define APP_VERSION  "2.10.1"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
@@ -624,6 +624,8 @@ static char *kf_str(GKeyFile *kf, const char *g, const char *k) {
 static void dlog_read_refresh(AppState *st);
 static void toggle_console_cb(GtkButton *btn, gpointer user_data);
 
+static void leave_foreign_file(AppState *st);      /* tabs.inc */
+
 static void apply_mode(AppState *st, Mode new_mode) {
     Mode old = st->mode;
     st->mode = new_mode;
@@ -647,6 +649,8 @@ static void apply_mode(AppState *st, Mode new_mode) {
         new_mode == MODE_NQC
           ? "any nqc arguments, e.g. -firmware firm0328.lgo  ·  -sleep 5  ·  ↑↓ for history"
           : "any nbc arguments, e.g. -firmfast firm0332.lgo  ·  -pgm 3 -run  ·  ↑↓ for history");
+
+    if (old != new_mode) leave_foreign_file(st);
 
     /* If the buffer still holds the other language's starter program,
      * swap in this language's starter. Never touch the user's own code. */

@@ -26,10 +26,18 @@ static void tab_free(gpointer p) {
     g_free(t);
 }
 
+/* What a program on disk is written for: its extension says so. */
+static Mode file_mode(const char *path, Mode otherwise) {
+    if (!path) return otherwise;
+    if (g_str_has_suffix(path, ".nqc") || g_str_has_suffix(path, ".nqh")) return MODE_NQC;
+    if (g_str_has_suffix(path, ".nxc") || g_str_has_suffix(path, ".nxh")) return MODE_NXC;
+    return otherwise;
+}
+
 static void tab_stash(AppState *st) {
     Tab *t = TAB(st, st->tab);
     t->file = g_steal_pointer(&st->current_file);
-    t->mode = st->mode;
+    t->mode = file_mode(t->file, st->mode);
     t->dirty = st->dirty;
 }
 
@@ -78,6 +86,18 @@ static void close_current_tab(AppState *st) {
 
 static void new_tab(AppState *st) {
     show_tab(st, add_tab(st));
+}
+
+/* The brick changed under a program of the other one, which its compiler
+ * cannot take: bring a tab of this language forward, or open one. */
+static void leave_foreign_file(AppState *st) {
+    if (file_mode(st->current_file, st->mode) == st->mode) return;
+    for (guint i = 0; i < st->tabs->len; i++)
+        if (i != st->tab && file_mode(TAB(st, i)->file, TAB(st, i)->mode) == st->mode) {
+            show_tab(st, i);
+            return;
+        }
+    new_tab(st);
 }
 
 static void new_file_cb(GtkButton *btn, gpointer user_data) {

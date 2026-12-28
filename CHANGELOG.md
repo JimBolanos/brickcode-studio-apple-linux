@@ -2,6 +2,13 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.10.1 — 2026-12-27
+
+### Fixed
+
+- After changing between the RCX and the NXT, the file of the other language
+  stayed open and did not compile. It now stays in its own tab.
+
 ## 2.10.0 — 2026-12-27
 
 ### Added

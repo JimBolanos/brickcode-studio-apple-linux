@@ -149,6 +149,29 @@ static void first_run(void) {
     CHECK(!open_path(st, latin1));
     CHECK(st->tabs->len == 1 && !st->current_file);
 
+    /* the NXT is never handed a .nqc, nor the RCX a .nxc */
+    CHECK(open_path(st, program));
+    set_mode(st, MODE_NXC);
+    settle();
+    CHECK(st->mode == MODE_NXC && !st->current_file && st->tabs->len == 2);
+    CLICK("tab-0");
+    CHECK(st->mode == MODE_NQC && file_is(program) && editor_is(TYPED));
+    set_mode(st, MODE_NXC);
+    settle();
+    CHECK(st->mode == MODE_NXC && !st->current_file && st->tabs->len == 2 && st->tab == 1);
+    set_mode(st, MODE_NQC);
+    settle();
+    CHECK(st->mode == MODE_NQC && !st->current_file && st->tabs->len == 2 && st->tab == 1);
+    CHECK(open_path(st, other));
+    set_mode(st, MODE_NQC);
+    settle();
+    CHECK(st->mode == MODE_NQC && !file_is(other));
+    while (st->tabs->len > 1) CLICK("close-tab-0");
+    CLICK("close-tab-0");
+    set_mode(st, MODE_NQC);
+    settle();
+    CHECK(st->tabs->len == 1 && !st->current_file && !st->dirty);
+
     /* closing the window asks for every unsaved tab */
     type(TYPED);
     CLICK("new-program");
