@@ -82,8 +82,13 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 
 ## What's new
 
-The headlines of 2.11, 2.10, 2.9, 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
+The headlines of 2.12, 2.11, 2.10, 2.9, 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
+
+**2.12.0 — Watch.** See the sensors and motors live, with the ports where they are
+on the brick: the RCX and the NXT from the app, the hubs, the EV3 and the WeDo 2.0
+from their block editors. New drawings of the RCX and the NXT. Tried with real
+bricks on Windows (not every hub) and, for the NXT, on a Mac.
 
 **2.11.0 — WeDo 2.0 and City Hub.** Two more cards, twelve on the dashboard.
 The **WeDo 2.0** block editor drives the hub from the computer over Bluetooth
@@ -664,6 +669,8 @@ La interfaz está en inglés y español (botón **EN / ES** en el panel o **Idio
 **Actualizar:** los pasos para macOS y Linux están en [Update](#update). Tus programas y ajustes se conservan.
 
 **Desinstalar:** los pasos para macOS y Linux están en [Uninstall](#uninstall). Tus programas no se borran.
+
+**Lo nuevo en la 2.12.0: Watch.** Los sensores y motores en vivo, con los puertos donde están en el ladrillo: el RCX y el NXT desde la app, los hubs, el EV3 y el WeDo 2.0 desde sus editores de bloques. Dibujos nuevos del RCX y el NXT. Probado con ladrillos reales en Windows (no con todos los hubs) y, el NXT, en una Mac.
 
 **Lo nuevo en la 2.11.0: WeDo 2.0 y City Hub.** Dos tarjetas más, doce en el panel. El editor de bloques del **WeDo 2.0** maneja el hub desde el computador por Bluetooth (el hub conserva el firmware de LEGO). El **City Hub** tiene su editor de bloques Pybricks. En un WeDo 2.0 real funcionaron el sensor de fuerza, el motor de tren, el motor mediano de SPIKE y guardar / abrir; el City Hub todavía no se ha probado con uno real. Los motores y sensores de otros sets gastan más energía: usa pilas nuevas, al 100 %.
 

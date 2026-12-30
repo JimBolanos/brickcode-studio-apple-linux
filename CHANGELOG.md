@@ -2,7 +2,7 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
-## Unreleased
+## 2.12.0 — 2026-12-30
 
 ### Added
 
@@ -20,6 +20,10 @@ All notable changes to BrickCode Studio. Dates are release dates.
 - **Watch** in the WeDo 2.0 editor: both ports, the hub button and the
   battery level, also while a program runs. Tried with a real WeDo 2.0 from
   the Windows app.
+
+### Changed
+
+- New drawings of the RCX and the NXT.
 
 ## 2.11.0 — 2026-12-29
 
