@@ -9,15 +9,17 @@ All notable changes to BrickCode Studio. Dates are release dates.
 - **Watch** in the Pybricks block editors (EV3, SPIKE Prime, Robot Inventor,
   Technic Hub, SPIKE Essential, City Hub): the sensors and motors on each port,
   live, while no program is running. It uses the hub's Python prompt and saves
-  nothing on the brick. Tried with a simulated hub; not yet on real hardware.
+  nothing on the brick. Tried on real hardware from the Windows app.
 
 - **Watch** in the app for the RCX (through the tower) and **NXT Watch** for
   the NXT (over USB): sensors and motors on each port, live. The sensor on a
   port is chosen from a list, since neither brick detects it. Tried with
-  simulated bricks; not yet on real hardware.
+  simulated bricks, with a real NXT on macOS, and with a real NXT and RCX on
+  Windows.
 
 - **Watch** in the WeDo 2.0 editor: both ports, the hub button and the
-  battery level, also while a program runs. Tried with a simulated hub.
+  battery level, also while a program runs. Tried with a real WeDo 2.0 from
+  the Windows app.
 
 ## 2.11.0 — 2026-12-29
 

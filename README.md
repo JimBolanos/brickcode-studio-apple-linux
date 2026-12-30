@@ -56,7 +56,9 @@ other block picks one by name:
 
 **Watch** shows what is on each port, live, with the ports where they are on the
 brick: the RCX and the NXT from the app, the hubs and the WeDo 2.0 from their
-block editors. These pictures use simulated bricks.
+block editors. It has been tried with real bricks: on Windows the NXT, the
+RCX, the WeDo 2.0 and the Pybricks editors, and NXT Watch also on a Mac. The
+pictures use simulated bricks.
 
 <p>
 <img src="docs/screenshot-watch-nxt-en.png" width="56%" alt="Watch on the NXT">
@@ -228,7 +230,7 @@ BrickCode Studio uses the **USB tower**. The older **serial tower** has not been
 - RCX tools: tower port detection, firmware sheet with a real progress bar, datalog (with export to CSV), IR range, auto-shutoff
 - NXT Explorer: files, battery and firmware over USB, and saving any file to the computer
 - NXT datalog: save the `.csv` files an NXC program recorded on the NXT
-- Watch (RCX) and NXT Watch: the sensors and motors on each port, live; the sensor type is chosen from a list (tried with simulated bricks, not yet on real hardware)
+- Watch (RCX) and NXT Watch: the sensors and motors on each port, live; the sensor type is chosen from a list (tried with a real NXT on macOS and Windows, and with a real RCX on Windows)
 - Visual block editor (**BLOCKS** on the dashboard, **Blocks** on the code screen, or the ⋮ menu): drag blocks instead of typing, in NQC or NXC, with a separate set of blocks for the Spybot. It opens in Chrome or Chromium (your usual browser if neither is installed), already set to the language of the program. Saved programs carry their blocks inside, so you can open them again and keep building — see [`blocks`](blocks).
 - NXT Screen: the NXT display shown live on the computer over USB, drawn as the NXT brick, with clickable buttons (◀ Enter ▶ Exit) and keyboard keys to move through the NXT menus. Tested on macOS (Mac mini M4 with an NXT); still in testing on Linux.
 - Remote (RCX): the buttons of the LEGO IR remote (messages, motors A/B/C, programs P1-P5, stop, sound), sent with `nqc`. The motor buttons run the motor while held, like the real remote. The installers patch nqc at build time so it does not wait for a reply the RCX never sends to remote commands (needed for the motor to keep running). Tested on a Mac mini M4 with an RCX 2.0.

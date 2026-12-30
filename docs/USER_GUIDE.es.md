@@ -264,7 +264,7 @@ El RCX necesita su firmware, debe estar encendido y apuntando a la torre, y el *
 
 ### Watch: el RCX en vivo
 
-**Watch** (herramientas) muestra por la torre los tres sensores (1 a 3), las tres salidas de motor (A a C) y la batería del RCX: deja el ladrillo apuntando a la torre. El RCX no sabe qué sensor tiene conectado, así que se elige en la lista de cada tarjeta, o se deja **como está** para leer lo que puso el último programa. De un motor muestra si está encendido, la dirección y la potencia, no los grados. El infrarrojo es lento: los valores cambian más o menos cada segundo o más. Elegir un tipo de sensor cambia ese ajuste en el ladrillo. Todavía no lee el Scout ni el Spybot. Probado con un RCX simulado, aún no con uno real.
+**Watch** (herramientas) muestra por la torre los tres sensores (1 a 3), las tres salidas de motor (A a C) y la batería del RCX: deja el ladrillo apuntando a la torre. El RCX no sabe qué sensor tiene conectado, así que se elige en la lista de cada tarjeta, o se deja **como está** para leer lo que puso el último programa. De un motor muestra si está encendido, la dirección y la potencia, no los grados. El infrarrojo es lento: los valores cambian más o menos cada segundo o más. Elegir un tipo de sensor cambia ese ajuste en el ladrillo. Todavía no lee el Scout ni el Spybot. Probado con un RCX real en la app de Windows; en macOS y Linux, por ahora solo con uno simulado.
 
 ![Watch con un RCX (simulado)](screenshot-watch-rcx-es.png)
 
@@ -359,7 +359,7 @@ Cierra el archivo en tu programa (`CloseFile`) antes de leerlo. Si la app dice q
 
 ![Pantalla del NXT](screenshot-nxt-screen-es.png)
 
-**NXT Watch** (herramientas) muestra por el cable USB los motores A a C (grados girados, y la potencia mientras corren), los sensores 1 a 4 y la batería, cada uno donde está en el ladrillo. El NXT no sabe qué sensor tiene conectado, así que se elige en la lista de cada tarjeta (contacto, luz, sonido, ultrasónico o el sensor de color del NXT 2.0), o se deja **como está**. Lee mientras no corre ningún programa; si hay uno, ofrece detenerlo. Probado con un NXT simulado, aún no con uno real.
+**NXT Watch** (herramientas) muestra por el cable USB los motores A a C (grados girados, y la potencia mientras corren), los sensores 1 a 4 y la batería, cada uno donde está en el ladrillo. El NXT no sabe qué sensor tiene conectado, así que se elige en la lista de cada tarjeta (contacto, luz, sonido, ultrasónico o el sensor de color del NXT 2.0), o se deja **como está**. Lee mientras no corre ningún programa; si hay uno, ofrece detenerlo. Probado con un NXT real en macOS y en la app de Windows; en Linux todavía no.
 
 ![NXT Watch (simulado)](screenshot-watch-nxt-es.png)
 
@@ -509,7 +509,7 @@ El programa queda guardado en el ladrillo con el nombre del proyecto (el de **Sa
 
 ### Watch: sensores y motores en vivo
 
-**Watch**, el botón junto al nombre del hub debajo del Python, muestra lo que hay conectado en cada puerto, con su valor, mientras no corre ningún programa: ángulo y velocidad del motor, color o luz reflejada (se elige en la tarjeta), distancia, fuerza, contacto y giroscopio, y en los hubs la inclinación, el giro y la batería. No guarda nada en el ladrillo. **Run** lo cierra y corre tu programa; si ya hay un programa corriendo, Watch pregunta antes de detenerlo.
+**Watch**, el botón junto al nombre del hub debajo del Python, muestra lo que hay conectado en cada puerto, con su valor, mientras no corre ningún programa: ángulo y velocidad del motor, color o luz reflejada (se elige en la tarjeta), distancia, fuerza, contacto y giroscopio, y en los hubs la inclinación, el giro y la batería. No guarda nada en el ladrillo. **Run** lo cierra y corre tu programa; si ya hay un programa corriendo, Watch pregunta antes de detenerlo. Probado con hardware real desde la app de Windows, aunque no con todos los hubs.
 
 ![Watch en un hub SPIKE Prime (simulado)](screenshot-watch-hub-en.png)
 
@@ -602,7 +602,7 @@ un hub real está en [`wedo`](../wedo).
 **Watch**, junto al nombre del hub, muestra los dos puertos en grande: qué hay
 conectado, su lectura o la potencia del motor, el botón del hub y la carga de las
 baterías leída al conectar. Sigue actualizándose mientras corre un programa.
-Probado con un hub simulado, aún no con uno real.
+Probado con un WeDo 2.0 real desde la app de Windows.
 
 ![Watch en el WeDo 2.0 (simulado)](screenshot-watch-wedo-en.png)
 

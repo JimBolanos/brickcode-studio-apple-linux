@@ -274,7 +274,7 @@ The RCX needs its firmware, must be on and pointing at the tower, and **Target**
 
 ### Watch: the RCX live
 
-**Watch** (tools) shows the three sensors (1 to 3) and the three motor outputs (A to C) of the RCX, and its battery, through the tower: keep the brick pointing at it. The RCX cannot tell which sensor is plugged in, so choose it in the list on each card, or leave **as it is** to read what the last program set. A motor shows whether it is on, its direction and power, not degrees. Infrared is slow, so the values change about once a second or slower. Choosing a sensor type changes that setting on the brick. It does not read the Scout or the Spybot yet. Tried with a simulated RCX, not yet with a real one.
+**Watch** (tools) shows the three sensors (1 to 3) and the three motor outputs (A to C) of the RCX, and its battery, through the tower: keep the brick pointing at it. The RCX cannot tell which sensor is plugged in, so choose it in the list on each card, or leave **as it is** to read what the last program set. A motor shows whether it is on, its direction and power, not degrees. Infrared is slow, so the values change about once a second or slower. Choosing a sensor type changes that setting on the brick. It does not read the Scout or the Spybot yet. Tried with a real RCX in the Windows app; on macOS and Linux only with a simulated one so far.
 
 ![Watch with an RCX (simulated)](screenshot-watch-rcx-en.png)
 
@@ -369,7 +369,7 @@ Close the file in your program (`CloseFile`) before reading it. If the NXT says 
 
 ![NXT Screen](screenshot-nxt-screen-en.png)
 
-**NXT Watch** (tools) shows, over the USB cable, the motors A to C (degrees turned, and the power while they run), the sensors 1 to 4 and the battery, each where it is on the brick. The NXT cannot tell which sensor is plugged in, so choose it in the list on each card (touch, light, sound, ultrasonic or the NXT 2.0 color sensor), or leave **as it is**. It reads while no program is running; if one is, it offers to stop it. Tried with a simulated NXT, not yet with a real one.
+**NXT Watch** (tools) shows, over the USB cable, the motors A to C (degrees turned, and the power while they run), the sensors 1 to 4 and the battery, each where it is on the brick. The NXT cannot tell which sensor is plugged in, so choose it in the list on each card (touch, light, sound, ultrasonic or the NXT 2.0 color sensor), or leave **as it is**. It reads while no program is running; if one is, it offers to stop it. Tried with a real NXT on macOS and in the Windows app; not yet on Linux.
 
 ![NXT Watch (simulated)](screenshot-watch-nxt-en.png)
 
@@ -519,7 +519,7 @@ The program is stored on the brick under the project's name (the one from **Save
 
 ### Watch: sensors and motors live
 
-**Watch**, the button beside the hub's name under the Python, shows what is plugged into each port, with its value, while no program is running: motor angle and speed, colour or reflected light (pick it on the card), distance, force, touch and gyro, and on the hubs the tilt, yaw and battery. It saves nothing on the brick. **Run** closes it and runs your program; if a program is already running, Watch asks before stopping it.
+**Watch**, the button beside the hub's name under the Python, shows what is plugged into each port, with its value, while no program is running: motor angle and speed, colour or reflected light (pick it on the card), distance, force, touch and gyro, and on the hubs the tilt, yaw and battery. It saves nothing on the brick. **Run** closes it and runs your program; if a program is already running, Watch asks before stopping it. Tried on real hardware from the Windows app, though not with every hub.
 
 ![Watch on a SPIKE Prime hub (simulated)](screenshot-watch-hub-en.png)
 
@@ -610,8 +610,8 @@ batteries, at 100 %. What has been tried on a real hub is listed in
 
 **Watch**, beside the hub name, shows both ports large: what is plugged in, its
 reading or the motor power, the hub button and the battery level read on
-connecting. It keeps updating while a program runs. Tried with a simulated
-hub, not yet with a real one.
+connecting. It keeps updating while a program runs. Tried with a real WeDo 2.0
+from the Windows app.
 
 ![Watch on the WeDo 2.0 (simulated)](screenshot-watch-wedo-en.png)
 
