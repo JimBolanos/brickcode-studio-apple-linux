@@ -2,6 +2,21 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## 2.11.0 — 2026-12-29
+
+### Added
+
+- **WeDo 2.0 card and block editor.** The page runs the program on the
+  computer and drives the hub over Web Bluetooth (the hub cannot run
+  Pybricks): motors, movement, hub and Powered Up lights, sound, variables and
+  My Blocks, and the WeDo tilt and motion sensors, the BOOST colour sensor and
+  the SPIKE / Robot Inventor force sensor. It names the other motors, passes on
+  the hub's low voltage and high current warnings, and says when a port drops
+  while its motor is running. Projects are saved as `.wedo`.
+- **City Hub card and Pybricks block editor** (ports A and B). Motors run by
+  power, so the Powered Up train motor works; the angle blocks need a motor
+  with a rotation sensor.
+
 ## 2.10.1 — 2026-12-27
 
 ### Fixed

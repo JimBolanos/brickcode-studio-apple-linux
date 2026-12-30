@@ -42,7 +42,7 @@
 #include <stdlib.h>
 
 #define APP_NAME     "BrickCode Studio"
-#define APP_VERSION  "2.10.1"
+#define APP_VERSION  "2.11.0"
 #define BLOCKS_HTML  "brickcode-blocks.html"
 /* One copy per brick family, each pinned to its language, so the button for
  * the NXT can never land on the RCX editor. */
@@ -55,6 +55,8 @@
 #define TECHNIC_HTML "technic-blocks.html"
 #define BOOST_HTML "boost-blocks.html"
 #define ESSENTIAL_HTML "essential-blocks.html"
+#define CITY_HTML "city-blocks.html"
+#define WEDO_HTML "wedo-blocks.html"
 #define APP_FONT_FILE "Orbitron-ExtraBold.ttf"
 /* fontconfig exposes the typographic family, not the file name: the
  * ExtraBold face reports family "Orbitron" with style "ExtraBold",
@@ -826,9 +828,10 @@ static char *find_data_file(const char *subdir, const char *name,
 
 static char *blocks_html_path(const char *file) {
     char *p = find_data_file("blocks", file, "BRICKCODE_BLOCKS");
-    /* Installed, both editors sit in blocks/. In the source tree the EV3 one
-     * lives in its own folder beside it. */
+    /* Installed, all editors sit in blocks/. In the source tree the Pybricks
+     * and WeDo ones live in their own folders beside it. */
     if (!p) p = find_data_file("pybricks", file, NULL);
+    if (!p) p = find_data_file("wedo", file, NULL);
     return p;
 }
 
@@ -1081,6 +1084,26 @@ static void open_boost_cb(GtkButton *btn, gpointer user_data) {
     open_editor_in(st, BOOST_HTML, NULL,
                    "BOOST Move Hub block editor opened. Build the program, then "
                    "Connect hub and Run on hub. Opened in", TRUE);
+}
+
+/* The City Hub editor: ports A and B, motors driven by power, so the train
+ * motor works too. */
+static void open_city_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    open_editor_in(st, CITY_HTML, NULL,
+                   "City Hub block editor opened. Build the program, then "
+                   "Connect hub and Run on hub. Opened in", TRUE);
+}
+
+/* WeDo 2.0 cannot run Pybricks: its page runs the program on the computer
+ * and drives the hub over Bluetooth. */
+static void open_wedo_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    open_editor_in(st, WEDO_HTML, NULL,
+                   "WeDo 2.0 block editor opened. Build the program, then "
+                   "Connect hub and Run. Opened in", TRUE);
 }
 
 /* The SPIKE Essential hub: ports A and B, no screen or speaker of its own,
@@ -2924,7 +2947,9 @@ static void apply_omarchy_style(AppState *st) {
         ".bcard-spy   { background-image: radial-gradient(circle at 100%% 0%%, rgba(70, 140, 255, 0.35), rgba(70, 140, 255, 0) 55%%), linear-gradient(160deg, #2F62C8 0%%, #2C4A93 24%%, #3A3566 52%%, #2A2350 78%%, #1C1A38 100%%); }"
         ".bcard-essential { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 110, 190, 0.32), rgba(255, 110, 190, 0) 55%%), linear-gradient(160deg, #C2397F 0%%, #93346F 24%%, #533766 52%%, #302A58 78%%, #1E1D40 100%%); }"
         ".bcard-technic { background-image: radial-gradient(circle at 100%% 0%%, rgba(90, 210, 140, 0.30), rgba(90, 210, 140, 0) 55%%), linear-gradient(160deg, #3C8F5A 0%%, #2F6B57 24%%, #34475E 52%%, #2E2C55 78%%, #1F1D3E 100%%); }"
+        ".bcard-wedo { background-image: radial-gradient(circle at 100%% 0%%, rgba(120, 190, 255, 0.30), rgba(120, 190, 255, 0) 55%%), linear-gradient(160deg, #3A6FD8 0%%, #2F55B0 24%%, #2A3D7E 52%%, #222C58 78%%, #1A1E3C 100%%); }"
         ".bcard-boost { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 140, 50, 0.30), rgba(255, 140, 50, 0) 55%%), linear-gradient(160deg, #D9682A 0%%, #A04E3A 24%%, #5A3E5E 52%%, #2F2C5C 78%%, #1E1D40 100%%); }"
+        ".bcard-city { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 110, 110, 0.30), rgba(255, 110, 110, 0) 55%%), linear-gradient(160deg, #C8343C 0%%, #9C2E47 24%%, #5E2F52 52%%, #352752 78%%, #1F1C3C 100%%); }"
         ".bcard-spike { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 200, 20, 0.35), rgba(255, 200, 20, 0) 55%%), linear-gradient(160deg, #D9A400 0%%, #A86E10 22%%, #5E3F4E 52%%, #3A2A5C 78%%, #221D40 100%%); }"
         ".bcard-inventor { background-image: radial-gradient(circle at 100%% 0%%, rgba(20, 200, 180, 0.35), rgba(20, 200, 180, 0) 55%%), linear-gradient(160deg, #0E9C8E 0%%, #176F80 24%%, #243F6E 52%%, #2B2A5C 78%%, #1E1D40 100%%); }"
         ".bcard-ev3   { background-image: radial-gradient(circle at 0%% 100%%, rgba(40, 18, 48, 0.9), rgba(40, 18, 48, 0) 60%%), linear-gradient(135deg, #1A8C90 0%%, #2C4F78 20%%, #46397A 42%%, #5A34A0 68%%, #7243BE 100%%); }"
@@ -4518,6 +4543,8 @@ typedef struct { AppState *st; int mode; int target; } BrickPick;
 #define BRICK_TECHNIC 96
 #define BRICK_BOOST 95
 #define BRICK_ESSENTIAL 94
+#define BRICK_CITY 93
+#define BRICK_WEDO 92
 
 static void brick_picked_cb(GtkButton *b, gpointer data) {
     BrickPick *p = data;
@@ -4527,6 +4554,8 @@ static void brick_picked_cb(GtkButton *b, gpointer data) {
     if (p->mode == BRICK_TECHNIC) { open_technic_cb(b, p->st); return; }
     if (p->mode == BRICK_BOOST) { open_boost_cb(b, p->st); return; }
     if (p->mode == BRICK_ESSENTIAL) { open_essential_cb(b, p->st); return; }
+    if (p->mode == BRICK_CITY) { open_city_cb(b, p->st); return; }
+    if (p->mode == BRICK_WEDO) { open_wedo_cb(b, p->st); return; }
     /* One click answers what the toolbar switch and the Target dropdown
      * used to ask separately. */
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(p->st->seg_btn[p->mode]), TRUE);
@@ -4559,9 +4588,9 @@ static GtkWidget *brick_card(AppState *st, const char *css, const char *lang,
 
     GtkWidget *art = gtk_drawing_area_new();
     gtk_widget_set_vexpand(art, TRUE);
-    /* Two rows of five: the cards are less tall than when they all shared one
+    /* Two rows of six: the cards are less tall than when they all shared one
      * row, and the drawing still grows with the card. */
-    gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(art), 200);
+    gtk_drawing_area_set_content_width(GTK_DRAWING_AREA(art), 150);
     gtk_drawing_area_set_content_height(GTK_DRAWING_AREA(art), 150);
     gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(art), brick_draw_cb, draw, NULL);
     gtk_box_append(GTK_BOX(box), art);
@@ -4654,7 +4683,7 @@ static GtkWidget *home_screen(AppState *st) {
     gtk_widget_add_css_class(sub, "home-sub");
     gtk_box_append(GTK_BOX(page), sub);
 
-    /* Two rows of five: the bricks NQC and NXC program and the EV3 on top,
+    /* Two rows of six: the bricks NQC and NXC program, EV3 and WeDo on top,
      * the Powered Up hubs below. Within a row the cards are all one width
      * (homogeneous): otherwise each is as wide as its footer wants and the
      * drawings inside come out different sizes. */
@@ -4671,8 +4700,11 @@ static GtkWidget *home_screen(AppState *st) {
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-nxt", "NXC", "NXT",
         "USB or Bluetooth  ·  encoders", bk_draw_nxt, MODE_NXC, -1));
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-ev3", "PYBRICKS", "EV3",
-        "Blocks  ·  runs over USB or Bluetooth", bk_draw_ev3,
+        "Blocks  ·  USB or Bluetooth", bk_draw_ev3,
         BRICK_PYBRICKS, -1));
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-wedo", "BLOCKS", "WEDO 2.0",
+        "Hub  ·  runs over Bluetooth", bk_draw_wedo,
+        BRICK_WEDO, -1));
     gtk_box_append(GTK_BOX(page), row);
 
     row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14);
@@ -4682,6 +4714,9 @@ static GtkWidget *home_screen(AppState *st) {
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-boost", "PYBRICKS", "BOOST",
         "Move Hub  ·  runs over Bluetooth", bk_draw_boost,
         BRICK_BOOST, -1));
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-city", "PYBRICKS", "CITY",
+        "Hub  ·  runs over Bluetooth", bk_draw_city,
+        BRICK_CITY, -1));
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-essential", "PYBRICKS", "ESSENTIAL",
         "SPIKE hub  ·  runs over Bluetooth", bk_draw_essential,
         BRICK_ESSENTIAL, -1));
@@ -4908,8 +4943,8 @@ static GtkWidget *about_screen(AppState *st) {
     /* The two Pybricks editors run on the Pybricks firmware, which the user
      * installs with Pybricks' own tools: say so where people look first. */
     p = gtk_label_new(
-        "For the EV3, BOOST, Technic Hub, SPIKE and Robot\n"
-        "Inventor, build Pybricks programs with blocks and\n"
+        "For the EV3, BOOST, City, Technic Hub, SPIKE and\n"
+        "Robot Inventor, build Pybricks programs with blocks and\n"
         "send them over USB or Bluetooth. Those bricks\n"
         "run the Pybricks firmware, from Pybricks' own tools.");
     gtk_widget_add_css_class(p, "ab-k");
@@ -4924,9 +4959,9 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_box_append(GTK_BOX(uses), about_row("NQC targets", "RCX2 · RCX · Scout · Spy"));
     gtk_box_append(GTK_BOX(uses), about_row("NQC link", "IR tower (USB / serial)"));
     gtk_box_append(GTK_BOX(uses), about_row("NXC link", "USB (libusb) · Bluetooth on Linux"));
-    gtk_box_append(GTK_BOX(uses), about_row("Highlighting", "Custom (GRegex)"));
-    gtk_box_append(GTK_BOX(uses), about_row("Pybricks", "EV3 · BOOST · Technic · SPIKE · Inventor"));
+    gtk_box_append(GTK_BOX(uses), about_row("Pybricks", "EV3 · Powered Up · SPIKE · Inventor"));
     gtk_box_append(GTK_BOX(uses), about_row("Pybricks link", "USB · Bluetooth (Chrome)"));
+    gtk_box_append(GTK_BOX(uses), about_row("WeDo 2.0", "Blocks · Bluetooth (Chrome)"));
     gtk_box_append(GTK_BOX(uses), about_row("Pybricks compiler", "mpy-cross (WebAssembly)"));
     gtk_box_append(GTK_BOX(uses), about_row("Platforms", "Linux and macOS · GTK4"));
     gtk_box_append(GTK_BOX(left), uses);
@@ -4979,7 +5014,7 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_box_append(GTK_BOX(docs), doc_row(st, "dot-red", "Block editor",
         "Drag blocks instead of typing. Programs keep their blocks.",
         "!blocks"));
-    gtk_box_append(GTK_BOX(docs), doc_row(st, "dot-cyan", "EV3, BOOST, Technic, SPIKE, Robot Inventor",
+    gtk_box_append(GTK_BOX(docs), doc_row(st, "dot-cyan", "EV3, BOOST, City, Technic, SPIKE, Robot Inventor",
         "Pybricks blocks, sent to the brick over USB or Bluetooth.",
         "the-ev3-editor"));
     gtk_box_append(GTK_BOX(mid), docs);
@@ -5101,6 +5136,10 @@ static GtkWidget *bottom_nav(AppState *st) {
                                                     G_CALLBACK(open_pybricks_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("BOOST Move Hub  \u00b7  Pybricks blocks, run over Bluetooth",
                                                     G_CALLBACK(open_boost_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("City Hub  \u00b7  Pybricks blocks, run over Bluetooth",
+                                                    G_CALLBACK(open_city_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("WeDo 2.0  \u00b7  blocks, run over Bluetooth",
+                                                    G_CALLBACK(open_wedo_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("SPIKE Essential  \u00b7  Pybricks blocks, run over Bluetooth",
                                                     G_CALLBACK(open_essential_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("Technic Hub  \u00b7  Pybricks blocks, run over Bluetooth",
@@ -5196,6 +5235,10 @@ static void activate(GtkApplication *app, gpointer user_data) {
                                                  G_CALLBACK(open_pybricks_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (BOOST Move Hub)…",
                                                  G_CALLBACK(open_boost_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (City Hub)…",
+                                                 G_CALLBACK(open_city_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), menu_item("WeDo 2.0 block editor…",
+                                                 G_CALLBACK(open_wedo_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (SPIKE Essential)…",
                                                  G_CALLBACK(open_essential_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (Technic Hub)…",

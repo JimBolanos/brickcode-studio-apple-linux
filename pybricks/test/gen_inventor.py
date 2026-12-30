@@ -27,6 +27,7 @@ SPIKE = "file://" + os.path.join(os.path.dirname(HERE), "spike-blocks.html")
 TECHNIC = "file://" + os.path.join(os.path.dirname(HERE), "technic-blocks.html")
 BOOST = "file://" + os.path.join(os.path.dirname(HERE), "boost-blocks.html")
 ESSENTIAL = "file://" + os.path.join(os.path.dirname(HERE), "essential-blocks.html")
+CITY = "file://" + os.path.join(os.path.dirname(HERE), "city-blocks.html")
 bad = 0
 
 
@@ -497,6 +498,77 @@ def main():
             print("%-34s OK     EssentialHub, A-B, matriz 3x3, sin pantalla ni altavoz" % "SPIKE Essential page")
         br.close()
 
+        # ---- the City Hub page: ports A and B, motors without rotation
+        # sensors (train, WeDo) driven by power, no IMU, no Xbox controller
+        br = pw.chromium.launch()
+        page = br.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)[:200]))
+        page.goto(CITY)
+        page.wait_for_function("window.__ready === true")
+        ex = page.evaluate("window.__code()")
+        rex = run(ex)
+        ok_src = page.evaluate("x => window.__load(x)", xml(chain(
+            blk("pb_motor_on", {"PORT": "A"}, {"PCT": 40}),
+            blk("pb_motor_for", {"PORT": "A", "UNIT": "SEC"}, {"AMT": 1, "PCT": -60}),
+            blk("pb_m_stop", {"PORT": "A", "HOW": "stop"}),
+            blk("pb_motor_for", {"PORT": "B", "UNIT": "ROT"}, {"AMT": 1, "PCT": 50}),
+            blk("pb_motor_on", {"PORT": "B"}, {"PCT": 30}))))
+        r = run(ok_src)
+        move_src = page.evaluate("x => window.__load(x)", xml(chain(
+            blk("pb_move_speed", values={"PCT": 70}),
+            blk("pb_go_for", {"DIR": "FWD", "UNIT": "SEC"}, {"AMT": 1}),
+            blk("pb_spin_for", {"SIDE": "R", "UNIT": "SEC"}, {"AMT": 1}),
+            blk("pb_go_start", {"DIR": "REV"}),
+            blk("pb_move_stop"),
+            blk("pb_tank", values={"L": 20, "R": -20}))))
+        rm = run(move_src)
+        bad_src = page.evaluate("x => window.__load(x)", xml(chain(
+            blk("pb_mx_icon", {"ICON": "HEART"}), blk("pb_beep", values={"FREQ": 440, "MS": 100}),
+            if_('<block type="pb_up"><field name="SIDE">FRONT</field></block>'),
+            if_('<block type="pb_xb_button"><field name="BTN">A</field></block>'))))
+        opts = page.evaluate("""() => {
+            const w = Blockly.getMainWorkspace();
+            const o = (t, f) => w.newBlock(t).getField(f).getOptions().map(o => o[1]).join(',');
+            return [o('pb_motor_on', 'PORT'), o('pb_base_set', 'PAIR'), o('pb_go_for', 'UNIT')]; }""")
+        tb = page.evaluate("""() => JSON.stringify(Blockly.getMainWorkspace().options.languageTree)""")
+        problems = list(errors)
+        for src in (ex, ok_src, move_src):
+            got = page.evaluate("async s => { const r = await window.__compile(s); return [r.status, r.err.join(' ')]; }", src)
+            if got[0] != 0:
+                problems.append("mpy-cross: %s" % got[1])
+        if "hub = CityHub()" not in ex or "for the City Hub" not in ex or not rex["ok"]:
+            problems.append("example %s" % rex)
+        if not r["ok"] or "# ERROR" in ok_src or "motor_a = DCMotor(Port.A)" not in ok_src \
+                or "motor_b = Motor(Port.B)" not in ok_src or "motor_b.dc(30)" not in ok_src \
+                or "motor_b.run_angle(500, 360)" not in ok_src:
+            problems.append("motors %s\n%s" % (r, ok_src))
+        if [l for l in r["log"] if l[0] == "dc"] != [["dc", "A", 40], ["dc", "A", -60], ["dc", "B", 30]]:
+            problems.append("motor power %s" % r["log"])
+        got = [l for l in rm["log"] if l[0] == "dc"]
+        # the left motor is declared turning the other way, so its own duty is
+        # written unmirrored: forward is + on both
+        want = [["dc", "A", 70], ["dc", "B", 70], ["dc", "A", 70], ["dc", "B", -70],
+                ["dc", "A", -70], ["dc", "B", -70], ["dc", "A", 20], ["dc", "B", -20]]
+        if not rm["ok"] or got != want or "DriveBase" in move_src or "# ERROR" in move_src \
+                or "DCMotor(Port.A, Direction.COUNTERCLOCKWISE)" not in move_src:
+            problems.append("movement %s\n%s" % (rm, move_src))
+        for e in ("has no light matrix", "has no speaker", "has no tilt sensor inside",
+                  "cannot connect to an Xbox controller"):
+            if "# ERROR: the City Hub " + e not in bad_src:
+                problems.append("no error: " + e)
+        if opts != ["A,B", "AB,BA", "SEC"]:
+            problems.append("options %s" % opts)
+        for gone in ("pb_xb_", "pb_yaw", '"pb_up"', '"pb_tilt"', "pb_dev_xbox", "Xbox", "pb_beep",
+                     "pb_button", "pb_m_reset_all"):
+            if gone in tb:
+                problems.append("in the palette: " + gone)
+        if problems:
+            fail("City Hub page", "; ".join(problems))
+        else:
+            print("%-34s OK     CityHub, A+B, motores simples y de tren" % "City Hub page")
+        br.close()
+
         # ---- Run on hub, against a pretend hub. Profile 1.5 and later store
         # the program under the project's name, older ones as __main__.
         for page_url, profile, start_len, prog in ((PAGE, "1.5.0", 2, "main"),
@@ -505,6 +577,7 @@ def main():
                                                    (TECHNIC, "1.5.0", 2, "technic car"),
                                                    (BOOST, "1.5.0", 2, "vernie"),
                                                    (ESSENTIAL, "1.5.0", 2, "essential"),
+                                                   (CITY, "1.5.0", 2, "train"),
                                                    (PAGE, "1.3.0", 1, "__main__")):
             br = pw.chromium.launch()
             page = br.new_page()
@@ -545,7 +618,7 @@ def main():
                 problems.append("start %s" % w[-1])
             if "hello from the hub" not in res["out"]:
                 problems.append("stdout not shown")
-            label = "run on %s, %s, \"%s\"" % ({SPIKE: "SPIKE", TECHNIC: "Technic", BOOST: "BOOST", ESSENTIAL: "Essential"}.get(page_url, "hub"),
+            label = "run on %s, %s, \"%s\"" % ({SPIKE: "SPIKE", TECHNIC: "Technic", BOOST: "BOOST", ESSENTIAL: "Essential", CITY: "City"}.get(page_url, "hub"),
                                                 profile, prog)
             if problems:
                 fail(label, "; ".join(problems))

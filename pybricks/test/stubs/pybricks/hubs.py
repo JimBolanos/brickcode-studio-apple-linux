@@ -220,3 +220,12 @@ class MoveHub:
         self.light = _HubLight(); self.imu = _MoveIMU()
         self.buttons = _HubButtons(); self.battery = _Battery()
         LOG.append(("MoveHub",))
+
+
+class CityHub:
+    """pybricks-api hubs.CityHub: a light, a battery and one button (which
+    stops the program). No IMU, no light matrix, no speaker."""
+
+    def __init__(self):
+        self.light = _HubLight(); self.buttons = _HubButtons(); self.battery = _Battery()
+        LOG.append(("CityHub",))

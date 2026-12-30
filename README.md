@@ -4,7 +4,8 @@ A native GTK4 + C editor that brings classic robot bricks back to life, in one w
 
 - **NQC** for the RCX, the Scout and the Spybot (Spybotics), compiled and sent by `nqc`
 - **NXC** for the NXT (compiled by `nbc`; the app uploads and starts the program over USB with libusb)
-- **Pybricks Python** for the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub, written by block editors that also send the program to the brick, over USB or Bluetooth (on bricks running the [Pybricks](https://pybricks.com) firmware — see [Built on Pybricks](#built-on-pybricks))
+- **Pybricks Python** for the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub, the Robot Inventor hub and the City Hub, written by block editors that also send the program to the brick, over USB or Bluetooth (on bricks running the [Pybricks](https://pybricks.com) firmware — see [Built on Pybricks](#built-on-pybricks))
+- **Blocks** for the WeDo 2.0 hub, run from the computer over Bluetooth (the hub keeps its LEGO firmware) — see [WeDo 2.0 block editor](#wedo-20-block-editor)
 
 Write a program, press **F5**, and it compiles, downloads and runs on the brick —
 or drag blocks instead of typing, and the editor writes the NQC, NXC or Pybricks
@@ -50,6 +51,7 @@ other block picks one by name:
 </p>
 <p>
 <img src="docs/screenshot-blocks-essential-en.png" width="49%" alt="Pybricks block editor for the SPIKE Essential hub">
+<img src="docs/screenshot-blocks-city-en.png" width="49%" alt="Pybricks block editor for the City Hub">
 </p>
 
 <p>
@@ -65,8 +67,14 @@ Full guide: [English](docs/USER_GUIDE.en.md) · [Español](docs/USER_GUIDE.es.md
 
 ## What's new
 
-The headlines of 2.10, 2.9, 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
+The headlines of 2.11, 2.10, 2.9, 2.8 and 2.6, and of the 2.3, 2.4 and 2.5 lines before it. Every
 release, down to the small fixes, is in [CHANGELOG.md](CHANGELOG.md).
+
+**2.11.0 — WeDo 2.0 and City Hub.** Two more cards, twelve on the dashboard.
+The **WeDo 2.0** block editor drives the hub from the computer over Bluetooth
+(the hub keeps its LEGO firmware). The **City Hub** has a Pybricks block editor.
+On a real WeDo 2.0 hub the force sensor, the train motor, the SPIKE medium motor
+and save / open worked; the City Hub has not been tried with a real one yet.
 
 **2.10.1 — fix:** changing between the RCX and the NXT no longer leaves the file of the other language open. And the [Windows edition](https://github.com/JimBolanos/brickcode-studio-win11#windows-on-arm) now works with the USB tower and the NXT on **Windows on ARM**.
 
@@ -223,7 +231,7 @@ BrickCode Studio uses the **USB tower**. The older **serial tower** has not been
 | Ubuntu / Debian | `linux/install-debian.sh` run end to end on Ubuntu 24.04: nqc, nbc and the app all build, and both compilers produce working output. No brick was attached, so the tower is still untested there. |
 | Arch / Omarchy | Confirmed with RCX and NXT. |
 
-The Spybot has not been tested on a real one yet (the Scout was tested by COPERNICON), and neither has the SPIKE Essential hub. Feedback is welcome.
+The Spybot has not been tested on a real one yet (the Scout was tested by COPERNICON), and neither have the SPIKE Essential and City hubs. On the WeDo 2.0 hub only some motors and sensors have been tried: see [`wedo`](wedo). Feedback is welcome.
 
 **VLL** and **NXT Screen** are confirmed on macOS; on Linux they are still in testing.
 
@@ -522,6 +530,24 @@ The hub's light, tilt and yaw and Remote Control are there, and
 **Connect hub** and **Run on hub** send the program over Bluetooth like the
 other hubs. Tested against a simulated hub.
 
+## Pybricks block editor (City Hub)
+
+The **CITY** card, or **File → Pybricks block editor (City Hub)…**, opens
+[`pybricks/city-blocks.html`](pybricks) in Chrome or Chromium: the editor set
+up for `CityHub`, with ports **A and B**. The motor and movement blocks set a
+power, so the Powered Up train motor works too, and movement is timed in
+seconds. The angle blocks need a motor with a rotation sensor. The hub has no
+screen, speaker or tilt sensor. Tested against a simulated hub, not yet on a
+real one.
+
+## WeDo 2.0 block editor
+
+The **WEDO 2.0** card, or **File → WeDo 2.0 block editor…**, opens
+[`wedo/wedo-blocks.html`](wedo) in Chrome or Chromium. The WeDo 2.0 hub
+cannot run Pybricks, so the program runs in the page, which drives the hub
+over Bluetooth: keep the computer near the hub and the page open. **Connect
+hub**, then **Run** (F5). See [`wedo/README.md`](wedo/README.md).
+
 ## Pybricks block editor (BOOST Move Hub)
 
 The **BOOST** card, or **File → Pybricks block editor (BOOST Move Hub)…**,
@@ -613,15 +639,17 @@ See the [`examples`](examples) folder: `forward_and_back.nqc`, `counter_to_displ
 
 ## Español
 
-BrickCode Studio es un editor nativo para programar ladrillos clásicos: **NQC** (RCX, Scout, Spybot), **NXC** (NXT) y **Python de Pybricks** con bloques para el **EV3** y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor**.
+BrickCode Studio es un editor nativo para programar ladrillos clásicos: **NQC** (RCX, Scout, Spybot), **NXC** (NXT) y **Python de Pybricks** con bloques para el **EV3** y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime**, **Robot Inventor** y **City**. El hub **WeDo 2.0** se programa con bloques que corren en el computador y lo manejan por Bluetooth.
 Escribe el programa, pulsa **F5** y se compila, se descarga y se ejecuta en el ladrillo.
 La interfaz está en inglés y español (botón **EN / ES** en el panel o **Idioma** en los ajustes); los editores de bloques, por ahora, solo en inglés. La instalación es la misma de arriba.
 
-**Cómo se conecta cada ladrillo:** el RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; el ladrillo debe estar encendido, cerca de la torre y apuntando a ella). La app usa la torre USB; la torre serial aún no se ha probado. El NXT se programa con un **cable USB** directo al computador, sin torre. El **EV3** (con Pybricks 4) se programa por **cable USB** o **Bluetooth**, y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor** por **Bluetooth**, desde sus editores de bloques en Chrome o Chromium.
+**Cómo se conecta cada ladrillo:** el RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; el ladrillo debe estar encendido, cerca de la torre y apuntando a ella). La app usa la torre USB; la torre serial aún no se ha probado. El NXT se programa con un **cable USB** directo al computador, sin torre. El **EV3** (con Pybricks 4) se programa por **cable USB** o **Bluetooth**, y los hubs **BOOST**, **SPIKE Essential**, **Technic**, **SPIKE Prime** y **Robot Inventor** y **City** por **Bluetooth**, desde sus editores de bloques en Chrome o Chromium. El **WeDo 2.0** también va por **Bluetooth**, con su propio editor y sin cambiarle el firmware.
 
 **Actualizar:** los pasos para macOS y Linux están en [Update](#update). Tus programas y ajustes se conservan.
 
 **Desinstalar:** los pasos para macOS y Linux están en [Uninstall](#uninstall). Tus programas no se borran.
+
+**Lo nuevo en la 2.11.0: WeDo 2.0 y City Hub.** Dos tarjetas más, doce en el panel. El editor de bloques del **WeDo 2.0** maneja el hub desde el computador por Bluetooth (el hub conserva el firmware de LEGO). El **City Hub** tiene su editor de bloques Pybricks. En un WeDo 2.0 real funcionaron el sensor de fuerza, el motor de tren, el motor mediano de SPIKE y guardar / abrir; el City Hub todavía no se ha probado con uno real. Los motores y sensores de otros sets gastan más energía: usa pilas nuevas, al 100 %.
 
 **2.10.1 — corrección:** al cambiar entre el RCX y el NXT ya no se queda abierto el archivo del otro lenguaje. Y la [edición de Windows](https://github.com/JimBolanos/brickcode-studio-win11/blob/main/README.es.md#windows-en-arm) ya funciona con la torre USB y el NXT en **Windows en ARM**.
 

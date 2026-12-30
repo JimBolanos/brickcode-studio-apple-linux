@@ -16,6 +16,8 @@ One source, several pages:
                          angle; whole numbers only
   essential-blocks.html  the SPIKE Essential hub, data-hub="essential": ports
                          A and B, and the 3x3 colour light matrix
+  city-blocks.html       the City Hub, data-hub="city": ports A and B, motors
+                         driven by power, no IMU
 """
 
 import base64
@@ -32,7 +34,7 @@ MPY = os.path.join(HERE, "vendor", "mpy-cross")
 PAGES = (("ev3", "pybricks-blocks.html"), ("inventor", "inventor-blocks.html"),
          ("prime", "spike-blocks.html"), ("technic", "technic-blocks.html"),
          ("boost", "boost-blocks.html"),
-         ("essential", "essential-blocks.html"))
+         ("essential", "essential-blocks.html"), ("city", "city-blocks.html"))
 
 
 def read(path):

@@ -143,3 +143,24 @@ class ColorLightMatrix:
 
     def off(self):
         LOG.append(("matrix_off", self.port))
+
+
+class DCMotor:
+    """pybricks-api pupdevices.DCMotor: a motor without rotation sensors,
+    such as the train motor."""
+
+    def __init__(self, port, positive_direction=Direction.CLOCKWISE):
+        if positive_direction not in (Direction.CLOCKWISE, Direction.COUNTERCLOCKWISE):
+            raise TypeError("positive_direction must be a Direction")
+        self.port = _port(port)
+        LOG.append(("DCMotor", self.port, repr(positive_direction)))
+
+    def dc(self, duty):
+        _num("duty", duty, -100, 100)
+        LOG.append(("dc", self.port, duty))
+
+    def stop(self):
+        LOG.append(("stop", self.port))
+
+    def brake(self):
+        LOG.append(("brake", self.port))

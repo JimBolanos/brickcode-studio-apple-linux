@@ -10,7 +10,8 @@ It writes three languages. NQC and NXC are typed in the app and switched with th
 
 - **NQC** for the RCX, the Scout and the Spybot (Spybotics). `nqc` compiles the program and sends it through the USB tower (infrared).
 - **NXC** for the NXT. `nbc` compiles it and the app itself uploads it over USB, with no system driver.
-- **Pybricks Python** for the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub and the Robot Inventor hub, over USB or Bluetooth.
+- **Pybricks Python** for the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub, the Robot Inventor hub and the City Hub, over USB or Bluetooth.
+- **WeDo 2.0 blocks** for the WeDo 2.0 hub, run from the computer over Bluetooth (section 12).
 
 **What you need to connect.** The RCX, the Scout and the Spybot are programmed through the **LEGO USB Tower** (infrared; the serial tower has not been tested yet); the NXT is programmed with a **USB cable** straight to the computer. The EV3 and the hubs need the Pybricks firmware and **Chrome, Chromium or Edge** (section 12).
 
@@ -129,7 +130,7 @@ Along the bottom there are four entries:
 | --- | --- |
 | **HOME** | The dashboard. Pick a brick. |
 | **CODE** | The editor. This is the window described below. |
-| **BLOCKS** | Opens a small menu to pick the block editor (RCX / Scout NQC, Spybot NQC, NXT NXC, or Pybricks for the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime or Robot Inventor), then opens it in Chrome or Chromium. It is a door, not a screen: you stay where you were. See section 11. |
+| **BLOCKS** | Opens a small menu to pick the block editor (RCX / Scout NQC, Spybot NQC, NXT NXC, or Pybricks for the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime, Robot Inventor or City Hub, or the WeDo 2.0 blocks), then opens it in Chrome or Chromium. It is a door, not a screen: you stay where you were. See section 11. |
 | **ABOUT** | What the app is, what it uses, the documentation and the links. |
 
 The four entries are on the dashboard and on About. The editor screen has its own bars instead.
@@ -486,6 +487,7 @@ Six cards of the dashboard open a block editor that writes **Pybricks Python** a
 | TECHNIC | `technic-blocks.html` | Bluetooth |
 | SPIKE | `spike-blocks.html` | Bluetooth |
 | INVENTOR | `inventor-blocks.html` | Bluetooth |
+| CITY | `city-blocks.html` | Bluetooth |
 
 The same editors are in **BLOCKS** and in the **File** menu. They are in English only for now.
 
@@ -557,6 +559,34 @@ one colour, draw a picture, turn it off), and `print`, which shows on the
 page. The hub has no screen and no speaker, so there are no sound blocks, and
 its one button stops the program. The hub's light, tilt and yaw and Remote
 Control are there. Tested against a simulated hub; not yet on a real one.
+
+### The City Hub editor
+
+![City Hub editor](screenshot-blocks-city-en.png)
+
+For the Powered Up City Hub (`CityHub`), with ports **A and B**. Motors run by
+power, so the Powered Up train motor works; the blocks that turn by degrees need
+a motor with a rotation sensor. Tested against a simulated hub; not yet on a
+real one.
+
+### The WeDo 2.0 editor
+
+![WeDo 2.0 editor](screenshot-blocks-wedo-en.png)
+
+The WeDo 2.0 hub cannot run Pybricks, so this editor is different: the program
+runs **on the computer** and drives the hub over Bluetooth. No firmware is
+installed; keep the page open while the program runs.
+
+1. Click the **WEDO 2.0** card (Chrome, Chromium or Edge).
+2. Press the green button on the hub, then **Connect hub**.
+3. Press **Run**. **Save as…** keeps the project as a `.wedo` file.
+
+The blocks cover motors and movement, the hub and Powered Up lights, sound,
+variables, My Blocks, and the WeDo tilt and motion, BOOST colour and SPIKE /
+Robot Inventor force sensors. The SPIKE ultrasonic sensor is not supported.
+Motors and sensors from other sets draw more power than WeDo parts: use fresh
+batteries, at 100 %. What has been tried on a real hub is listed in
+[`wedo`](../wedo).
 
 ### When something does not work
 

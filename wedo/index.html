@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeDo 2.0 Blocks</title>
+<style>
+/*__PAGE_CSS__*/
+  .side { flex-basis: 340px; }
+  .ports { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .ports b { font-weight: 600; }
+  .ports span { color: var(--muted); margin-left: 8px; }
+</style>
+<link rel="stylesheet" href="../blocks/skin.css">
+</head>
+<body data-theme="dark">
+
+<header>
+  <div class="brand"><!--__APPICON__--><span class="brandname">BrickCode Studio</span></div>
+  <div class="title">WeDo 2.0 Blocks</div>
+  <div class="tag">for the LEGO WeDo 2.0 Smart Hub</div>
+  <div class="spacer"></div>
+  <button id="btnExample">Example</button>
+  <button id="btnClear">Clear</button>
+  <button id="btnOpen" title="Open a saved project (Ctrl/Cmd+O)">Open</button>
+  <button id="btnSave" title="Save the blocks (Ctrl/Cmd+S)">Save as…</button>
+  <button id="btnTheme">Light</button>
+  <button id="btnBle" title="Press the green button on the hub first">Connect hub</button>
+  <button id="btnStop" title="Stop the program and the motors">&#9632; Stop</button>
+  <button id="btnRun" class="go" title="Run the program (F5)">&#9654; Run</button>
+</header>
+
+<main>
+  <div id="blocklyDiv"></div>
+  <div class="side">
+    <div class="sidehead"><span class="dot" id="hubDot"></span><span id="hubName">Hub</span>
+      <span class="count" id="hubState">not connected</span></div>
+    <div class="ports">
+      <div><b>Port 1:</b> <b id="port1">empty</b><span id="value1"></span></div>
+      <div><b>Port 2:</b> <b id="port2">empty</b><span id="value2"></span></div>
+    </div>
+    <pre id="hubOut"></pre>
+    <div class="note">Press the <b>green button</b> on the hub, then <b>Connect hub</b>.
+      The program runs on this computer and drives the hub over Bluetooth, so keep this
+      page open. It needs Chrome, Chromium or Edge.<br><br>
+      <b>Batteries:</b> motors and sensors from other sets (SPIKE, Robot Inventor, Control+,
+      BOOST) draw more power than WeDo parts. Use fresh batteries, at 100&nbsp;%.</div>
+  </div>
+</main>
+
+<footer>
+  <span>Blockly 13.5.1 (Apache 2.0)</span><span>·</span>
+  <span>Not affiliated with the LEGO Group</span>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="openFile" accept=".wedo,.xml" hidden>
+
+<script src="../blocks/blockly.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+function log(text, cls) {
+  const line = document.createElement("div");
+  line.className = cls || "sys";
+  line.textContent = text;
+  $("hubOut").appendChild(line);
+  while ($("hubOut").childElementCount > 200) $("hubOut").firstChild.remove();
+  $("hubOut").scrollTop = $("hubOut").scrollHeight;
+}
+
+/* ---------------------------------------------------------------- the hub
+   Web Bluetooth. The byte formats follow node-poweredup (MIT). */
+const uuid = n => `0000${n}-1212-efde-1523-785feabcd123`;
+const HUB_SERVICE = uuid("1523"), IO_SERVICE = uuid("4f0e");
+const BUTTON = "1526", ATTACHED = "1527", VALUES = "1560", INPUT = "1563", OUTPUT = "1565";
+const BUZZER = 5, LIGHT = 6;           // ports inside the hub
+const TILT = 34, MOTION = 35, COLOUR = 37, FORCE = 63;
+const SENSORS = [TILT, MOTION, COLOUR, FORCE];
+/* LEGO colour numbers, as the BOOST sensor reports them; 255 is nothing */
+const COLOURS = { 0: "black", 3: "blue", 5: "green", 7: "yellow", 9: "red", 10: "white", 255: "no colour" };
+const ALERTS = [["1528", "low voltage: change the batteries"],
+                ["1529", "too much current: the motor asks for more than it can give"]];
+/* 9 is what a hub reports for the Powered Up train motor (88011) */
+const TYPES = { 1: "motor", 2: "train motor", 8: "light", 9: "train motor",
+                34: "tilt sensor", 35: "motion sensor", 37: "BOOST colour sensor",
+                38: "BOOST motor", 46: "Control+ L motor", 47: "Control+ XL motor", 48: "SPIKE medium motor", 49: "SPIKE large motor",
+                65: "SPIKE small motor", 62: "ultrasonic sensor (not supported)", 63: "force sensor", 75: "Inventor medium motor", 76: "Inventor large motor" };
+const hub = { device: null, name: "", chars: {}, queue: Promise.resolve(), button: false,
+              warned: new Set(),
+              ports: {} };
+
+/* One GATT operation at a time, so writes are chained. */
+function write(id, bytes) {
+  hub.queue = hub.queue.then(async () => {
+    const ch = hub.chars[id];
+    if (!ch) return;
+    if (ch.properties.writeWithoutResponse) await ch.writeValueWithoutResponse(new Uint8Array(bytes));
+    else await ch.writeValue(new Uint8Array(bytes));
+  }).catch(e => log("Could not send: " + e.message, "bad"));
+  return hub.queue;
+}
+
+/* speed -100..100. The motors do not turn under 30 % power, so 1..100 is
+   spread over 30..100. */
+function motor(port, speed) {
+  const s = Math.max(-100, Math.min(100, Number(speed) || 0));
+  const power = s ? Math.sign(s) * Math.round(30 + 0.7 * Math.abs(s)) : 0;
+  if (hub.ports[port]) hub.ports[port].power = power;
+  return write(OUTPUT, [port, 1, 2, power & 0xff]);
+}
+function light(r, g, b) {
+  write(INPUT, [1, 2, LIGHT, 23, 1, 1, 0, 0, 0, 2, 0]);     // RGB mode
+  return write(OUTPUT, [LIGHT, 4, 3, r, g, b]);
+}
+function tone(freq, ms) {
+  const f = Math.max(0, Math.min(1500, Math.round(freq))), t = Math.max(0, Math.min(65535, Math.round(ms)));
+  return write(OUTPUT, [BUZZER, 2, 4, f & 0xff, f >> 8, t & 0xff, t >> 8]);
+}
+function allOff() {
+  motor(1, 0);
+  motor(2, 0);
+  return write(OUTPUT, [BUZZER, 3, 0]);
+}
+
+function sensor(type) {
+  const port = [1, 2].find(p => hub.ports[p] && hub.ports[p].type === type);
+  if (!port) throw new Error("no " + TYPES[type] + " is plugged in");
+  return hub.ports[port];
+}
+
+function onAttached(data) {
+  const [port, attached, , type] = data;
+  if (port !== 1 && port !== 2) return;          // the hub's own parts
+  /* a big motor can make the hub cut the power to its ports */
+  const old = hub.ports[port];
+  if (!attached && old && old.power && !SENSORS.includes(old.type))
+    log("Port " + port + " dropped while its motor was running. If you did not unplug it, " +
+        "it needs more current than the hub can give: try less power or fresh batteries.", "bad");
+  hub.ports[port] = attached ? { type, value: type === COLOUR ? 255 : 0, x: 0, y: 0 } : null;
+  $("port" + port).textContent = attached ? TYPES[type] || "device " + type : "empty";
+  $("value" + port).textContent = "";
+  /* mode 0 (tilt angles, distance, colour, force), every change, raw units, notify */
+  if (attached && SENSORS.includes(type))
+    write(INPUT, [1, 2, port, type, 0, 1, 0, 0, 0, 0, 1]);
+}
+function onValue(data) {
+  const port = data[1], dev = hub.ports[port];
+  if (!dev) return;
+  if (dev.type === TILT && data.length === 4) {
+    dev.x = (data[2] << 24) >> 24;
+    dev.y = (data[3] << 24) >> 24;
+    $("value" + port).textContent = `x ${dev.x}  y ${dev.y}`;
+  }
+  if (dev.type === MOTION) {
+    dev.value = data[2] + (data[3] === 1 ? 255 : 0);
+    $("value" + port).textContent = "distance " + dev.value;
+  }
+  if (dev.type === COLOUR) {
+    dev.value = data[2];
+    $("value" + port).textContent = COLOURS[dev.value] || "colour " + dev.value;
+  }
+  if (dev.type === FORCE) {
+    dev.value = data[2] / 10;                    // newtons, 0 to 10
+    $("value" + port).textContent = `force ${data[2]} %  (${dev.value} N)`;
+  }
+}
+
+async function listen(id, handler) {
+  const ch = hub.chars[id];
+  ch.addEventListener("characteristicvaluechanged", e => {
+    const v = e.target.value;
+    handler(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+  });
+  await ch.startNotifications();
+}
+
+function showLink() {
+  const on = !!hub.chars[OUTPUT];
+  $("hubDot").className = "dot" + (current ? " busy" : on ? " on" : "");
+  $("hubName").textContent = on ? hub.name : "Hub";
+  $("hubState").textContent = current ? "running" : on ? "ready" : "not connected";
+  $("btnBle").textContent = on ? "Disconnect" : "Connect hub";
+  $("btnStop").disabled = !on;
+}
+
+function disconnected() {
+  log("Disconnected.");
+  hub.chars = {};
+  hub.ports = {};
+  hub.button = false;
+  for (const p of [1, 2]) { $("port" + p).textContent = "empty"; $("value" + p).textContent = ""; }
+  stopProgram();
+  showLink();
+}
+
+async function connect() {
+  if (!navigator.bluetooth) {
+    log("This browser has no Web Bluetooth. Use Chrome, Chromium or Edge.", "bad");
+    return false;
+  }
+  try {
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [HUB_SERVICE] }],
+      optionalServices: [IO_SERVICE, "battery_service"],
+    });
+    log("Connecting to " + device.name + "…");
+    device.addEventListener("gattserverdisconnected", disconnected, { once: true });
+    const server = await device.gatt.connect();
+    const main = await server.getPrimaryService(HUB_SERVICE);
+    const io = await server.getPrimaryService(IO_SERVICE);
+    const chars = {};
+    for (const id of [BUTTON, ATTACHED]) chars[id] = await main.getCharacteristic(uuid(id));
+    for (const id of [VALUES, INPUT, OUTPUT]) chars[id] = await io.getCharacteristic(uuid(id));
+    Object.assign(hub, { device, chars, name: device.name });
+    await listen(ATTACHED, onAttached);
+    await listen(VALUES, onValue);
+    await listen(BUTTON, d => { hub.button = !!d[0]; });
+    try {
+      for (const [id, what] of ALERTS) {
+        chars[id] = await main.getCharacteristic(uuid(id));
+        await listen(id, d => { if (!d[0] || hub.warned.has(id)) return;
+          hub.warned.add(id);                      // once per run is enough
+          log("The hub reports " + what + ".", "bad"); });
+      }
+    } catch (e) { /* the warnings are only information */ }
+    log("Connected to " + device.name + ".");
+    try {
+      const bat = await (await server.getPrimaryService("battery_service")).getCharacteristic("battery_level");
+      log("Battery " + (await bat.readValue()).getUint8(0) + " %");
+    } catch (e) { /* the level is only information */ }
+    showLink();
+    return true;
+  } catch (e) {
+    log("Could not connect: " + e.message, "bad");
+    if (hub.device && hub.device.gatt.connected) hub.device.gatt.disconnect();
+    showLink();
+    return false;
+  }
+}
+
+/* --------------------------------------------------------------- blocks */
+const C = { event: "#F3BC00", motor: "#0085F3", move: "#FA4FC7", sound: "#B765E3",
+            ctrl: "#FFAC15", sense: "#1BC5EE", ops: "#00B044", var: "#FF8D2F", myb: "#FD4B52" };
+
+const PORTS = [["1", "1"], ["2", "2"], ["1+2", "12"]];
+const DIRS = [["forward ↑", "FWD"], ["backward ↓", "REV"]];
+const COLORS = [["red", "255,0,0"], ["orange", "255,80,0"], ["yellow", "255,170,0"],
+                ["green", "0,255,0"], ["cyan", "0,255,255"], ["blue", "0,0,255"],
+                ["violet", "140,0,255"], ["white", "255,255,255"], ["off", "0,0,0"]];
+const NOTES = [["C", "262"], ["D", "294"], ["E", "330"], ["F", "349"], ["G", "392"],
+               ["A", "440"], ["B", "494"], ["high C", "523"]];
+const TILTS = [["up", "up"], ["down", "down"], ["left", "left"], ["right", "right"]];
+
+const drop = (name, options) => ({ type: "field_dropdown", name, options });
+const input = (name, check) => ({ type: "input_value", name, check });
+const body = name => ({ type: "input_statement", name });
+/* a statement block; `extra` adds or replaces keys */
+function def(type, colour, message0, args0, tooltip, extra) {
+  return Object.assign({ type, colour, message0, args0, tooltip,
+                         previousStatement: null, nextStatement: null }, extra);
+}
+function reporter(type, colour, message0, args0, output, tooltip) {
+  return { type, colour, message0, args0, output, tooltip };
+}
+
+Blockly.defineBlocksWithJsonArray([
+  { type: "wd_start", colour: C.event, message0: "when program starts", nextStatement: null,
+    style: { hat: "cap" } },
+  def("wd_wait_until", C.event, "wait until %1", [input("COND", "Boolean")]),
+
+  def("wd_motor_for", C.motor, "run motor %1 for %2 seconds at %3 %%",
+      [drop("PORT", PORTS), input("SEC", "Number"), input("PCT", "Number")],
+      "A negative speed turns the other way. Works with the WeDo and train motors and the lights."),
+  def("wd_motor_on", C.motor, "start motor %1 at %2 %%",
+      [drop("PORT", PORTS), input("PCT", "Number")],
+      "It keeps turning until a stop block or the Stop button."),
+  def("wd_motor_stop", C.motor, "stop motor %1", [drop("PORT", PORTS)]),
+
+  def("wd_move_set", C.move, "set movement motors to %1",
+      [drop("PAIR", [["1+2", "12"], ["2+1", "21"]])],
+      "The first port is the left wheel. The left motor faces the other way, so it is driven reversed."),
+  def("wd_move_speed", C.move, "set movement speed to %1 %%", [input("PCT", "Number")],
+      "Without this block the movement blocks use 50 %."),
+  def("wd_move_for", C.move, "move %1 for %2 seconds", [drop("DIR", DIRS), input("SEC", "Number")]),
+  def("wd_turn_for", C.move, "turn %1 for %2 seconds",
+      [drop("SIDE", [["right ↷", "R"], ["left ↶", "L"]]), input("SEC", "Number")]),
+  def("wd_move_start", C.move, "start moving %1", [drop("DIR", DIRS)]),
+  def("wd_move_stop", C.move, "stop moving", []),
+  def("wd_tank", C.move, "tank: left wheel at %1 %% right wheel at %2 %%",
+      [input("L", "Number"), input("R", "Number")]),
+
+  def("wd_light", C.sound, "hub light %1", [drop("COLOR", COLORS)]),
+  def("wd_ext_light", C.sound, "set light on port %1 to %2 %%",
+      [drop("PORT", [["1", "1"], ["2", "2"]]), input("PCT", "Number")],
+      "Powered Up lights. 0 switches them off."),
+  def("wd_note", C.sound, "play note %1 for %2 seconds", [drop("NOTE", NOTES), input("SEC", "Number")]),
+  def("wd_beep", C.sound, "beep %1 Hz for %2 seconds", [input("FREQ", "Number"), input("SEC", "Number")]),
+
+  def("wd_wait", C.ctrl, "wait %1 seconds", [input("SEC", "Number")]),
+  def("wd_repeat", C.ctrl, "repeat %1", [input("TIMES", "Number")], "", { message1: "%1", args1: [body("DO")] }),
+  def("wd_forever", C.ctrl, "forever", [], "", { message1: "%1", args1: [body("DO")], nextStatement: undefined }),
+  def("wd_if", C.ctrl, "if %1 then", [input("COND", "Boolean")], "", { message1: "%1", args1: [body("DO")] }),
+  def("wd_if_else", C.ctrl, "if %1 then", [input("COND", "Boolean")], "",
+      { message1: "%1", args1: [body("DO")], message2: "else", message3: "%1", args3: [body("ELSE")] }),
+  def("wd_while", C.ctrl, "while %1", [input("COND", "Boolean")], "", { message1: "%1", args1: [body("DO")] }),
+  def("wd_until", C.ctrl, "repeat until %1", [input("COND", "Boolean")], "", { message1: "%1", args1: [body("DO")] }),
+  def("wd_exit", C.ctrl, "stop program", [], "Also stops the motors.", { nextStatement: undefined }),
+
+  reporter("wd_distance", C.sense, "motion sensor distance", [], "Number",
+           "About 0 (near) to 10 (nothing in sight)."),
+  reporter("wd_tilt_angle", C.sense, "tilt angle %1", [drop("DIR", TILTS)], "Number",
+           "Degrees from the tilt sensor, about -45 to 45."),
+  reporter("wd_tilted", C.sense, "tilted %1 ?", [drop("DIR", TILTS.concat([["any way", "any"]]))],
+           "Boolean", "True from 15 degrees."),
+  reporter("wd_button", C.sense, "hub button pressed?", [], "Boolean"),
+  reporter("wd_color_is", C.sense, "colour sensor sees %1 ?", [drop("COLOR", [["black", "0"], ["blue", "3"],
+           ["green", "5"], ["yellow", "7"], ["red", "9"], ["white", "10"], ["nothing", "255"]])],
+           "Boolean", "BOOST colour sensor."),
+  reporter("wd_color", C.sense, "colour number", [], "Number",
+           "BOOST colour sensor: 0 black, 3 blue, 5 green, 7 yellow, 9 red, 10 white, 255 nothing."),
+  reporter("wd_force_pressed", C.sense, "force sensor pressed?", [], "Boolean",
+           "SPIKE or Robot Inventor force sensor, from half a newton."),
+  reporter("wd_force", C.sense, "force in %1", [drop("UNIT", [["newtons", "N"], ["%", "PCT"]])],
+           "Number", "0 to 10 newtons, or 0 to 100 %."),
+
+  def("wd_print", C.ops, "print %1", [input("WHAT")], "Writes a line in the hub panel."),
+]);
+
+/* ------------------------------------------------------------ the runner
+   The blocks are run directly, one after another: no code is generated. */
+class Stopped extends Error {}
+class Returned { constructor(value) { this.value = value; } }
+let current = null;              // the run in progress
+
+function sleep(run, ms) {
+  return new Promise((resolve, reject) => {
+    if (run.signal.aborted) return reject(new Stopped());
+    const stop = () => { clearTimeout(timer); reject(new Stopped()); };
+    const timer = setTimeout(() => { run.signal.removeEventListener("abort", stop); resolve(); },
+                             Math.max(0, ms) || 0);
+    run.signal.addEventListener("abort", stop, { once: true });
+  });
+}
+
+async function value(ctx, block, name, fallback) {
+  const b = block.getInputTargetBlock(name);
+  if (!b || !b.isEnabled()) return fallback;
+  return VALUE[b.type](b, ctx);
+}
+const number = async (ctx, b, name, fallback) => Number(await value(ctx, b, name, fallback)) || 0;
+const truth = async (ctx, b, name) => !!(await value(ctx, b, name, false));
+
+async function exec(ctx, block) {
+  for (; block; block = block.getNextBlock()) {
+    if (ctx.run.signal.aborted) throw new Stopped();
+    if (!block.isEnabled()) continue;
+    await DO[block.type](block, ctx);
+  }
+}
+const inside = (ctx, b, name) => exec(ctx, b.getInputTargetBlock(name));
+
+const portsOf = b => b.getFieldValue("PORT").split("").map(Number);
+/* left wheel, then right. The left motor faces the other way. */
+function drive(ctx, left, right) {
+  const [l, r] = ctx.run.pair.split("").map(Number);
+  motor(l, -left);
+  return motor(r, right);
+}
+const signed = (ctx, b) => (b.getFieldValue("DIR") === "REV" ? -1 : 1) * ctx.run.speed;
+
+const DO = {
+  wd_start: async () => {},
+  wd_wait_until: async (b, ctx) => { while (!await truth(ctx, b, "COND")) await sleep(ctx.run, 20); },
+  wd_motor_for: async (b, ctx) => {
+    const ms = 1000 * await number(ctx, b, "SEC", 1), speed = await number(ctx, b, "PCT", 75);
+    for (const p of portsOf(b)) motor(p, speed);
+    await sleep(ctx.run, ms);
+    for (const p of portsOf(b)) motor(p, 0);
+  },
+  wd_motor_on: async (b, ctx) => {
+    const speed = await number(ctx, b, "PCT", 75);
+    for (const p of portsOf(b)) await motor(p, speed);
+  },
+  wd_motor_stop: async b => { for (const p of portsOf(b)) await motor(p, 0); },
+  wd_move_set: async (b, ctx) => { ctx.run.pair = b.getFieldValue("PAIR"); },
+  wd_move_speed: async (b, ctx) => { ctx.run.speed = await number(ctx, b, "PCT", 50); },
+  wd_move_for: async (b, ctx) => {
+    const ms = 1000 * await number(ctx, b, "SEC", 1), s = signed(ctx, b);
+    drive(ctx, s, s);
+    await sleep(ctx.run, ms);
+    await drive(ctx, 0, 0);
+  },
+  wd_turn_for: async (b, ctx) => {
+    const ms = 1000 * await number(ctx, b, "SEC", 1);
+    const s = (b.getFieldValue("SIDE") === "L" ? -1 : 1) * ctx.run.speed;
+    drive(ctx, s, -s);
+    await sleep(ctx.run, ms);
+    await drive(ctx, 0, 0);
+  },
+  wd_move_start: async (b, ctx) => { const s = signed(ctx, b); await drive(ctx, s, s); },
+  wd_move_stop: async (b, ctx) => { await drive(ctx, 0, 0); },
+  wd_tank: async (b, ctx) => {
+    await drive(ctx, await number(ctx, b, "L", 50), await number(ctx, b, "R", 50));
+  },
+  wd_light: async b => { await light(...b.getFieldValue("COLOR").split(",").map(Number)); },
+  wd_ext_light: async (b, ctx) => {
+    const pct = Math.round(Math.max(0, Math.min(100, await number(ctx, b, "PCT", 100))));
+    await write(OUTPUT, [Number(b.getFieldValue("PORT")), 1, 2, pct]);
+  },
+  wd_note: async (b, ctx) => {
+    const ms = 1000 * await number(ctx, b, "SEC", 0.5);
+    await tone(Number(b.getFieldValue("NOTE")), ms);
+    await sleep(ctx.run, ms);
+  },
+  wd_beep: async (b, ctx) => {
+    const freq = await number(ctx, b, "FREQ", 440), ms = 1000 * await number(ctx, b, "SEC", 0.5);
+    await tone(freq, ms);
+    await sleep(ctx.run, ms);
+  },
+  wd_wait: async (b, ctx) => sleep(ctx.run, 1000 * await number(ctx, b, "SEC", 1)),
+  /* the short pause in every loop keeps the page and Stop responsive */
+  wd_repeat: async (b, ctx) => {
+    const n = Math.round(await number(ctx, b, "TIMES", 1));
+    for (let i = 0; i < n; i++) { await inside(ctx, b, "DO"); await sleep(ctx.run, 10); }
+  },
+  wd_forever: async (b, ctx) => { for (;;) { await inside(ctx, b, "DO"); await sleep(ctx.run, 10); } },
+  wd_if: async (b, ctx) => { if (await truth(ctx, b, "COND")) await inside(ctx, b, "DO"); },
+  wd_if_else: async (b, ctx) => inside(ctx, b, await truth(ctx, b, "COND") ? "DO" : "ELSE"),
+  wd_while: async (b, ctx) => {
+    while (await truth(ctx, b, "COND")) { await inside(ctx, b, "DO"); await sleep(ctx.run, 10); }
+  },
+  wd_until: async (b, ctx) => {
+    while (!await truth(ctx, b, "COND")) { await inside(ctx, b, "DO"); await sleep(ctx.run, 10); }
+  },
+  wd_exit: async () => { stopProgram(); throw new Stopped(); },
+  wd_print: async (b, ctx) => log(String(await value(ctx, b, "WHAT", "")), "out"),
+
+  variables_set: async (b, ctx) => setVar(ctx, b.getFieldValue("VAR"), await value(ctx, b, "VALUE", 0)),
+  math_change: async (b, ctx) => {
+    const id = b.getFieldValue("VAR");
+    setVar(ctx, id, (Number(getVar(ctx, id)) || 0) + await number(ctx, b, "DELTA", 1));
+  },
+  procedures_callnoreturn: async (b, ctx) => { await call(b, ctx); },
+  procedures_ifreturn: async (b, ctx) => {
+    if (await truth(ctx, b, "CONDITION")) throw new Returned(await value(ctx, b, "VALUE", null));
+  },
+};
+
+const getVar = (ctx, id) => (ctx.locals.has(id) ? ctx.locals : ctx.run.vars).get(id) ?? 0;
+const setVar = (ctx, id, v) => { (ctx.locals.has(id) ? ctx.locals : ctx.run.vars).set(id, v); };
+
+/* A My Block: its parameters are local to the call. */
+async function call(b, ctx) {
+  const name = b.getFieldValue("NAME");
+  const def = ws.getTopBlocks(false).find(d => /^procedures_def/.test(d.type) && d.getFieldValue("NAME") === name);
+  if (!def) return 0;
+  const locals = new Map();
+  let i = 0;
+  for (const v of def.getVarModels()) locals.set(v.getId(), await value(ctx, b, "ARG" + i++, 0));
+  const inner = { run: ctx.run, locals };
+  await sleep(ctx.run, 0);                 // a My Block may call itself
+  try {
+    await inside(inner, def, "STACK");
+    return def.getInput("RETURN") ? await value(inner, def, "RETURN", 0) : 0;
+  } catch (e) {
+    if (e instanceof Returned) return e.value;
+    throw e;
+  }
+}
+
+const tilt = dir => {
+  const s = sensor(TILT);
+  return { up: -s.y, down: s.y, left: -s.x, right: s.x }[dir];
+};
+const VALUE = {
+  math_number: b => Number(b.getFieldValue("NUM")),
+  text: b => b.getFieldValue("TEXT"),
+  logic_boolean: b => b.getFieldValue("BOOL") === "TRUE",
+  math_arithmetic: async (b, ctx) => {
+    const x = await number(ctx, b, "A", 0), y = await number(ctx, b, "B", 0);
+    return { ADD: x + y, MINUS: x - y, MULTIPLY: x * y, DIVIDE: x / y, POWER: x ** y }[b.getFieldValue("OP")];
+  },
+  math_random_int: async (b, ctx) => {
+    let x = await number(ctx, b, "FROM", 1), y = await number(ctx, b, "TO", 10);
+    if (x > y) [x, y] = [y, x];
+    return Math.floor(Math.random() * (y - x + 1)) + x;
+  },
+  logic_compare: async (b, ctx) => {
+    const x = await value(ctx, b, "A", 0), y = await value(ctx, b, "B", 0);
+    return { EQ: x == y, NEQ: x != y, LT: x < y, LTE: x <= y, GT: x > y, GTE: x >= y }[b.getFieldValue("OP")];
+  },
+  logic_operation: async (b, ctx) => b.getFieldValue("OP") === "AND"
+    ? await truth(ctx, b, "A") && await truth(ctx, b, "B")
+    : await truth(ctx, b, "A") || await truth(ctx, b, "B"),
+  logic_negate: async (b, ctx) => !await truth(ctx, b, "BOOL"),
+  wd_distance: () => sensor(MOTION).value,
+  wd_tilt_angle: b => tilt(b.getFieldValue("DIR")),
+  wd_tilted: b => {
+    const dir = b.getFieldValue("DIR");
+    return (dir === "any" ? ["up", "down", "left", "right"] : [dir]).some(d => tilt(d) >= 15);
+  },
+  wd_button: () => hub.button,
+  wd_color_is: b => sensor(COLOUR).value === Number(b.getFieldValue("COLOR")),
+  wd_color: () => sensor(COLOUR).value,
+  wd_force_pressed: () => sensor(FORCE).value >= 0.5,
+  wd_force: b => sensor(FORCE).value * (b.getFieldValue("UNIT") === "PCT" ? 10 : 1),
+  variables_get: (b, ctx) => getVar(ctx, b.getFieldValue("VAR")),
+  procedures_callreturn: call,
+};
+
+function stopProgram() {
+  if (current) current.abort();
+}
+
+async function runProgram() {
+  if (!hub.chars[OUTPUT] && !await connect()) return;
+  if (current) { stopProgram(); allOff(); }
+  const run = new AbortController();
+  Object.assign(run, { vars: new Map(), pair: "12", speed: 50 });
+  const hats = ws.getTopBlocks(true).filter(b => b.type === "wd_start" && b.isEnabled());
+  if (!hats.length) return log('Add a "when program starts" block.', "bad");
+  current = run;
+  showLink();
+  hub.warned.clear();
+  log("— run");
+  try {
+    /* more than one start block: they run side by side */
+    await Promise.all(hats.map(b => exec({ run, locals: new Map() }, b).catch(e => {
+      if (e instanceof Returned) return;
+      run.abort();
+      throw e;
+    })));
+  } catch (e) {
+    if (!(e instanceof Stopped)) log("Stopped: " + e.message, "bad");
+  }
+  if (current !== run) return;             // another Run took over
+  /* a program that ends on its own leaves a started motor running */
+  if (run.signal.aborted) await allOff();
+  await hub.queue;
+  if (current !== run) return;
+  current = null;
+  log(run.signal.aborted ? "— stopped" : "— the program ended");
+  showLink();
+}
+
+/* -------------------------------------------------------------- the page */
+const BASE = (Blockly.Themes && Blockly.Themes.Zelos) || Blockly.Themes.Classic;
+const styles = {};
+for (const [name, colour] of [["math_blocks", C.ops], ["logic_blocks", C.ops], ["text_blocks", C.ops],
+                              ["variable_blocks", C.var], ["procedure_blocks", C.myb]])
+  styles[name] = { colourPrimary: colour };
+function theme(name, s) {
+  return Blockly.Theme.defineTheme(name, {
+    base: BASE, startHats: true, componentStyles: s, blockStyles: styles,
+    fontStyle: { family: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
+                 weight: "600", size: 12 },
+  });
+}
+const themeDark = theme("wedoDark", {
+  workspaceBackgroundColour: "#131313", toolboxBackgroundColour: "#1B1B1B",
+  toolboxForegroundColour: "#E8E8E8", flyoutBackgroundColour: "#202020",
+  flyoutForegroundColour: "#E8E8E8", flyoutOpacity: 1, scrollbarColour: "#3A3A3A",
+  insertionMarkerColour: "#ffffff", insertionMarkerOpacity: 0.3, cursorColour: "#ffffff",
+});
+const themeLight = theme("wedoLight", {
+  workspaceBackgroundColour: "#F5F5F7", toolboxBackgroundColour: "#FFFFFF",
+  toolboxForegroundColour: "#1D1D1F", flyoutBackgroundColour: "#ECECF0",
+  flyoutForegroundColour: "#1D1D1F", flyoutOpacity: 1, scrollbarColour: "#C9C9CE",
+  insertionMarkerColour: "#1D1D1F", insertionMarkerOpacity: 0.3, cursorColour: "#1D1D1F",
+});
+
+const n = v => ({ shadow: { type: "math_number", fields: { NUM: v } } });
+function item(type, inputs) { return { kind: "block", type, inputs }; }
+function category(name, colour, contents) { return { kind: "category", name, colour, contents }; }
+const toolbox = { kind: "categoryToolbox", contents: [
+  category("Motors", C.motor, [item("wd_motor_for", { SEC: n(1), PCT: n(75) }),
+    item("wd_motor_on", { PCT: n(75) }), item("wd_motor_stop")]),
+  category("Movement", C.move, [{ kind: "label", text: "the first motor is the left wheel" },
+    item("wd_move_set"), item("wd_move_for", { SEC: n(1) }), item("wd_turn_for", { SEC: n(1) }),
+    item("wd_move_start"), item("wd_move_stop"), item("wd_move_speed", { PCT: n(50) }),
+    item("wd_tank", { L: n(50), R: n(50) })]),
+  category("Light & Sound", C.sound, [item("wd_light"), item("wd_ext_light", { PCT: n(100) }), item("wd_note", { SEC: n(0.5) }),
+    item("wd_beep", { FREQ: n(440), SEC: n(0.5) })]),
+  category("Events", C.event, [item("wd_start"), item("wd_wait_until")]),
+  category("Control", C.ctrl, [item("wd_wait", { SEC: n(1) }), item("wd_repeat", { TIMES: n(4) }),
+    item("wd_forever"), item("wd_if"), item("wd_if_else"), item("wd_while"), item("wd_until"),
+    item("wd_exit")]),
+  category("Sensors", C.sense, [{ kind: "label", text: "The hub" }, item("wd_button"),
+    { kind: "label", text: "WeDo 2.0 sensors" }, item("wd_distance"), item("wd_tilted"),
+    item("wd_tilt_angle"), { kind: "label", text: "BOOST colour sensor" }, item("wd_color_is"),
+    item("wd_color"), { kind: "label", text: "SPIKE / Inventor force sensor" }, item("wd_force_pressed"),
+    item("wd_force")]),
+  category("Operators", C.ops, [item("math_number"), item("math_arithmetic", { A: n(1), B: n(1) }),
+    item("logic_compare", { A: n(0), B: n(0) }), item("logic_operation"), item("logic_negate"),
+    item("logic_boolean"), item("math_random_int", { FROM: n(1), TO: n(10) }), item("text"),
+    item("wd_print", { WHAT: { shadow: { type: "text", fields: { TEXT: "hello" } } } })]),
+  { kind: "category", name: "Variables", colour: C.var, custom: "VARIABLE" },
+  { kind: "category", name: "My Blocks", colour: C.myb, custom: "PROCEDURE" },
+] };
+
+/* Blockly draws the zoom buttons and the bin from ./sprites.svg, which is
+   not next to the page: build.py puts it here as a data URI. */
+const SPRITES = "__SPRITES_DATA_URI__";
+const ws = Blockly.inject("blocklyDiv", {
+  toolbox, theme: themeDark, renderer: "zelos",
+  zoom: { controls: true, wheel: true, startScale: 0.8, minScale: 0.3, maxScale: 2 },
+  trashcan: true, sounds: false, media: "./",
+});
+function paintPage() {
+  for (const img of document.querySelectorAll("image")) {
+    const href = img.getAttribute("xlink:href") || img.getAttribute("href") || "";
+    if (href.includes("sprites.svg")) { img.setAttribute("xlink:href", SPRITES); img.setAttribute("href", SPRITES); }
+  }
+  /* the colour dot of each category */
+  document.querySelectorAll(".blocklyToolboxCategory").forEach((row, i) => {
+    const icon = row.querySelector(".blocklyToolboxCategoryIcon"), cat = toolbox.contents[i];
+    if (icon && cat) icon.style.backgroundColor = cat.colour;
+  });
+  Blockly.svgResize(ws);
+}
+
+const num = (name, v) => `<value name="${name}"><shadow type="math_number"><field name="NUM">${v}</field></shadow></value>`;
+const EXAMPLE =
+  '<xml xmlns="https://developers.google.com/blockly/xml"><block type="wd_start" x="40" y="40"><next>' +
+  '<block type="wd_light"><field name="COLOR">0,255,0</field><next>' +
+  '<block type="wd_motor_for"><field name="PORT">12</field>' + num("SEC", 2) + num("PCT", 50) + '<next>' +
+  '<block type="wd_note"><field name="NOTE">523</field>' + num("SEC", 0.5) + '<next>' +
+  '<block type="wd_motor_for"><field name="PORT">12</field>' + num("SEC", 2) + num("PCT", -50) + '<next>' +
+  '<block type="wd_light"><field name="COLOR">0,0,255</field>' +
+  '</block></next></block></next></block></next></block></next></block></next></block></xml>';
+
+function loadXml(text) {
+  const dom = Blockly.utils.xml.textToDom(text);
+  ws.clear();
+  Blockly.Xml.domToWorkspace(dom, ws);
+}
+function projectText() {
+  const dom = Blockly.Xml.workspaceToDom(ws);
+  dom.setAttribute("data-hub", "wedo");
+  return Blockly.Xml.domToText(dom);
+}
+
+function toast(msg) {
+  $("toast").textContent = msg;
+  $("toast").hidden = false;
+  setTimeout(() => { $("toast").hidden = true; }, 1800);
+}
+
+let fileName = "my-program.wedo";
+async function save() {
+  try {
+    if (window.showSaveFilePicker) {
+      const h = await window.showSaveFilePicker({ suggestedName: fileName,
+        types: [{ description: "WeDo 2.0 Blocks project", accept: { "application/xml": [".wedo"] } }] });
+      const w = await h.createWritable();
+      await w.write(projectText());
+      await w.close();
+      fileName = h.name;
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([projectText()], { type: "application/xml" }));
+      a.download = fileName;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+    toast("Saved " + fileName);
+  } catch (e) { if (e.name !== "AbortError") toast("Could not save the file."); }
+}
+$("openFile").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const text = await file.text();
+    if (Blockly.utils.xml.textToDom(text).getAttribute("data-hub") !== "wedo") throw new Error();
+    loadXml(text);
+    fileName = file.name;
+    toast("Opened " + file.name);
+  } catch (err) { toast("That file is not a WeDo 2.0 Blocks project."); }
+};
+
+$("btnBle").onclick = async () => {
+  if (!hub.chars[OUTPUT]) return connect();
+  stopProgram();
+  await allOff();
+  hub.device.gatt.disconnect();
+};
+$("btnRun").onclick = runProgram;
+$("btnStop").onclick = () => { if (current) stopProgram(); else allOff(); };
+$("btnExample").onclick = () => loadXml(EXAMPLE);
+$("btnClear").onclick = () => ws.clear();
+$("btnOpen").onclick = () => $("openFile").click();
+$("btnSave").onclick = save;
+let lightMode = false;
+$("btnTheme").onclick = function () {
+  lightMode = !lightMode;
+  document.body.setAttribute("data-theme", lightMode ? "light" : "dark");
+  this.textContent = lightMode ? "Dark" : "Light";
+  ws.setTheme(lightMode ? themeLight : themeDark);
+  setTimeout(paintPage, 0);
+};
+document.addEventListener("keydown", e => {
+  if (e.key === "F5") { e.preventDefault(); runProgram(); return; }
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "s") { e.preventDefault(); save(); }
+  else if (k === "o") { e.preventDefault(); $("openFile").click(); }
+});
+window.addEventListener("pagehide", () => { if (hub.chars[OUTPUT]) allOff(); });
+window.addEventListener("resize", () => Blockly.svgResize(ws));
+
+loadXml(EXAMPLE);
+showLink();
+paintPage();
+setTimeout(paintPage, 400);
+log(navigator.bluetooth ? "Not connected. Press Connect hub, or Run to connect and run."
+                        : "This browser has no Web Bluetooth. Use Chrome, Chromium or Edge.");
+</script>
+</body>
+</html>

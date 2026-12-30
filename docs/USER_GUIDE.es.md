@@ -10,7 +10,8 @@ Escribe tres lenguajes. NQC y NXC se teclean en la app y se cambian con el selec
 
 - **NQC** para el RCX, el Scout y el Spybot (Spybotics). `nqc` compila el programa y lo envía por la torre USB (infrarrojo).
 - **NXC** para el NXT. `nbc` lo compila y la propia app lo sube por USB, sin driver del sistema.
-- **Python de Pybricks** para el EV3, el BOOST Move Hub, el hub SPIKE Essential, el Technic Hub, el hub SPIKE Prime y el hub Robot Inventor, por USB o Bluetooth.
+- **Python de Pybricks** para el EV3, el BOOST Move Hub, el hub SPIKE Essential, el Technic Hub, el hub SPIKE Prime, el hub Robot Inventor y el City Hub, por USB o Bluetooth.
+- **Bloques de WeDo 2.0** para el hub WeDo 2.0, que corren en el computador y lo manejan por Bluetooth (sección 12).
 
 **Qué necesitas para conectar.** El RCX, el Scout y el Spybot se programan con la **torre USB de LEGO** (infrarrojo; la torre serial aún no se ha probado); el NXT se programa con un **cable USB** directo al computador. El EV3 y los hubs necesitan el firmware de Pybricks y **Chrome, Chromium o Edge** (sección 12).
 
@@ -119,7 +120,7 @@ Abajo hay cuatro entradas:
 | --- | --- |
 | **INICIO** | El panel. Elige un ladrillo. |
 | **CÓDIGO** | El editor. Es la ventana que se describe abajo. |
-| **BLOQUES** | Abre un menú pequeño para elegir el editor de bloques (RCX / Scout NQC, Spybot NQC, NXT NXC, o Pybricks para EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime o Robot Inventor) y luego lo abre en Chrome o Chromium. Es una puerta, no una pantalla: te quedas donde estabas. Ver la sección 11. |
+| **BLOQUES** | Abre un menú pequeño para elegir el editor de bloques (RCX / Scout NQC, Spybot NQC, NXT NXC, o Pybricks para EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime, Robot Inventor o City Hub, o los bloques de WeDo 2.0) y luego lo abre en Chrome o Chromium. Es una puerta, no una pantalla: te quedas donde estabas. Ver la sección 11. |
 | **ACERCA DE** | Qué es la app, qué usa, la documentación y los enlaces. |
 
 Las cuatro entradas están en el panel y en Acerca de. La pantalla del editor tiene sus propias barras.
@@ -476,6 +477,7 @@ Seis tarjetas del panel abren un editor de bloques que escribe **Python de Pybri
 | ESSENTIAL | `essential-blocks.html` | Bluetooth |
 | SPIKE | `spike-blocks.html` | Bluetooth |
 | INVENTOR | `inventor-blocks.html` | Bluetooth |
+| CITY | `city-blocks.html` | Bluetooth |
 
 Los mismos editores están en **BLOQUES** y en el menú **Archivo**. Por ahora están solo en inglés.
 
@@ -548,6 +550,34 @@ sale en la página. El hub no tiene pantalla ni altavoz, así que no hay bloques
 de sonido, y su único botón detiene el programa. Están la luz, la inclinación
 y el giro del hub, y Remote Control. Probado con un hub simulado; todavía no
 con uno real.
+
+### El editor del City Hub
+
+![Editor del City Hub](screenshot-blocks-city-en.png)
+
+Para el City Hub de Powered Up (`CityHub`), con los puertos **A y B**. Los
+motores se mueven por potencia, así que el motor de tren Powered Up funciona;
+los bloques que giran por grados necesitan un motor con sensor de rotación.
+Probado con un hub simulado; todavía no con uno real.
+
+### El editor del WeDo 2.0
+
+![Editor del WeDo 2.0](screenshot-blocks-wedo-en.png)
+
+El hub WeDo 2.0 no puede usar Pybricks, así que este editor es distinto: el
+programa corre **en el computador** y maneja el hub por Bluetooth. No se instala
+firmware; deja la página abierta mientras corre el programa.
+
+1. Haz clic en la tarjeta **WEDO 2.0** (Chrome, Chromium o Edge).
+2. Pulsa el botón verde del hub y luego **Connect hub**.
+3. Pulsa **Run**. **Save as…** guarda el proyecto como archivo `.wedo`.
+
+Los bloques cubren motores y movimiento, la luz del hub y las luces Powered Up,
+sonido, variables, My Blocks y los sensores de inclinación y movimiento de WeDo,
+de color de BOOST y de fuerza de SPIKE / Robot Inventor. El sensor ultrasónico
+de SPIKE no es compatible. Los motores y sensores de otros sets gastan más
+energía que las piezas WeDo: usa pilas nuevas, al 100 %. Lo que se ha probado en
+un hub real está en [`wedo`](../wedo).
 
 ### Cuando algo no funciona
 

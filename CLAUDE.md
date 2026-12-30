@@ -30,6 +30,9 @@ On a Mac, `macos/install-mac.sh` builds `nqc` and `nbc` from source and
 installs everything under `~/.local/brickcode`. The compilers end up in
 `~/.local/brickcode/bin`, which is where the test suite expects to find them.
 
+Jim uses **Chromium** on his Mac, not Google Chrome: give commands and test
+steps with `open -a Chromium`.
+
 ## Keeping Blockly up to date
 
 At the start of any work on the block editors, compare the vendored Blockly

@@ -76,6 +76,7 @@ cp "$REPO/blocks/brickcode-blocks.html" "$REPO/blocks/brickcode-blocks-rcx.html"
    "$REPO/pybricks/inventor-blocks.html" "$REPO/pybricks/spike-blocks.html" \
    "$REPO/pybricks/technic-blocks.html" "$REPO/pybricks/boost-blocks.html" \
    "$REPO/pybricks/essential-blocks.html" \
+   "$REPO/pybricks/city-blocks.html" "$REPO/wedo/wedo-blocks.html" \
    "$R/share/brickcode-studio/blocks/"
 cp "$SRC/Orbitron-ExtraBold.ttf" "$SRC/Orbitron-OFL.txt" "$R/share/brickcode-studio/fonts/"
 cp "$REPO/docs/"USER_GUIDE.*.md "$R/share/brickcode-studio/docs/"

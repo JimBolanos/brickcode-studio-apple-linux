@@ -1,6 +1,6 @@
 # Maintainer: Jim Bolaños
 pkgname=brickcode-studio
-pkgver=2.10.1
+pkgver=2.11.0
 pkgrel=1
 pkgdesc="Native GTK4 editor for NQC (RCX/Scout) and NXC (NXT) programming"
 arch=('x86_64')
@@ -20,11 +20,12 @@ source=("brickcode-studio.c" "nqc_tables.inc" "i18n_es.inc" "bricks.inc" "update
         "../pybricks/inventor-blocks.html" "../pybricks/spike-blocks.html"
         "../pybricks/technic-blocks.html" "../pybricks/boost-blocks.html"
         "../pybricks/essential-blocks.html"
+        "../pybricks/city-blocks.html" "../wedo/wedo-blocks.html"
         "Orbitron-ExtraBold.ttf" "Orbitron-OFL.txt"
         "brickcode-studio.desktop" "brickcode-studio.svg"
         icon-48.png icon-64.png icon-128.png icon-256.png icon-512.png)
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 build() {
     cd "$srcdir"
@@ -66,6 +67,10 @@ package() {
         "$pkgdir/usr/share/brickcode-studio/blocks/boost-blocks.html"
     install -Dm644 essential-blocks.html \
         "$pkgdir/usr/share/brickcode-studio/blocks/essential-blocks.html"
+    install -Dm644 city-blocks.html \
+        "$pkgdir/usr/share/brickcode-studio/blocks/city-blocks.html"
+    install -Dm644 wedo-blocks.html \
+        "$pkgdir/usr/share/brickcode-studio/blocks/wedo-blocks.html"
     install -Dm644 Orbitron-ExtraBold.ttf \
         "$pkgdir/usr/share/brickcode-studio/fonts/Orbitron-ExtraBold.ttf"
     install -Dm644 Orbitron-OFL.txt \

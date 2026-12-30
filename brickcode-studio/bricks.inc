@@ -650,6 +650,128 @@ static void bk_draw_pup_hub(cairo_t *cr, int w, int h,
     cairo_restore(cr);
 }
 
+
+/* LEGO WeDo 2.0 Smart Hub (45301), traced from a photo: 4 x 8 studs, the
+ * green button under the light at the top, two ports on the bottom edge and
+ * a Technic plate showing on each side. */
+static void bk_draw_wedo(cairo_t *cr, int w, int h) {
+    cairo_save(cr);
+    bk_begin_n(cr, w, h, 0, 375, -90, 628);
+
+    /* side plates with their four holes */
+    bk_fill(cr, "#9AA0A8", 0, 131, 60, 245, 3);
+    bk_fill(cr, "#9AA0A8", 315, 131, 60, 245, 3);
+    for (int i = 0; i < 4; i++) {
+        double y = 160 + i * 63.5;
+        bk_dot(cr, "#B9BFC6", 28, y, 18);
+        bk_dot(cr, "#3A3E44", 28, y, 11);
+        bk_dot(cr, "#B9BFC6", 347, y, 18);
+        bk_dot(cr, "#3A3E44", 347, y, 11);
+    }
+
+    /* the body, rounded more at the top */
+    bk_fill(cr, "#BDBFC3", 49, 0, 273, 538, 24);
+    bk_fill(cr, "#BDBFC3", 49, 30, 273, 508, 4);
+    bk_vgrad(cr, "#FBFBFC", "#E9EBEE", 52, 1, 267, 530, 18);
+
+    /* the groove around the light window */
+    bk_hex(cr, "#C3C6CB");
+    cairo_set_line_width(cr, 5);
+    cairo_new_path(cr);
+    cairo_move_to(cr, 118, 8);
+    cairo_line_to(cr, 118, 180);
+    cairo_curve_to(cr, 118, 192, 124, 196, 136, 196);
+    cairo_line_to(cr, 242, 196);
+    cairo_curve_to(cr, 251, 196, 254, 190, 254, 180);
+    cairo_line_to(cr, 254, 8);
+    cairo_stroke(cr);
+
+    /* the light, and the green button below it */
+    bk_fill(cr, "#1E7E92", 146, 1, 82, 172, 4);
+    bk_vgrad(cr, "#A9E4F4", "#46C3E2", 149, 2, 76, 99, 2);
+    bk_led_glow(cr, 185, 71, 40);
+    bk_fill(cr, "#1F7A55", 155, 103, 64, 64, 5);
+    bk_vgrad(cr, "#35B46F", "#279A5E", 159, 107, 56, 56, 4);
+
+    /* studs: the top two rows have only the outer columns */
+    const double sx[4] = { 79, 149, 219, 289 };
+    const double sy[6] = { 95, 164, 235, 303, 371, 440 };
+    for (int r = 0; r < 6; r++)
+        for (int c = 0; c < 4; c++) {
+            if (r < 2 && (c == 1 || c == 2)) continue;
+            bk_dot(cr, "#A2A6AD", sx[c] + 2, sy[r] + 4, 22);
+            bk_dot(cr, "#F6F7F8", sx[c], sy[r], 20);
+            bk_dot(cr, "#E0E2E6", sx[c], sy[r], 15);
+            bk_text(cr, "#B4B8BE", sx[c], sy[r] + 4, 11, TRUE, TRUE, "LEGO");
+            cairo_new_path(cr);
+        }
+
+    /* speaker holes */
+    bk_dot(cr, "#33363B", 184, 335, 4.5);
+    bk_dot(cr, "#33363B", 184, 403, 4.5);
+
+    /* the two port marks on the bottom edge */
+    bk_hex(cr, "#B4B8BE");
+    cairo_set_line_width(cr, 4);
+    for (int i = 0; i < 2; i++) {
+        double x = 72 + i * 137;
+        cairo_new_path(cr);
+        cairo_move_to(cr, x, 536);
+        cairo_line_to(cr, x, 500);
+        cairo_curve_to(cr, x, 492, x + 4, 488, x + 14, 488);
+        cairo_line_to(cr, x + 24, 488);
+        cairo_move_to(cr, x + 61, 488);
+        cairo_line_to(cr, x + 71, 488);
+        cairo_curve_to(cr, x + 81, 488, x + 85, 492, x + 85, 500);
+        cairo_line_to(cr, x + 85, 536);
+        cairo_move_to(cr, x + 29, 501);
+        cairo_line_to(cr, x + 37, 488);
+        cairo_line_to(cr, x + 45, 501);
+        cairo_move_to(cr, x + 49, 488);
+        cairo_line_to(cr, x + 56, 501);
+        cairo_line_to(cr, x + 63, 488);
+        cairo_stroke(cr);
+    }
+    cairo_restore(cr);
+}
+
+
+/* LEGO Powered Up Hub (88009, "City Hub" in Pybricks), traced from a photo:
+ * 4 x 8 studs, the light at the top edge and the green button below it. Same
+ * scale as the WeDo 2.0 hub, which has the same footprint. */
+static void bk_draw_city(cairo_t *cr, int w, int h) {
+    cairo_save(cr);
+    bk_begin_n(cr, w, h, 0, 388, -87, 857);
+
+    bk_fill(cr, "#BDBFC3", 0, 0, 388, 768, 7);
+    bk_vgrad(cr, "#FBFBFC", "#E9EBEE", 2, 1, 384, 758, 6);
+
+    /* studs: the two rows beside the button have only the outer columns */
+    const double sx[4] = { 49, 145, 243, 339 };
+    for (int r = 0; r < 8; r++)
+        for (int c = 0; c < 4; c++) {
+            double y = 48 + r * 96;
+            if ((r == 1 || r == 2) && (c == 1 || c == 2)) continue;
+            bk_dot(cr, "#A2A6AD", sx[c] + 2, y + 5, 31);
+            bk_dot(cr, "#F6F7F8", sx[c], y, 29);
+            bk_dot(cr, "#E0E2E6", sx[c], y, 22);
+            bk_text(cr, "#B4B8BE", sx[c], y + 6, 16, TRUE, TRUE, "LEGO");
+            cairo_new_path(cr);
+        }
+
+    /* the light pipe on the top edge */
+    bk_fill(cr, "#7FBF9E", 176, 0, 36, 94, 3);
+    bk_vgrad(cr, "#E2FCEB", "#B4F0CB", 179, 1, 30, 90, 2);
+    bk_led_glow(cr, 194, 52, 34);
+
+    /* the green button in its white frame */
+    bk_fill(cr, "#C3C6CB", 136, 128, 116, 116, 17);
+    bk_fill(cr, "#F7F8F9", 140, 132, 108, 108, 14);
+    bk_fill(cr, "#1F7A55", 147, 139, 94, 94, 8);
+    bk_vgrad(cr, "#35B46F", "#279A5E", 152, 144, 84, 84, 6);
+    cairo_restore(cr);
+}
+
 static void bk_draw_inventor(cairo_t *cr, int w, int h) {
     bk_draw_pup_hub(cr, w, h, "#1A9C95", "#127A74");
 }
@@ -661,35 +783,35 @@ static void bk_draw_spike(cairo_t *cr, int w, int h) {
 /* ------------------------------------------------------------ Technic Hub */
 
 static void bk_tab(cairo_t *cr, double x, double y0, double y1) {
-    bk_fill(cr, "#8E9298", x, y0, 22, y1 - y0, 4);
-    bk_fill(cr, "#A3A7AC", x + 1.2, y0 + 1.2, 19.6, y1 - y0 - 2.4, 3.2);
-    bk_fill(cr, "#7C8086", x + 5, y0 + 20, 12, y1 - y0 - 40, 2);   /* the recess */
+    bk_fill(cr, "#8E9298", x, y0, 18.3, y1 - y0, 4);
+    bk_fill(cr, "#A3A7AC", x + 1, y0 + 1.2, 16.3, y1 - y0 - 2.4, 3.2);
+    bk_fill(cr, "#7C8086", x + 4.2, y0 + 20, 10, y1 - y0 - 40, 2);   /* the recess */
     double hy[2] = { y0 + 11, y1 - 11 };
     for (int i = 0; i < 2; i++) {
-        bk_dot(cr, "#6F737A", x + 11, hy[i], 7.4);
-        bk_dot(cr, "#F2F3F5", x + 11, hy[i], 4.8);
+        bk_dot(cr, "#6F737A", x + 9.15, hy[i], 6.5);
+        bk_dot(cr, "#F2F3F5", x + 9.15, hy[i], 4.2);
     }
 }
 
 static void bk_draw_technic(cairo_t *cr, int w, int h) {
     cairo_save(cr);
-    bk_begin_n(cr, w, h, -22, 230, -24, 236);
+    bk_begin_n(cr, w, h, -18.7, 191.3, -24, 236);
 
     /* the mounting tabs, behind the body */
     bk_tab(cr, 0,   1,   62);
-    bk_tab(cr, 186, 1,   62);
+    bk_tab(cr, 154.4, 1,   62);
     bk_tab(cr, 0,   140, 201);
-    bk_tab(cr, 186, 140, 201);
+    bk_tab(cr, 154.4, 140, 201);
 
     /* the upper body: side panels a shade darker than the raised middle */
-    bk_fill(cr, "#BFC3C8", 21, 3, 166, 138, 3);
-    bk_fill(cr, "#D6D9DD", 21, 1, 166, 137, 3);
-    bk_fill(cr, "#C7CACF", 42.4, 0, 124.4, 138, 2.5);
-    bk_vgrad(cr, "#E8EAED", "#DEE1E4", 43.6, 0, 122, 137, 2);
+    bk_fill(cr, "#BFC3C8", 17.4, 3, 137.8, 138, 3);
+    bk_fill(cr, "#D6D9DD", 17.4, 1, 137.8, 137, 3);
+    bk_fill(cr, "#C7CACF", 35.2, 0, 103.3, 138, 2.5);
+    bk_vgrad(cr, "#E8EAED", "#DEE1E4", 36.2, 0, 101.3, 137, 2);
 
     /* the light strip at the top */
-    bk_fill(cr, "#C9CCD0", 97, 0, 13, 30, 1.5);
-    bk_vgrad(cr, "#F7F8F9", "#E9EBED", 98.2, 0, 10.6, 28.6, 1);
+    bk_fill(cr, "#C9CCD0", 80.5, 0, 10.8, 30, 1.5);
+    bk_vgrad(cr, "#F7F8F9", "#E9EBED", 81.5, 0, 8.8, 28.6, 1);
 
     /* the port marks, embossed: D B on the left, C A on the right */
     const char *pl[2] = { "D", "B" }, *pr[2] = { "C", "A" };
@@ -698,29 +820,29 @@ static void bk_draw_technic(cairo_t *cr, int w, int h) {
         cairo_set_line_width(cr, 0.9);
         bk_hex(cr, "#CDD0D4");
         cairo_new_path(cr);
-        bk_rrect(cr, 43, y, 11, 22, 2);
+        bk_rrect(cr, 35.7, y, 9.1, 22, 2);
         cairo_stroke(cr);
         cairo_new_path(cr);
-        bk_rrect(cr, 155, y, 11, 22, 2);
+        bk_rrect(cr, 128.7, y, 9.1, 22, 2);
         cairo_stroke(cr);
         cairo_new_path(cr);
-        bk_text(cr, "#C3C7CC", 48.5, y + 15, 8, TRUE, TRUE, pl[i]);
+        bk_text(cr, "#C3C7CC", 40.3, y + 15, 8, TRUE, TRUE, pl[i]);
         cairo_new_path(cr);
-        bk_text(cr, "#C3C7CC", 160.5, y + 15, 8, TRUE, TRUE, pr[i]);
+        bk_text(cr, "#C3C7CC", 133.2, y + 15, 8, TRUE, TRUE, pr[i]);
         cairo_new_path(cr);
     }
 
     /* the green button in its white frame */
-    bk_fill(cr, "#D2D5D9", 87.4, 42.4, 33, 33, 5);
-    bk_fill(cr, "#F6F7F8", 88.4, 43.4, 31, 31, 4.5);
-    bk_fill(cr, "#36A86B", 91.6, 46.6, 24.6, 24.6, 3.2);
-    bk_vgrad(cr, "#5FD192", "#43BE7D", 92.4, 47.4, 23, 23, 2.8);
+    bk_fill(cr, "#D2D5D9", 71.8, 44.4, 29, 29, 4.5);
+    bk_fill(cr, "#F6F7F8", 72.7, 45.3, 27.2, 27.2, 4);
+    bk_fill(cr, "#36A86B", 75.5, 48.1, 21.6, 21.6, 3);
+    bk_vgrad(cr, "#5FD192", "#43BE7D", 76.2, 48.8, 20.2, 20.2, 2.5);
 
     /* the foot: wider, with a blank square where the logo sits */
-    bk_fill(cr, "#BDC1C6", 21, 138, 166, 76, 4);
-    bk_vgrad(cr, "#ECEEF0", "#E1E4E7", 21, 136, 166, 76, 4);
-    bk_fill(cr, "#D0D3D7", 92, 155, 24, 24, 1.5);
-    bk_fill(cr, "#E9EBEE", 93, 156, 22, 22, 1);
+    bk_fill(cr, "#BDC1C6", 17.4, 138, 137.8, 76, 4);
+    bk_vgrad(cr, "#ECEEF0", "#E1E4E7", 17.4, 136, 137.8, 76, 4);
+    bk_fill(cr, "#D0D3D7", 76.3, 155, 20, 20, 1.5);
+    bk_fill(cr, "#E9EBEE", 77.3, 156, 18, 18, 1);
 
     cairo_restore(cr);
 }
