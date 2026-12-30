@@ -4967,9 +4967,14 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_box_append(GTK_BOX(left), uses);
     /* Thanks, in plain sight: the Pybricks editors stand on the work of the
      * Pybricks authors and their community. */
-    GtkWidget *thanks = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    GtkWidget *thanks = gtk_box_new(GTK_ORIENTATION_VERTICAL, 5);
     gtk_widget_add_css_class(thanks, "ab-card");
     gtk_box_append(GTK_BOX(thanks), section("Thank you"));
+    GtkWidget *ty0 = gtk_label_new(
+        "NQC by Dave Baum · NXC by John Hansen.");
+    gtk_widget_add_css_class(ty0, "ab-k");
+    gtk_label_set_xalign(GTK_LABEL(ty0), 0.0);
+    gtk_box_append(GTK_BOX(thanks), ty0);
     GtkWidget *ty = gtk_label_new(
         "Pybricks, by Laurens Valk, David Lechner and the\n"
         "Pybricks community: the firmware, the protocol and\n"
@@ -4980,8 +4985,7 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_label_set_xalign(GTK_LABEL(ty), 0.0);
     gtk_box_append(GTK_BOX(thanks), ty);
     GtkWidget *ty2 = gtk_label_new(
-        "Dave Baum (nqc), John Hansen (nbc), the Blockly\n"
-        "team, and COPERNICON from Eurobricks for testing.");
+        "The Blockly team. COPERNICON for testing.");
     gtk_widget_add_css_class(ty2, "ab-k");
     gtk_label_set_xalign(GTK_LABEL(ty2), 0.0);
     gtk_box_append(GTK_BOX(thanks), ty2);
@@ -5042,7 +5046,7 @@ static GtkWidget *about_screen(AppState *st) {
     GtkWidget *chips = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 9);
     /* The two chips are links: they open the page they name. */
     gtk_box_append(GTK_BOX(chips), chip_link(st, "github.com/JimBolanos"));
-    gtk_box_append(GTK_BOX(chips), chip_link(st, "rebrickable.com/users/jimmy.bolanos"));
+    gtk_box_append(GTK_BOX(chips), chip_link(st, "rebrickable.com/users/jimbolanos"));
     gtk_box_append(GTK_BOX(wcol), chips);
     gtk_box_append(GTK_BOX(who), wcol);
     gtk_box_append(GTK_BOX(mid), who);

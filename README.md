@@ -677,17 +677,25 @@ La interfaz está en inglés y español (botón **EN / ES** en el panel o **Idio
 
 Hi, I'm **Jim Bolaños**. I build and program LEGO robots as a hobby (RCX, Scout, NXT and Powered Up hubs) and I write about them on my blog.
 I made BrickCode Studio so these classic bricks can keep running on modern computers: one editor, no old drivers, on Linux and macOS.
-If you find a bug or have an idea, open an issue here or find me at [github.com/JimBolanos](https://github.com/JimBolanos). My builds are on [Rebrickable](https://rebrickable.com/users/jimmy.bolanos/).
+If you find a bug or have an idea, open an issue here or find me at [github.com/JimBolanos](https://github.com/JimBolanos). My builds are on [Rebrickable](https://rebrickable.com/users/jimbolanos/).
 
 Hola, soy **Jim Bolaños**. Programo robots de LEGO como pasatiempo (RCX, Scout, NXT y hubs Powered Up) y escribo sobre ellos en mi blog.
 Creé BrickCode Studio para que estos ladrillos clásicos sigan funcionando en computadoras modernas: un solo editor, sin drivers viejos, en Linux y macOS.
-Si encuentras un error o tienes una idea, abre un issue aquí o búscame en [github.com/JimBolanos](https://github.com/JimBolanos). Mis creaciones están en [Rebrickable](https://rebrickable.com/users/jimmy.bolanos/).
+Si encuentras un error o tienes una idea, abre un issue aquí o búscame en [github.com/JimBolanos](https://github.com/JimBolanos). Mis creaciones están en [Rebrickable](https://rebrickable.com/users/jimbolanos/).
 
 ## Thanks / Agradecimientos
+
+Thanks to **Dave Baum**, creator of NQC.
+
+Thanks to **John Hansen**, creator of NXC and its compiler, nbc.
 
 Thanks to **Laurens Valk, David Lechner and the whole Pybricks community**: the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime and Robot Inventor editors run on their firmware, protocol and mpy-cross (see [Built on Pybricks](#built-on-pybricks)).
 
 Thanks to **COPERNICON** from the Eurobricks forum for providing feedback and installing BrickCode Studio on Fedora Linux.
+
+Gracias a **Dave Baum**, creador de NQC.
+
+Gracias a **John Hansen**, creador de NXC y de su compilador, nbc.
 
 Gracias a **Laurens Valk, David Lechner y toda la comunidad de Pybricks**: los editores del EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime y Robot Inventor funcionan con su firmware, su protocolo y su mpy-cross.
 

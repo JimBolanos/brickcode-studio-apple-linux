@@ -441,7 +441,7 @@ If none of this solves it, open an issue on the GitHub repository or write in th
 **Links.**
 
 - Code and downloads: [github.com/JimBolanos/brickcode-studio-apple-linux](https://github.com/JimBolanos/brickcode-studio-apple-linux)
-- Rebrickable profile: [rebrickable.com/users/jimmy.bolanos](https://rebrickable.com/users/jimmy.bolanos/)
+- Rebrickable profile: [rebrickable.com/users/jimbolanos](https://rebrickable.com/users/jimbolanos/)
 - RCX firmware files: [nqc firmware folder](https://github.com/jverne/nqc/tree/master/firmware)
 
 BrickCode Studio is not affiliated with LEGO. LEGO, Mindstorms, RCX, Scout and NXT are trademarks of their respective owners.
