@@ -22,6 +22,7 @@ One source, several pages:
 
 import base64
 import io
+import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -86,8 +87,30 @@ src = src.replace(MPY_TAG,
     script(read(os.path.join(MPY, "mpy-cross-v6.js")), "mpy-cross-v6.js") +
     '\n<script>var MPY_CROSS_WASM = "' + wasm + '";</script>')
 
+# 4. the Watch panel: its script, this hub's port reader and its drawing
+WATCH = os.path.join(HERE, "watch")
+CSS_TAG = '<link rel="stylesheet" href="watch/panel.css">'
+WATCH_TAG = '<script src="watch/panel.js"></script>'
+if CSS_TAG not in src or WATCH_TAG not in src:
+    raise SystemExit("no encuentro " + CSS_TAG + " / " + WATCH_TAG)
+src = src.replace(CSS_TAG, "<style>\n" + read(os.path.join(WATCH, "panel.css")) + "</style>")
+
+
+def watch_for(hub):
+    if hub == "boost":                      # no Python prompt on the Move Hub
+        return ""
+    with open(os.path.join(WATCH, "art", hub + ".png"), "rb") as fh:
+        art = base64.b64encode(fh.read()).decode("ascii")
+    code = read(os.path.join(WATCH, "ev3.py" if hub == "ev3" else "pup.py"))
+    code = "".join(l + "\n" for l in code.splitlines()     # less to send
+                   if l.strip() and not l.lstrip().startswith("#"))
+    data = json.dumps({"reader": code, "art": "data:image/png;base64," + art})
+    return (script("var WATCH = " + data + ";", "watch data") + "\n" +
+            script(read(os.path.join(WATCH, "panel.js")), "panel.js"))
+
+
 for hub, name in PAGES:
-    html = src
+    html = src.replace(WATCH_TAG, watch_for(hub))
     if hub != "ev3":
         html = html.replace(HTML_TAG, '<html lang="en" data-hub="%s">' % hub, 1)
     out = os.path.join(HERE, name)

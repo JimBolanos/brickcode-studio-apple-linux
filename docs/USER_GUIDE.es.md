@@ -101,7 +101,7 @@ En Fedora es igual cambiando los dos primeros comandos por `sudo dnf install -y 
 
 ## 3. La ventana principal
 
-La app abre en **INICIO**, un panel con los diez ladrillos que sabe programar, en dos filas de cinco.
+La app abre en **INICIO**, un panel con los doce ladrillos que sabe programar, en dos filas de seis.
 
 ![El panel](screenshot-dashboard-en.png)
 
@@ -151,8 +151,8 @@ El programa ocupa la ventana, con la consola debajo. Se trabaja con un programa 
 
 ### Las herramientas
 
-- **NQC**: *Control remoto*, *VLL*, *Registro de datos*, *Firmware…*, *Probar ladrillo*, *Probar herramientas* y, bajo **En el ladrillo**, *Ejecutar programa*, *Borrar ladrillo*, *IR cerca* e *IR lejos*.
-- **NXC**: *Explorador NXT*, *Pantalla del NXT*, *Registro del NXT*, *Probar NXT* y *Probar herramientas*.
+- **NQC**: *Control remoto*, *VLL*, *Registro de datos*, *Firmware…*, *Watch*, *Probar ladrillo*, *Probar herramientas* y, bajo **En el ladrillo**, *Ejecutar programa*, *Borrar ladrillo*, *IR cerca* e *IR lejos*.
+- **NXC**: *Explorador NXT*, *Pantalla del NXT*, *NXT Watch*, *Registro del NXT*, *Probar NXT* y *Probar herramientas*.
 
 ![Las herramientas](screenshot-tools-es.png)
 
@@ -262,6 +262,12 @@ Los botones conservan el último registro descargado hasta que vuelvas a pulsar 
 
 El RCX necesita su firmware, debe estar encendido y apuntando a la torre, y el **Modelo** y el **Puerto de la torre** deben ser los correctos (usa **Probar ladrillo** para comprobarlo). En la consola aparece cada comando enviado, con el prefijo `$ nqc -raw1`.
 
+### Watch: el RCX en vivo
+
+**Watch** (herramientas) muestra por la torre los tres sensores (1 a 3), las tres salidas de motor (A a C) y la batería del RCX: deja el ladrillo apuntando a la torre. El RCX no sabe qué sensor tiene conectado, así que se elige en la lista de cada tarjeta, o se deja **como está** para leer lo que puso el último programa. De un motor muestra si está encendido, la dirección y la potencia, no los grados. El infrarrojo es lento: los valores cambian más o menos cada segundo o más. Elegir un tipo de sensor cambia ese ajuste en el ladrillo. Todavía no lee el Scout ni el Spybot. Probado con un RCX simulado, aún no con uno real.
+
+![Watch con un RCX (simulado)](screenshot-watch-rcx-es.png)
+
 ### VLL (Micro Scout)
 
 **VLL** (herramientas, modo NQC) abre una ventana para controlar un Micro Scout desde un ladrillo **Scout**. La app le pide al Scout (por la torre USB) que envíe un código VLL con su luz, así que no hace falta ningún programa.
@@ -353,6 +359,10 @@ Cierra el archivo en tu programa (`CloseFile`) antes de leerlo. Si la app dice q
 
 ![Pantalla del NXT](screenshot-nxt-screen-es.png)
 
+**NXT Watch** (herramientas) muestra por el cable USB los motores A a C (grados girados, y la potencia mientras corren), los sensores 1 a 4 y la batería, cada uno donde está en el ladrillo. El NXT no sabe qué sensor tiene conectado, así que se elige en la lista de cada tarjeta (contacto, luz, sonido, ultrasónico o el sensor de color del NXT 2.0), o se deja **como está**. Lee mientras no corre ningún programa; si hay uno, ofrece detenerlo. Probado con un NXT simulado, aún no con uno real.
+
+![NXT Watch (simulado)](screenshot-watch-nxt-es.png)
+
 Si el NXT está en modo firmware (SAMBA), el estado del ladrillo lo indica, pero la app no sube programas en ese estado.
 
 ![Modo NXC](screenshot-nxc-es.png)
@@ -372,6 +382,7 @@ Si el NXT está en modo firmware (SAMBA), el estado del ladrillo lo indica, pero
 | Puerto de la torre + Detectar | Fija el puerto de la torre. **Detectar** busca el valor correcto y lo escribe. | `RCX_PORT` |
 | Apagado automático + Aplicar | Minutos de inactividad antes de que el ladrillo se apague solo. **0** lo desactiva. Lo guarda el propio RCX o Scout. | `-sleep` |
 | Probar herramientas | Comprueba que `nqc` y `nbc` estén en el PATH y muestra su ruta y la primera línea de su ayuda. | — |
+| Watch | Los sensores y motores del RCX en vivo (sección 5). | `-raw` |
 | Probar ladrillo | Le pide la versión al ladrillo. Si responde, la torre, el puerto y el ladrillo funcionan. | `-getversion` |
 
 ### Modo NXC (NXT)
@@ -381,6 +392,7 @@ Si el NXT está en modo firmware (SAMBA), el estado del ladrillo lo indica, pero
 | Explorador NXT | Ventana para ver, guardar en el computador y borrar los archivos del NXT (sección 6). |
 | Registro del NXT | Guarda los archivos `.csv` que tu programa grabó en el NXT (sección 6). |
 | Pantalla del NXT | La pantalla y los botones del NXT en el computador (sección 6). |
+| NXT Watch | Los sensores y motores del NXT en vivo (sección 6). |
 | Probar herramientas | Igual que en NQC: revisa `nqc` y `nbc`. |
 | Probar NXT | Abre el NXT por USB y le pide batería y versión de firmware. Si responde, el cable y los permisos están bien. |
 
@@ -495,6 +507,14 @@ Los mismos editores están en **BLOQUES** y en el menú **Archivo**. Por ahora e
 
 El programa queda guardado en el ladrillo con el nombre del proyecto (el de **Save as…** u **Open**), o `main` mientras no tenga uno. **Copy Python** copia el código al portapapeles.
 
+### Watch: sensores y motores en vivo
+
+**Watch**, el botón junto al nombre del hub debajo del Python, muestra lo que hay conectado en cada puerto, con su valor, mientras no corre ningún programa: ángulo y velocidad del motor, color o luz reflejada (se elige en la tarjeta), distancia, fuerza, contacto y giroscopio, y en los hubs la inclinación, el giro y la batería. No guarda nada en el ladrillo. **Run** lo cierra y corre tu programa; si ya hay un programa corriendo, Watch pregunta antes de detenerlo.
+
+![Watch en un hub SPIKE Prime (simulado)](screenshot-watch-hub-en.png)
+
+Funciona en EV3, SPIKE Prime, Robot Inventor, Technic Hub, SPIKE Essential y City Hub. El BOOST Move Hub no lo tiene.
+
 ### Cómo funcionan los editores
 
 Un bloque **set up** arriba nombra cada dispositivo una sola vez: el ladrillo, los motores, los sensores, una base de tracción. Los demás bloques eligen un dispositivo de una lista con esos nombres, así dos motores del mismo tipo no se confunden y al renombrar uno cambia en todas partes. Los bloques de **Movement** solo necesitan la pareja de motores de las ruedas (`set movement motors to A+B`). Un bloque que apunta a algo que falta, o dos dispositivos en un mismo puerto, muestra un triángulo de aviso y el Python lo dice en una línea `# ERROR:`.
@@ -578,6 +598,13 @@ de color de BOOST y de fuerza de SPIKE / Robot Inventor. El sensor ultrasónico
 de SPIKE no es compatible. Los motores y sensores de otros sets gastan más
 energía que las piezas WeDo: usa pilas nuevas, al 100 %. Lo que se ha probado en
 un hub real está en [`wedo`](../wedo).
+
+**Watch**, junto al nombre del hub, muestra los dos puertos en grande: qué hay
+conectado, su lectura o la potencia del motor, el botón del hub y la carga de las
+baterías leída al conectar. Sigue actualizándose mientras corre un programa.
+Probado con un hub simulado, aún no con uno real.
+
+![Watch en el WeDo 2.0 (simulado)](screenshot-watch-wedo-en.png)
 
 ### Cuando algo no funciona
 

@@ -168,6 +168,7 @@
   }
 </style>
 <link rel="stylesheet" href="../blocks/skin.css">
+<link rel="stylesheet" href="watch/panel.css">
 </head>
 <body data-theme="dark">
 
@@ -196,7 +197,8 @@
     <pre id="out"></pre>
     <div id="hubBox" hidden>
       <div class="sidehead"><span class="dot" id="hubDot"></span><span id="hubName">Hub</span>
-        <span class="count" id="hubState">not connected</span></div>
+        <span class="count" id="hubState">not connected</span>
+        <button id="btnWatch" hidden title="See the sensors and motors live, while no program runs">Watch</button></div>
       <div class="bar" id="hubBar"></div>
       <pre id="hubOut"></pre>
     </div>
@@ -234,6 +236,7 @@
 
 <script src="blockly.min.js"></script>
 <script src="vendor/mpy-cross/mpy-cross-v6.js"></script>
+<script src="watch/panel.js"></script>
 <script>
 (function () {
   "use strict";
@@ -3111,6 +3114,8 @@
   document.getElementById("btnCopy").classList.remove("go");
   ["btnBle", "btnRun", "btnStop", "hubBox"].forEach(function (id) {
     document.getElementById(id).hidden = false; });
+  /* the BOOST Move Hub has no Python prompt, so nothing to watch with */
+  document.getElementById("btnWatch").hidden = MOVEHUB;
   var out = document.getElementById("out");
   var lastCode = "";
   function regenerate() {
@@ -3477,13 +3482,15 @@
     document.getElementById("hubDot").className = "dot" + (hub.busy ? " busy" : on ? " on" : "");
     document.getElementById("hubName").textContent = on ? hub.link.name : (INV ? "Hub" : "EV3");
     document.getElementById("hubState").textContent = hub.busy ? "sending…"
-      : !on ? "not connected" : hub.running ? "running" : "ready";
+      : !on ? "not connected" : !hub.running ? "ready"
+      : watch && watch.active() ? "watching" : "running";
     document.getElementById("btnBle").textContent = on ? "Disconnect"
       : INV ? "Connect hub" : "Bluetooth";
     /* the EV3: one button per way of connecting, so it is plain which is which */
     if (!INV) document.getElementById("btnUsb").hidden = on;
     document.getElementById("btnStop").disabled = !on || !hub.running;
     document.getElementById("btnRun").disabled = hub.busy;
+    document.getElementById("btnWatch").disabled = hub.busy;
   }
 
   /* Events are the same on every link: a status report or program output. */
@@ -3494,16 +3501,19 @@
       var was = hub.running;
       hub.running = !!(v.getUint32(1, true) & ST_RUNNING);
       if (v.byteLength > 6) hub.slot = v.getUint8(6);
-      if (was && !hub.running) sysLog("— the program ended");
+      if (was && !hub.running && !(watch && watch.active())) sysLog("— the program ended");
+      if (watch) watch.status(hub.running);
       showState();
     } else if (type === EV_STDOUT) {
-      hubLog(hub.decoder.decode(new Uint8Array(v.buffer, v.byteOffset + 1, v.byteLength - 1),
-                                { stream: true }));
+      var text = hub.decoder.decode(new Uint8Array(v.buffer, v.byteOffset + 1, v.byteLength - 1),
+                                    { stream: true });
+      if (!(watch && watch.feed(text))) hubLog(text);
     }
   }
   function onGone() {
     if (hub.link) sysLog("Disconnected from " + hub.link.name + ".");
     hub.link = null; hub.running = false; hub.busy = false;
+    if (watch) watch.gone();
     showState();
   }
   function parseVersion(text) {
@@ -3831,6 +3841,7 @@
     if (!hub.link && !(await connectHub())) return;
     hub.busy = true; showState();
     try {
+      if (watch) await watch.close();
       var r = await compileMpy(lastCode);
       if (r.status !== 0 || !r.mpy) {
         sysLog(r.err.join("\n") || "mpy-cross could not compile the program.", "bad");
@@ -3881,6 +3892,10 @@
     if (!hub.link) connectSerial("usb"); };
   document.getElementById("btnRun").onclick = runOnHub;
   document.getElementById("btnStop").onclick = stopHub;
+  var watch = MOVEHUB ? null : makeWatch({
+    hubId: HUB, hubName: INV ? HUB_NAME : "EV3",
+    hub: hub, send: send, connect: connectHub, profileAtLeast: profileAtLeast, log: sysLog });
+  if (watch) document.getElementById("btnWatch").onclick = watch.open;
   document.addEventListener("keydown", function (e) {
     if (e.key === "F5") { e.preventDefault(); runOnHub(); } });
   showState();

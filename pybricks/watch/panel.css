@@ -1,0 +1,48 @@
+  .watch { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; background: var(--bg); overflow: auto;
+           display: flex; padding: 16px; }
+  .watch[hidden], .wmsg[hidden], .wmsg button[hidden] { display: none; }
+  .wbox { margin: auto; display: flex; flex-direction: column; gap: 14px; min-width: max-content; }
+  .whead { display: flex; align-items: center; gap: 10px; }
+  .whead b { font-size: 17px; }
+  .wstate { margin-left: auto; color: var(--muted); }
+  .wstate::before { content: "\25CF  "; }
+  .wstate.live { color: #3fd6c8; }
+  .wmsg { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+          max-width: 640px; padding: 10px 14px; border: 1px solid var(--border);
+          border-radius: 12px; background: var(--panel); white-space: pre-wrap; }
+  .wbody { position: relative; display: flex; align-items: center; justify-content: center; }
+  .wsides { gap: 56px; }
+  .wrows { flex-direction: column; gap: 48px; }
+  .wcol, .wrow { display: flex; gap: 14px; position: relative; z-index: 1; }
+  .wcol { flex-direction: column; justify-content: center; width: 190px; }
+  .wrow .wcard { width: 172px; }
+  .wart { position: relative; z-index: 1; }
+  .wbody svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .wbody > svg path { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; }
+  .wcard { display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 92px;
+           padding: 8px 12px; border: 1px solid var(--border); border-radius: 14px;
+           background: var(--panel); }
+  .wcard.empty { border-style: dashed; color: var(--muted); }
+  .wcard.empty .wicon, .wcard.empty small, .wcard.empty .wmore { display: none; }
+  .wport { color: #f4619f; font-size: 17px; }
+  .wtext { min-width: 0; line-height: 1.25; }
+  .wtext small, .wmore { display: block; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .wtext strong { display: block; font-size: 19px; white-space: nowrap; }
+  .wcard.empty strong { font-size: 13px; font-weight: normal; }
+  .wmore select { font: inherit; background: var(--field); color: var(--fg);
+                  border: 1px solid var(--border); border-radius: 6px; }
+  .wicon { width: 40px; flex: 0 0 40px; display: flex; justify-content: center; }
+  .wicon:empty { display: none; }
+  .wicon svg { position: static; width: 40px; height: 40px; fill: none; stroke: var(--border);
+               stroke-width: 2.5; }
+  .wicon svg path { stroke: #3fd6c8; stroke-linecap: round; }
+  .wicon svg circle { stroke: #6b6b75; }
+  .wicon svg.on circle { fill: #3fd6c8; stroke: #3fd6c8; }
+  .wswatch { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); }
+  .wbar { width: 16px; height: 44px; border-radius: 5px; background: var(--field);
+          display: flex; align-items: flex-end; overflow: hidden; }
+  .wbar i { width: 100%; background: #3fd6c8; }
+  .wfoot { text-align: center; color: var(--muted); min-height: 1.3em; }
+  .wcol:empty { display: none; }
+  /* in the hub panel, not the top bar, which is already full */
+  #btnWatch { margin-left: 10px; padding: 2px 11px; font-size: 11px; border-radius: 999px; }

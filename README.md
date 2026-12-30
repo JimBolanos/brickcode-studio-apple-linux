@@ -54,6 +54,19 @@ other block picks one by name:
 <img src="docs/screenshot-blocks-city-en.png" width="49%" alt="Pybricks block editor for the City Hub">
 </p>
 
+**Watch** shows what is on each port, live, with the ports where they are on the
+brick: the RCX and the NXT from the app, the hubs and the WeDo 2.0 from their
+block editors. These pictures use simulated bricks.
+
+<p>
+<img src="docs/screenshot-watch-nxt-en.png" width="56%" alt="Watch on the NXT">
+<img src="docs/screenshot-watch-rcx-en.png" width="43%" alt="Watch on the RCX">
+</p>
+<p>
+<img src="docs/screenshot-watch-hub-en.png" width="69%" alt="Watch on the SPIKE Prime hub">
+<img src="docs/screenshot-watch-wedo-en.png" width="29%" alt="Watch on the WeDo 2.0">
+</p>
+
 <p>
 <img src="docs/screenshot-firmware-en.png" width="48%" alt="Firmware sheet">
 <img src="docs/screenshot-remote-en.png" width="20%" alt="Remote">
@@ -175,7 +188,7 @@ with Pybricks' own tools: BrickCode never installs or changes it.
 with EV3 and NXT sensors, a drive base and the same palette as the other
 editor. In 2.4 it only wrote code to copy and paste; it now sends it too.
 
-**A dashboard.** The app opens on the bricks it can program — ten cards now, in two rows of five. Picking one
+**A dashboard.** The app opens on the bricks it can program — twelve cards now, in two rows of six. Picking one
 sets the language *and* the target together — until now those were two separate
 controls in two different places — and drops you in the editor ready to type.
 
@@ -215,6 +228,7 @@ BrickCode Studio uses the **USB tower**. The older **serial tower** has not been
 - RCX tools: tower port detection, firmware sheet with a real progress bar, datalog (with export to CSV), IR range, auto-shutoff
 - NXT Explorer: files, battery and firmware over USB, and saving any file to the computer
 - NXT datalog: save the `.csv` files an NXC program recorded on the NXT
+- Watch (RCX) and NXT Watch: the sensors and motors on each port, live; the sensor type is chosen from a list (tried with simulated bricks, not yet on real hardware)
 - Visual block editor (**BLOCKS** on the dashboard, **Blocks** on the code screen, or the ⋮ menu): drag blocks instead of typing, in NQC or NXC, with a separate set of blocks for the Spybot. It opens in Chrome or Chromium (your usual browser if neither is installed), already set to the language of the program. Saved programs carry their blocks inside, so you can open them again and keep building — see [`blocks`](blocks).
 - NXT Screen: the NXT display shown live on the computer over USB, drawn as the NXT brick, with clickable buttons (◀ Enter ▶ Exit) and keyboard keys to move through the NXT menus. Tested on macOS (Mac mini M4 with an NXT); still in testing on Linux.
 - Remote (RCX): the buttons of the LEGO IR remote (messages, motors A/B/C, programs P1-P5, stop, sound), sent with `nqc`. The motor buttons run the motor while held, like the real remote. The installers patch nqc at build time so it does not wait for a reply the RCX never sends to remote commands (needed for the motor to keep running). Tested on a Mac mini M4 with an RCX 2.0.

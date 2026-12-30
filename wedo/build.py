@@ -45,6 +45,9 @@ page = read("wedo", "index.html")
 page = swap(page, "/*__PAGE_CSS__*/", css)
 page = swap(page, '<link rel="stylesheet" href="../blocks/skin.css">', "<style>\n" + skin + "</style>")
 page = swap(page, "<!--__APPICON__-->", icon)
+page = swap(page, '<link rel="stylesheet" href="../pybricks/watch/panel.css">',
+            "<style>\n" + read("pybricks", "watch", "panel.css") + "</style>")
+page = swap(page, "__WATCH_ART__", "data:image/png;base64," + b64("pybricks", "watch", "art", "wedo.png"))
 page = swap(page, "__SPRITES_DATA_URI__", "data:image/svg+xml;base64," + b64("blocks", "sprites.svg"))
 page = swap(page, '<script src="../blocks/blockly.min.js"></script>', "<script>\n" + blockly + "\n</script>")
 

@@ -111,7 +111,7 @@ Fedora is the same with `sudo dnf install -y git` and
 
 ## 3. The main window
 
-The app opens on **HOME**, a dashboard with the ten bricks it can program, in two rows of five.
+The app opens on **HOME**, a dashboard with the twelve bricks it can program, in two rows of six.
 
 ![The dashboard](screenshot-dashboard-en.png)
 
@@ -161,8 +161,8 @@ The program fills the window, with the console under it. You work on one program
 
 ### The tools
 
-- **NQC**: *Remote*, *VLL*, *Datalog*, *Firmware…*, *Test brick*, *Test tools*, and under **On the brick** *Run program*, *Clear brick*, *IR near* and *IR far*.
-- **NXC**: *NXT Explorer*, *NXT Screen*, *NXT datalog*, *Test NXT* and *Test tools*.
+- **NQC**: *Remote*, *VLL*, *Datalog*, *Firmware…*, *Watch*, *Test brick*, *Test tools*, and under **On the brick** *Run program*, *Clear brick*, *IR near* and *IR far*.
+- **NXC**: *NXT Explorer*, *NXT Screen*, *NXT Watch*, *NXT datalog*, *Test NXT* and *Test tools*.
 
 ![The tools](screenshot-tools-en.png)
 
@@ -272,6 +272,12 @@ The buttons keep the last log downloaded until you press **Datalog** again.
 
 The RCX needs its firmware, must be on and pointing at the tower, and **Target** and **Tower port** must be right (use **Test brick** to check). The console shows every command sent, prefixed `$ nqc -raw1`.
 
+### Watch: the RCX live
+
+**Watch** (tools) shows the three sensors (1 to 3) and the three motor outputs (A to C) of the RCX, and its battery, through the tower: keep the brick pointing at it. The RCX cannot tell which sensor is plugged in, so choose it in the list on each card, or leave **as it is** to read what the last program set. A motor shows whether it is on, its direction and power, not degrees. Infrared is slow, so the values change about once a second or slower. Choosing a sensor type changes that setting on the brick. It does not read the Scout or the Spybot yet. Tried with a simulated RCX, not yet with a real one.
+
+![Watch with an RCX (simulated)](screenshot-watch-rcx-en.png)
+
 ### VLL (Micro Scout)
 
 **VLL** (tools, NQC mode) opens a window to control a Micro Scout from a **Scout** brick. The app tells the Scout (through the USB tower) to send a VLL code with its light, so no program is needed.
@@ -363,6 +369,10 @@ Close the file in your program (`CloseFile`) before reading it. If the NXT says 
 
 ![NXT Screen](screenshot-nxt-screen-en.png)
 
+**NXT Watch** (tools) shows, over the USB cable, the motors A to C (degrees turned, and the power while they run), the sensors 1 to 4 and the battery, each where it is on the brick. The NXT cannot tell which sensor is plugged in, so choose it in the list on each card (touch, light, sound, ultrasonic or the NXT 2.0 color sensor), or leave **as it is**. It reads while no program is running; if one is, it offers to stop it. Tried with a simulated NXT, not yet with a real one.
+
+![NXT Watch (simulated)](screenshot-watch-nxt-en.png)
+
 If the NXT is in firmware mode (SAMBA), the brick status says so, but the app does not upload programs in that state.
 
 ![NXC mode](screenshot-nxc-en.png)
@@ -382,6 +392,7 @@ If the NXT is in firmware mode (SAMBA), the brick status says so, but the app do
 | Tower port + Detect | Sets the tower port. **Detect** finds the right value and writes it. | `RCX_PORT` |
 | Auto-shutoff + Apply | Minutes of inactivity before the brick turns itself off. **0** disables it. Stored by the RCX or Scout itself. | `-sleep` |
 | Test tools | Checks that `nqc` and `nbc` are in the PATH and shows their path and first help line. | — |
+| Watch | The sensors and motors of the RCX, live (section 5). | `-raw` |
 | Test brick | Asks the brick for its version. If it answers, tower, port and brick work. | `-getversion` |
 
 ### NXC mode (NXT)
@@ -391,6 +402,7 @@ If the NXT is in firmware mode (SAMBA), the brick status says so, but the app do
 | NXT Explorer | Window to see, save to the computer and delete the files on the NXT (section 6). |
 | NXT datalog | Saves the `.csv` files your program recorded on the NXT (section 6). |
 | NXT Screen | The NXT display and buttons on the computer (section 6). |
+| NXT Watch | The sensors and motors of the NXT, live (section 6). |
 | Test tools | Same as in NQC: checks `nqc` and `nbc`. |
 | Test NXT | Opens the NXT over USB and asks for battery and firmware version. If it answers, the cable and permissions are fine. |
 
@@ -505,6 +517,14 @@ The same editors are in **BLOCKS** and in the **File** menu. They are in English
 
 The program is stored on the brick under the project's name (the one from **Save as…** or **Open**), or `main` until it has one. **Copy Python** puts the code on the clipboard.
 
+### Watch: sensors and motors live
+
+**Watch**, the button beside the hub's name under the Python, shows what is plugged into each port, with its value, while no program is running: motor angle and speed, colour or reflected light (pick it on the card), distance, force, touch and gyro, and on the hubs the tilt, yaw and battery. It saves nothing on the brick. **Run** closes it and runs your program; if a program is already running, Watch asks before stopping it.
+
+![Watch on a SPIKE Prime hub (simulated)](screenshot-watch-hub-en.png)
+
+It works on the EV3, SPIKE Prime, Robot Inventor, Technic Hub, SPIKE Essential and City Hub. The BOOST Move Hub does not have it.
+
 ### How the editors work
 
 A **set up** block at the top names every device once: the brick, motors, sensors, a drive base. Every other block picks a device from a list of those names, so two motors of one kind cannot be mixed up, and renaming a device renames it everywhere. The **Movement** blocks need only the pair of wheel motors (`set movement motors to A+B`). A block that points at something missing, or two devices on one port, shows a warning triangle and the Python says so in an `# ERROR:` line.
@@ -587,6 +607,13 @@ Robot Inventor force sensors. The SPIKE ultrasonic sensor is not supported.
 Motors and sensors from other sets draw more power than WeDo parts: use fresh
 batteries, at 100 %. What has been tried on a real hub is listed in
 [`wedo`](../wedo).
+
+**Watch**, beside the hub name, shows both ports large: what is plugged in, its
+reading or the motor power, the hub button and the battery level read on
+connecting. It keeps updating while a program runs. Tried with a simulated
+hub, not yet with a real one.
+
+![Watch on the WeDo 2.0 (simulated)](screenshot-watch-wedo-en.png)
 
 ### When something does not work
 

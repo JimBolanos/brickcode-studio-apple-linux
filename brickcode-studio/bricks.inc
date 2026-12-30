@@ -161,74 +161,109 @@ static void bk_draw_logo(cairo_t *cr, int w, int h) {
 }
 
 /* ------------------------------------------------------------------ RCX */
+/* A stud seen almost from above: its side, its face and a little shine. */
+static void bk_rcx_stud(cairo_t *cr, const char *side, const char *face,
+                    const char *shine, double x, double y) {
+    bk_dot(cr, side, x, y + 7, 27);
+    bk_dot(cr, face, x, y, 27);
+    bk_hex(cr, shine);
+    cairo_set_line_width(cr, 4);
+    cairo_new_path(cr);
+    cairo_arc(cr, x, y, 21, G_PI * 0.95, G_PI * 1.75);
+    cairo_stroke(cr);
+}
+
+/* Laid out in the pixels of the photograph it was measured on: six studs
+ * across, inputs above the screen and outputs below it. */
 static void bk_draw_rcx(cairo_t *cr, int w, int h) {
     cairo_save(cr);
-    bk_begin_n(cr, w, h, 6, 204, 1.9, 266);
+    bk_begin_n(cr, w, h, 32, 728, 68, 1075);
 
-    bk_fill(cr, "#C9A510", 6, 6, 198, 260, 13);      /* the edge below */
-    bk_fill(cr, "#F4C81B", 6, 2, 198, 260, 13);      /* the yellow face */
-    bk_fill(cr, "#1D1D1F", 74, 2, 62, 17, 4);        /* dark block on top */
+    bk_fill(cr, "#B8930C", 52, 84, 656, 991, 22);    /* the edge below */
+    bk_fill(cr, "#B8930C", 32, 822, 696, 253, 16);
+    bk_fill(cr, "#F4C81B", 52, 74, 656, 990, 22);    /* the yellow face */
+    bk_fill(cr, "#D9AE12", 42, 392, 676, 246, 8);    /* the middle panel */
+    bk_fill(cr, "#F7CE24", 42, 396, 676, 236, 8);
+    bk_fill(cr, "#D9AE12", 32, 810, 696, 254, 16);   /* the wider foot */
+    bk_fill(cr, "#F4C81B", 32, 816, 696, 248, 16);
 
-    /* Three ports, not a grid. The brick has three inputs and three
-     * outputs; the old drawing showed eight pads above and sixteen below,
-     * which matched nothing on it and left the numbers labelling air. */
-    bk_fill(cr, "#9A9A9A", 30, 26, 150, 46, 7);      /* inputs 1 2 3 */
-    for (int port = 0; port < 3; port++)
-        for (int row = 0; row < 2; row++)
-            for (int col = 0; col < 2; col++)
-                bk_fill(cr, "#C2C2C2", 34 + port * 54 + col * 18,
-                        32 + row * 19, 16, 15, 2.5);
+    bk_fill(cr, "#161618", 135, 68, 206, 38, 10);    /* the infrared window */
+    bk_fill(cr, "#161618", 419, 68, 209, 38, 10);
+    bk_fill(cr, "#0C0C0D", 338, 68, 84, 74, 18);
+    bk_fill(cr, "#4A4C50", 396, 80, 8, 46, 4);
 
-    bk_text(cr, "#1D1D1F", 27,  86, 11, TRUE, FALSE, "View");
-    bk_text(cr, "#1D1D1F", 155, 86, 11, TRUE, FALSE, "Prgm");
-    bk_text(cr, "#1D1D1F", 72,  87, 14, TRUE, TRUE,  "1");
-    bk_text(cr, "#1D1D1F", 105, 87, 14, TRUE, TRUE,  "2");
-    bk_text(cr, "#1D1D1F", 138, 87, 14, TRUE, TRUE,  "3");
+    for (int i = 0; i < 6; i++)
+        bk_rcx_stud(cr, "#B8930C", "#F9D431", "#FFE98A", 170 + i * 84, 178);
 
-    /* The screen. The old drawing left it out entirely, which is why the
-     * middle read as a gap with the labels floating in it. */
-    bk_fill(cr, "#7E8780", 60, 90, 90, 46, 10);
-    bk_fill(cr, "#C5CCC0", 62, 92, 86, 42, 9);
-    bk_dot(cr, "#3F4637", 105, 106, 3.1);            /* the running figure */
-    bk_hex(cr, "#3F4637");
-    cairo_set_line_width(cr, 2.6);
+    for (int side = 0; side < 2; side++) {           /* slots on the sides */
+        bk_fill(cr, "#8F7209", 66 + side * 596, 276, 32, 64, 7);
+        bk_fill(cr, "#8F7209", 66 + side * 596, 686, 32, 64, 7);
+    }
+
+    for (int port = 0; port < 3; port++) {
+        bk_fill(cr, "#666967", 129 + port * 168, 222, 166, 166, 6);   /* 1 2 3 */
+        bk_fill(cr, "#18191B", 129 + port * 168, 640, 166, 166, 6);   /* A B C */
+    }
+    for (int i = 0; i < 6; i++)
+        for (int row = 0; row < 2; row++) {
+            bk_rcx_stud(cr, "#424442", "#7B7E7C", "#A9ACAA", 170 + i * 84, 262 + row * 82);
+            bk_rcx_stud(cr, "#050506", "#28292C", "#60636A", 170 + i * 84, 680 + row * 82);
+        }
+
+    for (int port = 0; port < 3; port++) {
+        static const char *const in[] = { "1", "2", "3" };
+        static const char *const out[] = { "A", "B", "C" };
+        bk_text(cr, "#141416", 246 + port * 134, 440, 46, TRUE, TRUE, in[port]);
+        bk_text(cr, "#141416", 246 + port * 134, 622, 46, TRUE, TRUE, out[port]);
+    }
+
+    bk_text(cr, "#141416", 122, 422, 32, TRUE, TRUE, "View");
+    bk_text(cr, "#141416", 638, 422, 32, TRUE, TRUE, "Prgm");
+    bk_text(cr, "#141416", 122, 535, 30, TRUE, TRUE, "On-Off");
+    bk_text(cr, "#141416", 638, 535, 32, TRUE, TRUE, "Run");
+    static const struct { const char *edge, *face; int x, y; } button[] = {
+        { "#000000", "#29292C",  80, 434 }, { "#7D807D", "#C3C6C2", 594, 434 },
+        { "#8E1B17", "#D7332D",  80, 548 }, { "#0E6A31", "#1C9C4B", 594, 548 },
+    };
+    for (int i = 0; i < 4; i++) {
+        bk_fill(cr, button[i].edge, button[i].x, button[i].y + 8, 86, 46, 13);
+        bk_fill(cr, button[i].face, button[i].x, button[i].y, 86, 46, 13);
+    }
+
+    bk_hex(cr, "#3A3F37");                           /* the screen */
+    cairo_new_path(cr);
+    cairo_move_to(cr, 208, 462);
+    cairo_curve_to(cr, 300, 446, 460, 446, 552, 462);
+    cairo_line_to(cr, 552, 562);
+    cairo_curve_to(cr, 460, 578, 300, 578, 208, 562);
+    cairo_close_path(cr);
+    cairo_fill(cr);
+    bk_fill(cr, "#AEB9A8", 222, 466, 316, 92, 12);
+    bk_dot(cr, "#2F3629", 428, 486, 9);              /* the running figure */
+    bk_hex(cr, "#2F3629");
+    cairo_set_line_width(cr, 8);
     cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
     cairo_new_path(cr);
-    cairo_move_to(cr, 105, 111); cairo_line_to(cr, 105, 120);
-    cairo_move_to(cr, 105, 113); cairo_line_to(cr,  99, 117);
-    cairo_move_to(cr, 105, 113); cairo_line_to(cr, 112, 115);
-    cairo_move_to(cr, 105, 120); cairo_line_to(cr,  99, 126);
-    cairo_move_to(cr, 105, 120); cairo_line_to(cr, 111, 125);
+    cairo_move_to(cr, 428, 499); cairo_line_to(cr, 428, 524);
+    cairo_move_to(cr, 428, 505); cairo_line_to(cr, 411, 517);
+    cairo_move_to(cr, 428, 505); cairo_line_to(cr, 448, 511);
+    cairo_move_to(cr, 428, 524); cairo_line_to(cr, 412, 544);
+    cairo_move_to(cr, 428, 524); cairo_line_to(cr, 446, 542);
     cairo_stroke(cr);
-    cairo_new_path(cr);
+    bk_fill(cr, "#2F3629", 488, 482, 12, 62, 3);     /* the program number */
 
-    /* a size smaller than the rest: at 11 it ran under the screen */
-    bk_text(cr, "#1D1D1F", 22,  116, 10, TRUE, FALSE, "On-Off");
-    bk_text(cr, "#1D1D1F", 160, 116, 11, TRUE, FALSE, "Run");
-    bk_text(cr, "#1D1D1F", 72,  150, 14, TRUE, TRUE,  "A");
-    bk_text(cr, "#1D1D1F", 105, 150, 14, TRUE, TRUE,  "B");
-    bk_text(cr, "#1D1D1F", 138, 150, 14, TRUE, TRUE,  "C");
+    for (int i = 0; i < 6; i++)                      /* the studs of the foot */
+        for (int row = 0; row < 3; row++)
+            if (row == 0 || i < 2 || i > 3)
+                bk_rcx_stud(cr, "#B8930C", "#F9D431", "#FFE98A",
+                        170 + i * 84, 852 + row * 88);
+    bk_fill(cr, "#D9AE12", 318, 906, 124, 116, 10);  /* plain: no logo */
+    bk_fill(cr, "#F7CE24", 322, 908, 116, 108, 8);
 
-    bk_fill(cr, "#2B2B2D", 22,  90,  30, 15, 3);     /* View  */
-    bk_fill(cr, "#2B2B2D", 158, 90,  30, 15, 3);     /* Prgm  */
-    bk_fill(cr, "#D4302B", 22,  120, 30, 16, 3);     /* On-Off */
-    bk_fill(cr, "#189A48", 158, 120, 30, 16, 3);     /* Run   */
-
-    /* Outputs: three ports again, and the same height as the inputs. The
-     * old one was nearly twice as tall; on the brick they match, and the
-     * plain yellow that leaves below is on the real one too. */
-    bk_fill(cr, "#4A4A4C", 30, 156, 150, 46, 7);     /* outputs A B C */
-    for (int port = 0; port < 3; port++)
-        for (int row = 0; row < 2; row++)
-            for (int col = 0; col < 2; col++)
-                bk_fill(cr, "#161618", 34 + port * 54 + col * 18,
-                        162 + row * 19, 16, 15, 2.5);
-
-    bk_text(cr, "#1D1D1F", 20, 252, 12, TRUE, FALSE, "RCX 2.0");
     cairo_save(cr);
-    cairo_translate(cr, 190, 214);
+    cairo_translate(cr, 66, 940);
     cairo_rotate(cr, G_PI / 2);
-    bk_text(cr, "#1D1D1F", 0, 0, 11, TRUE, FALSE, "123456");
+    bk_text(cr, "#141416", 0, 0, 46, TRUE, TRUE, "RCX");
     cairo_restore(cr);
 
     cairo_restore(cr);
@@ -319,44 +354,83 @@ static void bk_draw_scout(cairo_t *cr, int w, int h) {
 }
 
 /* ------------------------------------------------------------------ NXT */
+/* Laid out in the pixels of the photograph it was measured on. The NXT
+ * Screen window puts the live LCD and the keys on this drawing, so it uses
+ * these numbers too. */
+#define NXT_X0 128.0
+#define NXT_X1 763.0
+#define NXT_Y0 131.0
+#define NXT_Y1 1095.0
+
+/* an arrow key with soft corners; tip is the pointed end, base the flat one */
+static void bk_nxt_arrow(cairo_t *cr, double tip, double base) {
+    cairo_new_path(cr);
+    cairo_move_to(cr, tip, 682);
+    cairo_line_to(cr, base, 636);
+    cairo_line_to(cr, base, 728);
+    cairo_close_path(cr);
+}
+
 static void bk_draw_nxt(cairo_t *cr, int w, int h) {
     cairo_save(cr);
-    bk_begin_n(cr, w, h, 3.8, 202.2, 0, 266.1);
+    bk_begin_n(cr, w, h, NXT_X0, NXT_X1, NXT_Y0, NXT_Y1);
 
-    bk_fill(cr, "#86888C", 20, 0, 166, 26, 5);       /* A B C and USB */
-    bk_text(cr, "#2E3034", 42,  16, 9, TRUE, FALSE, "A");
-    bk_text(cr, "#2E3034", 78,  16, 9, TRUE, FALSE, "B");
-    bk_text(cr, "#2E3034", 114, 16, 9, TRUE, FALSE, "C");
-    bk_fill(cr, "#B9BBBF", 140, 4, 38, 18, 3);
-    bk_text(cr, "#2E3034", 147, 17, 8, TRUE, FALSE, "USB");
+    bk_fill(cr, "#66696E", 178, 131, 530, 90, 16);   /* A B C and USB */
+    bk_fill(cr, "#54575C", 574, 140, 4, 52, 2);
+    bk_fill(cr, "#66696E", 150, 990, 585, 105, 18);  /* 1 2 3 4 */
+    {
+        static const char *const out[] = { "A", "B", "C" }, *const in[] = { "1", "2", "3", "4" };
+        for (int i = 0; i < 3; i++)
+            bk_text(cr, "#E4E6E9", 262 + i * 124, 178, 40, TRUE, TRUE, out[i]);
+        bk_text(cr, "#E4E6E9", 640, 176, 32, TRUE, TRUE, "USB");
+        for (int i = 0; i < 4; i++)
+            bk_text(cr, "#E4E6E9", 240 + i * 137, 1076, 40, TRUE, TRUE, in[i]);
+    }
 
-    bk_fill(cr, "#BEC1C6", 12, 22, 182, 222, 16);
-    bk_fill(cr, "#EFF1F3", 12, 18, 182, 222, 16);
-    bk_fill(cr, "#DCDEE2", 4,   62, 14, 52, 6);      /* the side ridges */
-    bk_fill(cr, "#DCDEE2", 188, 62, 14, 52, 6);
+    for (int edge = 1; edge >= 0; edge--) {          /* shade, then white */
+        const char *c = edge ? "#B7BBC0" : "#EDEFF1";
+        double d = edge ? 8 : 0;
+        bk_fill(cr, c, 156, 192 + d, 572, 833, 30);
+        bk_fill(cr, c, 141, 288 + d, 40, 192, 18);   /* the side ridges */
+        bk_fill(cr, c, 128, 694 + d, 48, 212, 20);
+        bk_fill(cr, c, 704, 294 + d, 43, 192, 18);
+        bk_fill(cr, c, 716, 694 + d, 47, 212, 20);
+    }
 
-    bk_fill(cr, "#9DA0A5", 42, 36, 122, 92, 5);      /* the screen */
-    bk_fill(cr, "#A8BE9C", 47, 41, 112, 82, 3);
+    bk_fill(cr, "#D3D6DA", 244, 274, 408, 280, 22);  /* the screen */
+    bk_fill(cr, "#34393A", 256, 286, 384, 256, 14);
+    bk_fill(cr, "#9DBA8C", 266, 296, 364, 236, 8);
 
-    for (int i = 0; i < 4; i++)                      /* speaker grille */
-        bk_fill(cr, "#6E7278", 168, 112 + i * 8, 18, 3.4, 1.7);
+    for (int i = 0; i < 4; i++)                      /* speaker slots */
+        bk_fill(cr, "#4C5055", 700, 572 + i * 34, 30, 11, 5);
 
-    bk_fill(cr, "#C9CBCF", 101, 130, 4, 18, 0);
-    bk_fill(cr, "#EF8019", 86, 146, 34, 34, 5);      /* enter */
-    bk_hex(cr, "#C3C6CB");                           /* the arrows, outward */
-    cairo_move_to(cr, 46, 163); cairo_line_to(cr, 74, 150);
-    cairo_line_to(cr, 74, 176); cairo_close_path(cr); cairo_fill(cr);
-    cairo_move_to(cr, 160, 163); cairo_line_to(cr, 132, 150);
-    cairo_line_to(cr, 132, 176); cairo_close_path(cr); cairo_fill(cr);
-    bk_fill(cr, "#8E9196", 88, 188, 30, 17, 5);      /* back */
+    bk_fill(cr, "#CED1D5", 444, 554, 7, 74, 3);
+    bk_fill(cr, "#D0D3D7", 388, 624, 117, 216, 22);  /* the well of the keys */
+    bk_fill(cr, "#E4E6E9", 393, 629, 107, 206, 18);
+    bk_fill(cr, "#B95E0C", 401, 640, 91, 93, 12);    /* enter */
+    bk_fill(cr, "#EF8019", 401, 636, 91, 90, 12);
+    bk_fill(cr, "#60646A", 400, 767, 91, 62, 14);    /* back */
+    bk_fill(cr, "#8E9196", 400, 767, 91, 56, 14);
 
-    bk_text(cr, "#5E6166", 103, 232, 23, TRUE, TRUE, "nxt");
+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);  /* the arrows, outward */
+    for (int i = 0; i < 2; i++) {
+        double tip = i ? 606 : 285, base = i ? 535 : 356;
+        bk_nxt_arrow(cr, tip, base);
+        bk_hex(cr, "#70747A");
+        cairo_set_line_width(cr, 18);
+        cairo_stroke_preserve(cr);
+        bk_hex(cr, "#C3C6CB");
+        cairo_fill_preserve(cr);
+        cairo_set_line_width(cr, 8);
+        cairo_stroke(cr);
+    }
 
-    bk_fill(cr, "#86888C", 20, 240, 166, 26, 5);     /* 1 2 3 4 */
-    bk_text(cr, "#2E3034", 40,  257, 9, TRUE, FALSE, "1");
-    bk_text(cr, "#2E3034", 76,  257, 9, TRUE, FALSE, "2");
-    bk_text(cr, "#2E3034", 112, 257, 9, TRUE, FALSE, "3");
-    bk_text(cr, "#2E3034", 148, 257, 9, TRUE, FALSE, "4");
+    bk_fill(cr, "#D3D6DA", 404, 866, 85, 89, 6);     /* plain: no logo */
+    bk_fill(cr, "#E9EBED", 408, 870, 77, 81, 4);
+
+    bk_text(cr, "#54575C", 232, 1002, 62, TRUE, TRUE, "N");
+    bk_text(cr, "#54575C", 289, 1002, 62, TRUE, TRUE, "X");
+    bk_text(cr, "#54575C", 344, 1002, 62, TRUE, TRUE, "T");
 
     cairo_restore(cr);
 }

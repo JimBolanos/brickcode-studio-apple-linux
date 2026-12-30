@@ -290,6 +290,40 @@ def main():
         check("and not subscribed", [b for n, b in page.evaluate("window.written") if n == "1563"], [])
         check("no distance block", page.evaluate("'wd_ultrasonic' in Blockly.Blocks"), False)
 
+        # the Watch panel: both ports, live
+        cards = lambda: page.evaluate(
+            "[1, 2].map(p => ['wKind', 'wValue', 'wMore'].map(i => document.getElementById(i + p).textContent))")
+        refresh = lambda: page.wait_for_timeout(250)
+        check("Watch starts closed", page.is_visible("#watch"), False)
+        page.evaluate("notify('1527', [1, 0]); notify('1527', [2, 0]);")
+        page.click("#btnWatch")
+        refresh()
+        check("Watch opens", [page.is_visible("#watch"), page.is_visible("#wMsg")], [True, False])
+        check("Watch: empty ports", cards(), [["", "empty", ""], ["", "empty", ""]])
+        page.evaluate("notify('1527', [1, 1, 0, 34]); notify('1527', [2, 1, 0, 35]);"
+                      "notify('1560', [0, 1, 12, 253]); notify('1560', [0, 2, 7, 0]);")
+        refresh()
+        check("Watch: tilt and distance", cards(), [["Tilt sensor", "x 12  y -3", "tilt"],
+                                                    ["Motion sensor", "7", "distance"]])
+        page.evaluate("notify('1527', [1, 1, 0, 37]); notify('1527', [2, 1, 0, 63]);"
+                      "notify('1560', [0, 1, 3]); notify('1560', [0, 2, 25]);")
+        refresh()
+        check("Watch: colour and force", cards(), [["Colour sensor", "blue", "colour"],
+                                                   ["Force sensor", "2.5 N", "25 %"]])
+        page.evaluate("notify('1527', [1, 1, 0, 1]); notify('1527', [2, 1, 0, 8]); motor(1, -100);")
+        refresh()
+        check("Watch: a motor running and a light", cards(),
+              [["Motor", "On", "backward, power 100 %"], ["Light", "Off", "brightness 0 %"]])
+        page.evaluate("motor(1, 0); motor(2, 50); notify('1527', [2, 1, 0, 62]);")
+        refresh()
+        check("Watch: stopped motor and no readings",
+              [c[1:] for c in cards()], [["Stopped", "power 0 %"], ["\u2014", "no readings"]])
+        page.evaluate("notify('1526', [1])")
+        refresh()
+        check("Watch: the hub button", "Button pressed" in page.inner_text("#wFoot"), True)
+        page.click("#wClose")
+        check("Watch closes", page.is_visible("#watch"), False)
+
         # the hub's own alerts, each one once per run
         page.evaluate("window.before = document.getElementById('hubOut').textContent.length")
         page.evaluate("notify('1529', [1]); notify('1528', [1]); notify('1528', [1])")

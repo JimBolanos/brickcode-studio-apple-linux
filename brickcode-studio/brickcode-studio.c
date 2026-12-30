@@ -2594,6 +2594,8 @@ static void open_explorer_cb(GtkButton *btn, gpointer user_data) {
     gtk_window_present(GTK_WINDOW(ex->window));
 }
 
+#include "watch.inc"
+
 /* ---------------------------------------------------------------------
  * Estilo visual — lee el tema activo de Omarchy (colors.toml) y genera
  * el CSS dinamicamente, con respaldo a nuestra paleta original.
@@ -2730,8 +2732,14 @@ static void apply_omarchy_style(AppState *st) {
     /* Tarjetas */
     g_string_append_printf(c,
         ".card { background-color: %s; border-radius: 20px; padding: 16px; margin: 10px 14px 0 14px; }"
-        ".card-title { font-weight: bold; color: %s; font-size: 11px; }",
-        field_bg, fg);
+        ".card-title { font-weight: bold; color: %s; font-size: 11px; }"
+        ".watch-body { padding: 14px; }"
+        ".watch-card { background-color: %s; border-radius: 14px; padding: 6px 10px; }"
+        ".watch-title { font-weight: bold; font-size: 16px; }"
+        ".watch-port { color: #f4619f; font-weight: bold; font-size: 17px; }"
+        ".watch-value { font-weight: bold; font-size: 18px; }"
+        ".watch-small { font-size: 11px; opacity: .7; }",
+        field_bg, fg, field_bg);
 
     /* Campos + botones tipo Browse */
     g_string_append_printf(c,
@@ -3379,20 +3387,20 @@ static gboolean screen_read(ScreenState *s) {
 
 /* The window shows the Dashboard's NXT (bricks.inc) with the live LCD in it.
  * Positions below are in that drawing's own units. */
-#define BRICK_W 504
-#define BRICK_H 653
+#define BRICK_W 540
+#define BRICK_H 700
 
 /* Keys in the order of the NXT button values: left, enter, right, exit. */
 static const struct { double x, y, w, h; } SCREEN_KEYS[4] = {
-    { 46, 150, 28, 26 }, { 86, 146, 34, 34 }, { 132, 150, 28, 26 }, { 88, 188, 30, 17 },
+    { 280, 636, 80, 92 }, { 401, 636, 91, 93 }, { 531, 636, 80, 92 }, { 400, 767, 91, 62 },
 };
 
 /* Where the drawing lands in a w x h area: scale and origin. bk_draw_nxt
  * leaves a margin meant for the cards, so it is given a larger virtual area. */
 static double screen_fit(int w, int h, double *ox, double *oy) {
-    double s = bk_scale_n(w / BK_SCALE, h / BK_SCALE, 0, 266.1);
-    *ox = w / 2.0 - s * (3.8 + 202.2) / 2;
-    *oy = h / 2.0 - s * 266.1 / 2;
+    double s = bk_scale_n(w / BK_SCALE, h / BK_SCALE, NXT_Y0, NXT_Y1);
+    *ox = w / 2.0 - s * (NXT_X0 + NXT_X1) / 2;
+    *oy = h / 2.0 - s * (NXT_Y0 + NXT_Y1) / 2;
     return s;
 }
 
@@ -3401,8 +3409,8 @@ static int screen_key_at(int w, int h, double x, double y) {
     double ox, oy, s = screen_fit(w, h, &ox, &oy);
     double dx = (x - ox) / s, dy = (y - oy) / s;
     for (int i = 0; i < 4; i++)
-        if (dx >= SCREEN_KEYS[i].x - 3 && dx < SCREEN_KEYS[i].x + SCREEN_KEYS[i].w + 3 &&
-            dy >= SCREEN_KEYS[i].y - 3 && dy < SCREEN_KEYS[i].y + SCREEN_KEYS[i].h + 3)
+        if (dx >= SCREEN_KEYS[i].x - 10 && dx < SCREEN_KEYS[i].x + SCREEN_KEYS[i].w + 10 &&
+            dy >= SCREEN_KEYS[i].y - 10 && dy < SCREEN_KEYS[i].y + SCREEN_KEYS[i].h + 10)
             return i + 1;
     return 0;
 }
@@ -3418,8 +3426,8 @@ static void screen_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointe
     cairo_restore(cr);
 
     /* the 100 x 64 LCD, centred on the drawing's screen */
-    double z = (int)(k * 1.05 * 2) / 2.0;              /* half steps stay sharp on Retina */
-    int lx = ox + 103 * k - 50 * z, ly = oy + 82 * k - 32 * z;
+    double z = (int)(k * 3.6 * 2) / 2.0;               /* half steps stay sharp on Retina */
+    int lx = ox + 448 * k - 50 * z, ly = oy + 414 * k - 32 * z;
     cairo_save(cr);
     cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
     cairo_set_source_rgb(cr, 0.05, 0.08, 0.05);          /* ink */
@@ -3437,13 +3445,9 @@ static void screen_draw(GtkDrawingArea *area, cairo_t *cr, int w, int h, gpointe
     cairo_scale(cr, k, k);
     cairo_set_source_rgba(cr, 0, 0, 0, 0.28);
     if (i == 0 || i == 2) {                             /* the arrows point outward */
-        double tip = i ? 160 : 46, base = i ? 132 : 74;
-        cairo_move_to(cr, tip, 163);
-        cairo_line_to(cr, base, 150);
-        cairo_line_to(cr, base, 176);
-        cairo_close_path(cr);
+        bk_nxt_arrow(cr, i ? 606 : 285, i ? 535 : 356);
     } else {
-        bk_rrect(cr, SCREEN_KEYS[i].x, SCREEN_KEYS[i].y, SCREEN_KEYS[i].w, SCREEN_KEYS[i].h, 5);
+        bk_rrect(cr, SCREEN_KEYS[i].x, SCREEN_KEYS[i].y, SCREEN_KEYS[i].w, SCREEN_KEYS[i].h, 13);
     }
     cairo_fill(cr);
     cairo_restore(cr);
@@ -5557,6 +5561,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     tool_button(col, "VLL", G_CALLBACK(open_vll_cb), st, tools_pop);
     tool_flag(col, "Datalog", "-datalog_full", st, tools_pop);
     tool_button(col, "Firmware…", G_CALLBACK(open_firmware_sheet_cb), st, tools_pop);
+    tool_button(col, "Watch", G_CALLBACK(open_watch_rcx_cb), st, tools_pop);
     tool_button(col, "Test brick", G_CALLBACK(test_brick_cb), st, tools_pop);
     tool_button(col, "Test tools", G_CALLBACK(test_tools_cb), st, tools_pop);
     gtk_box_append(GTK_BOX(st->utils_nqc), col);
@@ -5572,6 +5577,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
     gtk_widget_set_name(st->utils_nxc, "tools-nxc");
     tool_button(st->utils_nxc, "NXT Explorer", G_CALLBACK(open_explorer_cb), st, tools_pop);
     tool_button(st->utils_nxc, "NXT Screen", G_CALLBACK(open_screen_cb), st, tools_pop);
+    tool_button(st->utils_nxc, "NXT Watch", G_CALLBACK(open_watch_nxt_cb), st, tools_pop);
     tool_button(st->utils_nxc, "NXT datalog", G_CALLBACK(nxt_datalog_cb), st, tools_pop);
     tool_button(st->utils_nxc, "Test NXT", G_CALLBACK(test_brick_cb), st, tools_pop);
     tool_button(st->utils_nxc, "Test tools", G_CALLBACK(test_tools_cb), st, tools_pop);
