@@ -21,11 +21,12 @@ source=("brickcode-studio.c" "nqc_tables.inc" "i18n_es.inc" "bricks.inc" "update
         "../pybricks/technic-blocks.html" "../pybricks/boost-blocks.html"
         "../pybricks/essential-blocks.html"
         "../pybricks/city-blocks.html" "../wedo/wedo-blocks.html"
+        "../movehub/movehub-blocks.html" "../duplo/duplo-control.html"
         "Orbitron-ExtraBold.ttf" "Orbitron-OFL.txt"
         "brickcode-studio.desktop" "brickcode-studio.svg"
         icon-48.png icon-64.png icon-128.png icon-256.png icon-512.png)
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 build() {
     cd "$srcdir"
@@ -71,6 +72,10 @@ package() {
         "$pkgdir/usr/share/brickcode-studio/blocks/city-blocks.html"
     install -Dm644 wedo-blocks.html \
         "$pkgdir/usr/share/brickcode-studio/blocks/wedo-blocks.html"
+    install -Dm644 movehub-blocks.html \
+        "$pkgdir/usr/share/brickcode-studio/blocks/movehub-blocks.html"
+    install -Dm644 duplo-control.html \
+        "$pkgdir/usr/share/brickcode-studio/blocks/duplo-control.html"
     install -Dm644 Orbitron-ExtraBold.ttf \
         "$pkgdir/usr/share/brickcode-studio/fonts/Orbitron-ExtraBold.ttf"
     install -Dm644 Orbitron-OFL.txt \

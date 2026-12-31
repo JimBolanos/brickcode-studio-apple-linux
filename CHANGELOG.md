@@ -2,6 +2,16 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## Unreleased (branch `beta`)
+
+### Added, in beta: not tried on real hardware yet
+
+- A **MOVE** card: blocks for the LEGO Technic Move Hub (42176, 42214, 42239)
+  with a **Watch**. Protocol from Daniele Benedettelli's TechnicMoveHub and
+  khymerao's technic-move-hub-web.
+- A **DUPLO** card: a control panel for the DUPLO train 10874, with commands as
+  documented by node-poweredup.
+
 ## 2.12.0 — 2026-12-30
 
 ### Added

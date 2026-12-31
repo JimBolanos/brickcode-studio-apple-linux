@@ -6,6 +6,7 @@ A native GTK4 + C editor that brings classic robot bricks back to life, in one w
 - **NXC** for the NXT (compiled by `nbc`; the app uploads and starts the program over USB with libusb)
 - **Pybricks Python** for the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub, the Robot Inventor hub and the City Hub, written by block editors that also send the program to the brick, over USB or Bluetooth (on bricks running the [Pybricks](https://pybricks.com) firmware — see [Built on Pybricks](#built-on-pybricks))
 - **Blocks** for the WeDo 2.0 hub, run from the computer over Bluetooth (the hub keeps its LEGO firmware) — see [WeDo 2.0 block editor](#wedo-20-block-editor)
+- **Beta:** blocks for the [Technic Move Hub](#move-hub-blocks-beta) and a control panel for the [DUPLO train 10874](#duplo-train-control-beta), both over Bluetooth. Not tried on real hardware yet
 
 Write a program, press **F5**, and it compiles, downloads and runs on the brick —
 or drag blocks instead of typing, and the editor writes the NQC, NXC or Pybricks
@@ -569,6 +570,22 @@ cannot run Pybricks, so the program runs in the page, which drives the hub
 over Bluetooth: keep the computer near the hub and the page open. **Connect
 hub**, then **Run** (F5). See [`wedo/README.md`](wedo/README.md).
 
+## Move Hub blocks (beta)
+
+The **MOVE** card opens [`movehub/movehub-blocks.html`](movehub) in Chrome or
+Chromium: blocks for the LEGO Technic Move Hub (42176, 42214, 42239), with a
+**Watch** for its three motors and sensors. **Beta:** not run on a real hub yet.
+See [`movehub/README.md`](movehub/README.md).
+
+How to drive this hub comes from **Daniele Benedettelli**'s
+[TechnicMoveHub](https://github.com/DanieleBenedettelli/TechnicMoveHub).
+
+## DUPLO train control (beta)
+
+The **DUPLO** card opens [`duplo/duplo-control.html`](duplo): speed, stop, sounds,
+light and sensors of the DUPLO train 10874. **Beta:** not run on a real train
+yet. See [`duplo/README.md`](duplo/README.md).
+
 ## Pybricks block editor (BOOST Move Hub)
 
 The **BOOST** card, or **File → Pybricks block editor (BOOST Move Hub)…**,
@@ -670,6 +687,8 @@ La interfaz está en inglés y español (botón **EN / ES** en el panel o **Idio
 
 **Desinstalar:** los pasos para macOS y Linux están en [Uninstall](#uninstall). Tus programas no se borran.
 
+**En beta (rama `beta`): MOVE y DUPLO.** Bloques para el **Technic Move Hub** (42176, 42214, 42239) con Watch, y un control del **tren DUPLO 10874**, ambos por Bluetooth. Todavía no se han probado con el hub ni el tren reales. Cómo manejar el Move Hub se lo debemos a **Daniele Benedettelli** y su [TechnicMoveHub](https://github.com/DanieleBenedettelli/TechnicMoveHub).
+
 **Lo nuevo en la 2.12.0: Watch.** Los sensores y motores en vivo, con los puertos donde están en el ladrillo: el RCX y el NXT desde la app, los hubs, el EV3 y el WeDo 2.0 desde sus editores de bloques. Dibujos nuevos del RCX y el NXT. Probado con ladrillos reales en Windows (no con todos los hubs) y, el NXT, en una Mac.
 
 **Lo nuevo en la 2.11.0: WeDo 2.0 y City Hub.** Dos tarjetas más, doce en el panel. El editor de bloques del **WeDo 2.0** maneja el hub desde el computador por Bluetooth (el hub conserva el firmware de LEGO). El **City Hub** tiene su editor de bloques Pybricks. En un WeDo 2.0 real funcionaron el sensor de fuerza, el motor de tren, el motor mediano de SPIKE y guardar / abrir; el City Hub todavía no se ha probado con uno real. Los motores y sensores de otros sets gastan más energía: usa pilas nuevas, al 100 %.
@@ -714,6 +733,10 @@ Thanks to **John Hansen**, creator of NXC and its compiler, nbc.
 
 Thanks to **Laurens Valk, David Lechner and the whole Pybricks community**: the EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime and Robot Inventor editors run on their firmware, protocol and mpy-cross (see [Built on Pybricks](#built-on-pybricks)).
 
+Thanks to **Daniele Benedettelli** (Danny's LAB): his [TechnicMoveHub](https://github.com/DanieleBenedettelli/TechnicMoveHub) showed how to drive the Technic Move Hub. Thanks too to **khymerao** ([technic-move-hub-web](https://github.com/khymerao/technic-move-hub-web)).
+
+Thanks to **Nathan Kellenicki**: the DUPLO train commands are documented by his [node-poweredup](https://github.com/nathankellenicki/node-poweredup).
+
 Thanks to **COPERNICON** from the Eurobricks forum for providing feedback and installing BrickCode Studio on Fedora Linux.
 
 Gracias a **Dave Baum**, creador de NQC.
@@ -721,6 +744,10 @@ Gracias a **Dave Baum**, creador de NQC.
 Gracias a **John Hansen**, creador de NXC y de su compilador, nbc.
 
 Gracias a **Laurens Valk, David Lechner y toda la comunidad de Pybricks**: los editores del EV3, BOOST Move Hub, SPIKE Essential, Technic Hub, SPIKE Prime y Robot Inventor funcionan con su firmware, su protocolo y su mpy-cross.
+
+Gracias a **Daniele Benedettelli** (Danny's LAB): su [TechnicMoveHub](https://github.com/DanieleBenedettelli/TechnicMoveHub) mostró cómo manejar el Technic Move Hub. Gracias también a **khymerao** ([technic-move-hub-web](https://github.com/khymerao/technic-move-hub-web)).
+
+Gracias a **Nathan Kellenicki**: las órdenes del tren DUPLO están documentadas en su [node-poweredup](https://github.com/nathankellenicki/node-poweredup).
 
 Gracias a **COPERNICON** del foro Eurobricks por dar su opinión e instalar BrickCode Studio en Fedora Linux.
 
