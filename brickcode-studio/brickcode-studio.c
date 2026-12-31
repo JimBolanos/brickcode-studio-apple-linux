@@ -5083,7 +5083,7 @@ static GtkWidget *about_screen(AppState *st) {
     GtkWidget *legal = gtk_box_new(GTK_ORIENTATION_VERTICAL, 9);
     gtk_widget_add_css_class(legal, "ab-card");
     gtk_box_append(GTK_BOX(legal), section("Legal"));
-    GtkWidget *lic = gtk_label_new("MIT License\n© 2026 Jim Bolaños");
+    GtkWidget *lic = gtk_label_new("MIT License\n© 2027 Jim Bolaños");
     gtk_widget_add_css_class(lic, "ab-v");
     gtk_label_set_xalign(GTK_LABEL(lic), 0.0);
     gtk_box_append(GTK_BOX(legal), lic);
