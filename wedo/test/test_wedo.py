@@ -105,7 +105,7 @@ def run(page, xml):
 
 
 def power(port, byte):
-    return [port, 1, 2, byte]
+    return [port, 1, 1, byte]
 
 
 def main():

@@ -134,7 +134,7 @@ function motor(port, speed) {
   const s = Math.max(-100, Math.min(100, Number(speed) || 0));
   const power = s ? Math.sign(s) * Math.round(30 + 0.7 * Math.abs(s)) : 0;
   if (hub.ports[port]) hub.ports[port].power = power;
-  return write(OUTPUT, [port, 1, 2, power & 0xff]);
+  return write(OUTPUT, [port, 1, 1, power & 0xff]);
 }
 function light(r, g, b) {
   write(INPUT, [1, 2, LIGHT, 23, 1, 1, 0, 0, 0, 2, 0]);     // RGB mode
@@ -504,7 +504,7 @@ const DO = {
   wd_light: async b => { await light(...b.getFieldValue("COLOR").split(",").map(Number)); },
   wd_ext_light: async (b, ctx) => {
     const pct = Math.round(Math.max(0, Math.min(100, await number(ctx, b, "PCT", 100))));
-    await write(OUTPUT, [Number(b.getFieldValue("PORT")), 1, 2, pct]);
+    await write(OUTPUT, [Number(b.getFieldValue("PORT")), 1, 1, pct]);
   },
   wd_note: async (b, ctx) => {
     const ms = 1000 * await number(ctx, b, "SEC", 0.5);
