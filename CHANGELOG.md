@@ -6,6 +6,8 @@ All notable changes to BrickCode Studio. Dates are release dates.
 
 ### Added, in beta: not tried on real hardware yet
 
+- Step by step guides (PDF, English and Spanish) for the mindsensors blocks
+  on the EV3, the NXT and SPIKE / Robot Inventor, in `docs/guides`.
 - A **MOVE** card: blocks for the LEGO Technic Move Hub (42176, 42214, 42239)
   with a **Watch**. Protocol from Daniele Benedettelli's TechnicMoveHub and
   khymerao's technic-move-hub-web.

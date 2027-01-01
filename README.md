@@ -49,6 +49,11 @@ devices yet):** HiTechnic and mindsensors on the
 [SPIKE devices](pybricks/README.md#mindsensors-on-spike-prime-and-robot-inventor)
 on the SPIKE Prime and Robot Inventor hubs.
 
+Step by step guides for the mindsensors blocks, one example per device:
+[EV3](docs/guides/mindsensors-ev3-en.pdf) ([español](docs/guides/mindsensors-ev3-es.pdf)),
+[NXT](docs/guides/mindsensors-nxt-en.pdf) ([español](docs/guides/mindsensors-nxt-es.pdf)),
+[SPIKE and Robot Inventor](docs/guides/mindsensors-spike-en.pdf) ([español](docs/guides/mindsensors-spike-es.pdf)).
+
 <p>
 <img src="docs/screenshot-sensors-nxt-en.png" width="32%" alt="mindsensors blocks for the NXT">
 <img src="docs/screenshot-sensors-ev3-en.png" width="32%" alt="mindsensors blocks for the EV3">
