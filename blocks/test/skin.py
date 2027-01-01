@@ -46,4 +46,4 @@ with sync_playwright() as pw:
 print("%d pages" % len(PAGES))
 for f in fails:
     print("FALLO", f)
-raise SystemExit(1 if fails or len(PAGES) != 10 else 0)
+raise SystemExit(1 if fails or len(PAGES) != 11 else 0)

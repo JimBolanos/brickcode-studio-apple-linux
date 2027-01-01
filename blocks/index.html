@@ -171,6 +171,7 @@
     max-width: 66px; display: block;
     white-space: normal !important; overflow-wrap: anywhere;
   }
+  .blocklyToolboxCategoryLabel.long-label { font-size: 9px !important; letter-spacing: -0.3px; }
 
   @media (max-width: 900px) {
     main { flex-direction: column; }
@@ -244,6 +245,7 @@
 </footer>
 
 <script src="blockly.min.js"></script>
+<script src="mindsensors_nxt.js"></script>
 <script>
 (function () {
   "use strict";
@@ -256,6 +258,7 @@
       C_IR    = "#14B8A6",   // IR Messages (RCX) and Bluetooth (NXT)
       C_CTRL  = "#FFAC15",   // Control
       C_SENSE = "#1BC5EE",   // Sensors
+      C_HT    = "#6EA8FE",   // HiTechnic (NXT)
       C_OPS   = "#00B044",   // Operators
       C_VAR   = "#FF8D2F",   // Variables
       C_MYB   = "#FD4B52",   // My Blocks
@@ -319,6 +322,8 @@
   // has to be written as one token, which is why PAIRS carries OUT_AB/AC/BC.
   var NXT_MOTORS = [["A", "OUT_A"], ["B", "OUT_B"], ["C", "OUT_C"]];
   var NXT_PAIRS  = [["B+C", "BC"], ["A+C", "AC"], ["A+B", "AB"]];
+  var HT_CHANNELS = [["1","0"],["2","1"],["3","2"],["4","3"]];
+  var HT_OUTPUTS = [["red (A)","0"],["blue (B)","1"]];
   var NXT_PORTS  = [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]];
   var NXT_TYPES  = [
     ["touch", "TOUCH"],
@@ -852,7 +857,143 @@
       output: "Number", colour: C_SENSE },
 
     { type: "nxt_timer_reset", message0: "reset timer",
-      previousStatement: null, nextStatement: null, colour: C_SENSE }
+      previousStatement: null, nextStatement: null, colour: C_SENSE },
+
+    // ---- HiTechnic (NXT) ----
+    { type: "nxt_ht_compass", message0: "HiTechnic compass %1 heading",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "0 to 359 degrees" },
+
+    { type: "nxt_ht_gyro", message0: "HiTechnic gyro %1 rotation speed",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "Degrees per second. Keep the robot still the first time the program reads it: that reading is taken as zero." },
+
+    { type: "nxt_ht_accel", message0: "HiTechnic accelerometer %1 axis %2",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "AXIS", options: [["X","X"],["Y","Y"],["Z","Z"]] }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "About 200 is one g" },
+
+    { type: "nxt_ht_color", message0: "HiTechnic colour %1 %2",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "PART", options: [["colour number","0"],["red","1"],["green","2"],["blue","3"]] }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "For the HiTechnic colour sensor, V1 or V2" },
+
+    { type: "nxt_ht_seeker", message0: "HiTechnic IR seeker %1 direction",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "1 to 9, 5 is straight ahead, 0 is no signal" },
+
+    { type: "nxt_ht_seeker2", message0: "HiTechnic IR seeker V2 %1 direction %2",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "MODE", options: [["AC (IR ball)","AC"],["DC (any IR)","DC"]] }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "1 to 9, 5 is straight ahead, 0 is no signal" },
+
+    { type: "nxt_ht_strength", message0: "HiTechnic IR seeker V2 %1 strength of eye %2 (%3)",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "N", options: [["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]] },
+              { type: "field_dropdown", name: "MODE", options: [["IR ball","AC"],["steady light","DC"]] }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "0 to 255, higher means a stronger signal on that eye" },
+
+    { type: "nxt_ht_compass_cal", message0: "HiTechnic compass %1 %2 calibration",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "WHAT", options: [["begin","BEGIN"],["end","END"]] }],
+      previousStatement: null, nextStatement: null, inputsInline: true, colour: C_HT,
+      tooltip: "Begin, turn the robot slowly one and a half times, then end" },
+
+    { type: "nxt_ht_gyro_cal", message0: "calibrate HiTechnic gyro %1 (keep it still)",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS }],
+      previousStatement: null, nextStatement: null, inputsInline: true, colour: C_HT,
+      tooltip: "Takes a new zero" },
+
+    { type: "nxt_ht_eopd", message0: "HiTechnic EOPD %1 %2 reading",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "RANGE", options: [["standard","true"],["long range","false"]] }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "Raw reading, higher means more light bounces back" },
+
+    { type: "nxt_ht_force", message0: "HiTechnic force %1 reading",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "Raw reading. Push the sensor and watch how it changes to choose your limit." },
+
+    { type: "nxt_ht_magnet", message0: "HiTechnic magnetic %1 field",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "Close to 0 with no magnet near. It goes up or down with the pole of the magnet." },
+
+    { type: "nxt_ht_angle", message0: "HiTechnic angle %1 %2",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "PART", options: [["angle 0-359","0"],["total degrees","1"],["RPM","2"]] }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "Angle, degrees turned since the last reset, or turns per minute" },
+
+    { type: "nxt_ht_angle_reset", message0: "HiTechnic angle %1 reset total degrees",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS }],
+      previousStatement: null, nextStatement: null, inputsInline: true, colour: C_HT,
+      tooltip: "Sets the total back to 0" },
+
+    { type: "nxt_ht_baro", message0: "HiTechnic barometer %1 %2",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "PART", options: [["temperature","0x42"],["pressure","0x44"]] }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "Temperature in tenths of a degree C, pressure in thousandths of an inch of mercury" },
+
+    { type: "nxt_ht_pir", message0: "HiTechnic PIR %1 movement",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "-128 to 127. 0 means nothing warm is moving." },
+
+    { type: "nxt_ht_mux", message0: "HiTechnic touch multiplexer %1 sensor %2 is pressed?",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "N", options: [["1","1"],["2","2"],["3","3"],["4","4"]] }],
+      output: "Boolean", inputsInline: true, colour: C_HT,
+      tooltip: "Reads the touch sensors plugged into the multiplexer" },
+
+    { type: "nxt_ht_remote", message0: "HiTechnic IR receiver %1 remote channel %2 %3",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "CH", options: HT_CHANNELS },
+              { type: "field_dropdown", name: "OUT", options: HT_OUTPUTS }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "What the Power Functions remote is asking of that output, 0 when nothing is pressed" },
+
+    { type: "nxt_ht_proto", message0: "HiTechnic prototype board %1 analog %2",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "A", options: [["A0","0"],["A1","1"],["A2","2"],["A3","3"],["A4","4"]] }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "0 to 1023" },
+
+    { type: "nxt_ht_superpro", message0: "HiTechnic SuperPro %1 analog %2",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "A", options: [["A0","0"],["A1","1"],["A2","2"],["A3","3"]] }],
+      output: "Number", inputsInline: true, colour: C_HT,
+      tooltip: "0 to 1023" },
+
+    { type: "nxt_ht_pf", message0: "HiTechnic IRLink %1 Power Functions channel %2 %3 speed %4",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "CH", options: HT_CHANNELS },
+              { type: "field_dropdown", name: "OUT", options: HT_OUTPUTS },
+              { type: "input_value", name: "SPEED", check: "Number" }],
+      previousStatement: null, nextStatement: null, inputsInline: true, colour: C_HT,
+      tooltip: "Speed -7 to 7, 0 lets the motor go" },
+
+    { type: "nxt_ht_train", message0: "HiTechnic IRLink %1 train channel %2 %3",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "field_dropdown", name: "CH", options: [["1","0"],["2","1"],["3","2"],["all","3"]] },
+              { type: "field_dropdown", name: "FUNC", options: [["stop","0"],["faster","1"],["slower","2"],["light on/off","4"]] }],
+      previousStatement: null, nextStatement: null, inputsInline: true, colour: C_HT,
+      tooltip: "For the LEGO IR train receiver" },
+
+    { type: "nxt_ht_rcx", message0: "HiTechnic IRLink %1 send message %2 to RCX",
+      args0: [{ type: "field_dropdown", name: "S", options: NXT_PORTS },
+              { type: "input_value", name: "MSG", check: "Number" }],
+      previousStatement: null, nextStatement: null, inputsInline: true, colour: C_HT,
+      tooltip: "Message 0 to 255. On the RCX read it with the message block." }
   ]);
 
   // ---- NQC generator ------------------------------------------------------
@@ -1179,6 +1320,8 @@
   nxc.init = function (w) {
     theWs = w; extraTasks = []; taskSeq = 0; nxtPair = "BC"; usedTimer = false;
     picsDone = {}; btNumbers = false; btRole = "LEADER";
+    MINDSENSORS.reset();
+    htSeen = {}; htCode = [];
     // the first Bluetooth role block on the page decides, wherever it sits
     var roles = w.getBlocksByType ? w.getBlocksByType("nxt_bt_role", false) : [];
     if (roles.length) btRole = roles[0].getFieldValue("ROLE");
@@ -1200,7 +1343,9 @@
     // Measured against nbc: NXC wants a function defined before it is called
     // ("Undefined Identifier"), where NQC is happy either way. So the My Blocks
     // definitions go above task main here, not below it like on the RCX side.
-    return head + (extraTasks.length ? extraTasks.join("\n") + "\n" : "") + code;
+    return head + (htCode.length ? htCode.join("\n") + "\n" : "") +
+           MINDSENSORS.helpers() +
+           (extraTasks.length ? extraTasks.join("\n") + "\n" : "") + code;
   };
 
   // NXC counts in milliseconds; NQC counts in hundredths of a second.
@@ -1596,6 +1741,280 @@
     return "__t0 = CurrentTick();\n";
   };
 
+  // ---- HiTechnic -----------------------------------------------------------
+  // Every block calls a small function that gets its port ready the first time,
+  // so there is nothing to set up by hand. A function is written into the
+  // program only when a block needs it.
+  var htSeen = {}, htCode = [];
+  function htAdd(name, lines) {
+    if (htSeen[name]) return;
+    htSeen[name] = true;
+    // safecall: two tasks may read sensors at once, and NXC functions share
+    // their variables between callers
+    htCode.push(lines.map(function (l) {
+      return /^(void|int|bool|long) __ht\w*\(/.test(l) ? "safecall " + l : l;
+    }).join("\n") + "\n");
+  }
+  function htFlags() { htAdd("ready", ["byte __htReady[4];   // HiTechnic ports already set up"]); }
+
+  // a digital (I2C) sensor
+  function htI2C() {
+    htFlags();
+    htAdd("__htI2C", [
+      "void __htI2C(byte port)", "{",
+      "    if (__htReady[port]) return;",
+      "    SetSensorLowspeed(port);",
+      "    __htReady[port] = 1;", "}"]);
+  }
+  // for the sensors this compiler has no function for: read their registers
+  function htRead() {
+    htI2C();
+    htAdd("__htRead", [
+      "bool __htRead(byte port, byte address, byte reg, byte count, byte &reply[])", "{",
+      "    byte cmd[] = {0, 0};",
+      "    byte got = count;",
+      "    __htI2C(port);",
+      "    cmd[0] = address;",
+      "    cmd[1] = reg;",
+      "    return I2CBytes(port, cmd, got, reply) && got == count;", "}"]);
+  }
+  // 10 bit analog channel of the prototype board and the SuperPro
+  function htAnalog() {
+    htRead();
+    htAdd("__htAnalog", [
+      "int __htAnalog(byte port, byte address, byte channel)", "{",
+      "    byte r[];",
+      "    if (!__htRead(port, address, 0x42 + channel * 2, 2, r)) return 0;",
+      "    return r[0] * 4 + r[1];", "}"]);
+  }
+  // `head` is the function's first line, `body` what it does after setup
+  function htSensor(name, head, body) {
+    htI2C();
+    htAdd(name, [head, "{", "    __htI2C(port);"].concat(body, ["}"]));
+  }
+
+  function htPort(b) { return "IN_" + b.getFieldValue("S"); }
+  function htCall(b, name, more) {
+    return [name + "(" + [htPort(b)].concat(more || []).join(", ") + ")", ATOMIC];
+  }
+
+  nxc.forBlock["nxt_ht_compass"] = function (b) {
+    htSensor("__htCompass", "int __htCompass(byte port)", ["    return SensorHTCompass(port);"]);
+    return htCall(b, "__htCompass");
+  };
+  function htGyro() {
+    htFlags();
+    htAdd("__htGyro", [
+      "int __htGyroZero[4];",
+      "int __htGyro(byte port)", "{",
+      "    if (!__htReady[port]) {",
+      "        SetSensorHTGyro(port);",
+      "        Wait(100);",
+      "        __htGyroZero[port] = SensorHTGyro(port);   // standing still",
+      "        __htReady[port] = 1;",
+      "    }",
+      "    return SensorHTGyro(port, __htGyroZero[port]);", "}"]);
+  }
+  nxc.forBlock["nxt_ht_gyro"] = function (b) {
+    htGyro();
+    return htCall(b, "__htGyro");
+  };
+  nxc.forBlock["nxt_ht_gyro_cal"] = function (b) {
+    htGyro();
+    htAdd("__htGyroCal", [
+      "void __htGyroCal(byte port)", "{",
+      "    __htReady[port] = 0;        // the next reading takes a new zero",
+      "    __htGyro(port);", "}"]);
+    return htCall(b, "__htGyroCal")[0] + ";\n";
+  };
+  nxc.forBlock["nxt_ht_compass_cal"] = function (b) {
+    htSensor("__htCompassCal", "void __htCompassCal(byte port, byte value)", [
+      "    byte cmd[] = {0x02, 0x41, 0};",
+      "    byte reply[];",
+      "    byte got = 0;",
+      "    cmd[2] = value;             // 0x43 starts, 0 ends",
+      "    I2CBytes(port, cmd, got, reply);"]);
+    return htCall(b, "__htCompassCal",
+                  [b.getFieldValue("WHAT") === "BEGIN" ? "0x43" : "0"])[0] + ";\n";
+  };
+  nxc.forBlock["nxt_ht_strength"] = function (b) {
+    htRead();
+    htAdd("__htStrength", [
+      "int __htStrength(byte port, byte reg)", "{",
+      "    byte r[];",
+      "    if (!__htRead(port, 0x10, reg, 1, r)) return 0;",
+      "    return r[0];", "}"]);
+    var first = b.getFieldValue("MODE") === "AC" ? 0x49 : 0x42;
+    return htCall(b, "__htStrength", [first + Number(b.getFieldValue("N"))]);
+  };
+  nxc.forBlock["nxt_ht_accel"] = function (b) {
+    var axis = b.getFieldValue("AXIS"), name = "__htAccel" + axis;
+    htSensor(name, "int " + name + "(byte port)", [
+      "    int X, Y, Z;",
+      "    ReadSensorHTAccel(port, X, Y, Z);",
+      "    return " + axis + ";"]);
+    return htCall(b, name);
+  };
+  nxc.forBlock["nxt_ht_color"] = function (b) {
+    htSensor("__htColor", "int __htColor(byte port, byte part)", [
+      "    byte num, red, green, blue;",
+      "    ReadSensorHTColor(port, num, red, green, blue);",
+      "    if (part == 1) return red;",
+      "    if (part == 2) return green;",
+      "    if (part == 3) return blue;",
+      "    return num;"]);
+    return htCall(b, "__htColor", [b.getFieldValue("PART")]);
+  };
+  nxc.forBlock["nxt_ht_seeker"] = function (b) {
+    htSensor("__htSeeker", "int __htSeeker(byte port)", ["    return SensorHTIRSeekerDir(port);"]);
+    return htCall(b, "__htSeeker");
+  };
+  nxc.forBlock["nxt_ht_seeker2"] = function (b) {
+    var mode = b.getFieldValue("MODE"), name = "__htSeeker" + mode;
+    htSensor(name, "int " + name + "(byte port)",
+             ["    return SensorHTIRSeeker2" + mode + "Dir(port);"]);
+    return htCall(b, name);
+  };
+  nxc.forBlock["nxt_ht_eopd"] = function (b) {
+    htFlags();
+    htAdd("__htEOPD", [
+      "int __htEOPD(byte port, bool standard)", "{",
+      "    if (!__htReady[port]) {",
+      "        SetSensorHTEOPD(port, standard);",
+      "        Wait(100);",
+      "        __htReady[port] = 1;",
+      "    }",
+      "    return SensorHTEOPD(port);", "}"]);
+    return htCall(b, "__htEOPD", [b.getFieldValue("RANGE")]);
+  };
+  nxc.forBlock["nxt_ht_force"] = function (b) {
+    htFlags();
+    htAdd("__htForce", [
+      "int __htForce(byte port)", "{",
+      "    if (!__htReady[port]) {",
+      "        SetSensorType(port, SENSOR_TYPE_LIGHT_INACTIVE);",
+      "        SetSensorMode(port, SENSOR_MODE_RAW);",
+      "        ResetSensor(port);",
+      "        __htReady[port] = 1;",
+      "    }",
+      "    return SensorRaw(port);", "}"]);
+    return htCall(b, "__htForce");
+  };
+  nxc.forBlock["nxt_ht_magnet"] = function (b) {
+    htFlags();
+    htAdd("__htMagnet", [
+      "int __htMagnet(byte port)", "{",
+      "    if (!__htReady[port]) {",
+      "        SetSensorHTMagnet(port);",
+      "        Wait(100);",
+      "        __htReady[port] = 1;",
+      "    }",
+      "    return SensorHTMagnet(port);", "}"]);
+    return htCall(b, "__htMagnet");
+  };
+  nxc.forBlock["nxt_ht_angle"] = function (b) {
+    htSensor("__htAngle", "long __htAngle(byte port, byte part)", [
+      "    int angle, rpm;",
+      "    long total;",
+      "    ReadSensorHTAngle(port, angle, total, rpm);",
+      "    if (part == 1) return total;",
+      "    if (part == 2) return rpm;",
+      "    return angle;"]);
+    return htCall(b, "__htAngle", [b.getFieldValue("PART")]);
+  };
+  nxc.forBlock["nxt_ht_angle_reset"] = function (b) {
+    htSensor("__htAngleReset", "void __htAngleReset(byte port)",
+             ["    ResetSensorHTAngle(port, HTANGLE_MODE_RESET);"]);
+    return htCall(b, "__htAngleReset")[0] + ";\n";
+  };
+  nxc.forBlock["nxt_ht_baro"] = function (b) {
+    htRead();
+    htAdd("__htBaro", [
+      "int __htBaro(byte port, byte reg)", "{",
+      "    byte r[];",
+      "    if (!__htRead(port, 0x02, reg, 2, r)) return 0;",
+      "    return r[0] * 256 + r[1];", "}"]);
+    return htCall(b, "__htBaro", [b.getFieldValue("PART")]);
+  };
+  nxc.forBlock["nxt_ht_pir"] = function (b) {
+    htRead();
+    htAdd("__htPIR", [
+      "int __htPIR(byte port)", "{",
+      "    byte r[];",
+      "    int v;",
+      "    if (!__htRead(port, 0x02, 0x42, 1, r)) return 0;",
+      "    v = r[0];",
+      "    if (v > 127) v -= 256;",
+      "    return v;", "}"]);
+    return htCall(b, "__htPIR");
+  };
+  nxc.forBlock["nxt_ht_mux"] = function (b) {
+    htFlags();
+    htAdd("__htMux", [
+      "bool __htMux(byte port, byte which)", "{",
+      "    byte t1, t2, t3, t4;",
+      "    if (!__htReady[port]) {",
+      "        SetSensorTouch(port);",
+      "        __htReady[port] = 1;",
+      "    }",
+      "    ReadSensorHTTouchMultiplexer(port, t1, t2, t3, t4);",
+      "    if (which == 1) return t1 != 0;",
+      "    if (which == 2) return t2 != 0;",
+      "    if (which == 3) return t3 != 0;",
+      "    return t4 != 0;", "}"]);
+    return htCall(b, "__htMux", [b.getFieldValue("N")]);
+  };
+  nxc.forBlock["nxt_ht_remote"] = function (b) {
+    htSensor("__htRemote", "int __htRemote(byte port, byte index)", [
+      "    char pf[];",
+      "    if (!ReadSensorHTIRReceiver(port, pf)) return 0;",
+      "    return pf[index];"]);
+    return htCall(b, "__htRemote",
+                  [2 * Number(b.getFieldValue("CH")) + Number(b.getFieldValue("OUT"))]);
+  };
+  nxc.forBlock["nxt_ht_proto"] = function (b) {
+    htAnalog();
+    return htCall(b, "__htAnalog", ["0x02", b.getFieldValue("A")]);
+  };
+  nxc.forBlock["nxt_ht_superpro"] = function (b) {
+    htAnalog();
+    return htCall(b, "__htAnalog", ["0x10", b.getFieldValue("A")]);
+  };
+  nxc.forBlock["nxt_ht_pf"] = function (b) {
+    htSensor("__htPF", "void __htPF(byte port, byte channel, byte out, int speed)", [
+      "    if (speed > 7) speed = 7;",
+      "    if (speed < -7) speed = -7;",
+      "    if (speed < 0) speed += 16;",
+      "    HTPFSingleOutputPWM(port, channel, out, speed);",
+      "    Wait(100);                 // let the message go out"]);
+    var v = nxc.valueToCode(b, "SPEED", NONE) || "0";
+    return htCall(b, "__htPF", [b.getFieldValue("CH"), b.getFieldValue("OUT"), v])[0] + ";\n";
+  };
+  nxc.forBlock["nxt_ht_train"] = function (b) {
+    htSensor("__htTrain", "void __htTrain(byte port, byte channel, byte func)", [
+      "    HTIRTrain(port, channel, func);",
+      "    Wait(100);"]);
+    return htCall(b, "__htTrain", [b.getFieldValue("CH"), b.getFieldValue("FUNC")])[0] + ";\n";
+  };
+  nxc.forBlock["nxt_ht_rcx"] = function (b) {
+    // the compiler wants this port as a constant, so one function per port
+    var name = "__htRCX" + b.getFieldValue("S");
+    htFlags();
+    htAdd(name, [
+      "void " + name + "(byte msg)", "{",
+      "    if (!__htReady[" + htPort(b) + "]) {",
+      "        SetSensorLowspeed(" + htPort(b) + ");",
+      "        __htReady[" + htPort(b) + "] = 1;",
+      "    }",
+      "    HTRCXSetIRLinkPort(" + htPort(b) + ");",
+      "    HTRCXSetMessage(msg);",
+      "    Wait(100);", "}"]);
+    return name + "(" + (nxc.valueToCode(b, "MSG", NONE) || "0") + ");\n";
+  };
+
+  // ---- mindsensors devices (mindsensors_nxt.js) ----
+  var MINDSENSORS = mindsensorsNXT(Blockly, nxc, ATOMIC, NONE, NXT_PORTS);
+
   // ---- My Blocks: NXC really can give a value back, unlike NQC ----
   nxc.forBlock["procedures_defreturn"] = function (b, g) {
     var name = ident(b.getFieldValue("NAME")), args = [];
@@ -1731,6 +2150,26 @@
       { kind: "block", type: "nxt_sensor_value" }, SEP,
       { kind: "block", type: "nxt_button" }, SEP,
       { kind: "block", type: "nxt_timer" }, { kind: "block", type: "nxt_timer_reset" } ] },
+    { name: "HiTechnic", colour: C_HT, contents: [
+      { kind: "label", text: "Sensors" },
+      { kind: "block", type: "nxt_ht_compass" }, { kind: "block", type: "nxt_ht_gyro" },
+      { kind: "block", type: "nxt_ht_accel" }, { kind: "block", type: "nxt_ht_color" },
+      { kind: "block", type: "nxt_ht_seeker" }, { kind: "block", type: "nxt_ht_seeker2" },
+      { kind: "block", type: "nxt_ht_strength" }, { kind: "block", type: "nxt_ht_compass_cal" },
+      { kind: "block", type: "nxt_ht_gyro_cal" },
+      { kind: "block", type: "nxt_ht_eopd" }, { kind: "block", type: "nxt_ht_force" },
+      { kind: "block", type: "nxt_ht_magnet" }, { kind: "block", type: "nxt_ht_angle" },
+      { kind: "block", type: "nxt_ht_angle_reset" }, { kind: "block", type: "nxt_ht_baro" },
+      { kind: "block", type: "nxt_ht_pir" }, { kind: "block", type: "nxt_ht_mux" },
+      { kind: "block", type: "nxt_ht_remote" }, { kind: "block", type: "nxt_ht_proto" },
+      { kind: "block", type: "nxt_ht_superpro" }, SEP,
+      { kind: "label", text: "IRLink" },
+      { kind: "block", type: "nxt_ht_pf", inputs: {
+          SPEED: { shadow: { type: "math_number", fields: { NUM: 5 } } } } },
+      { kind: "block", type: "nxt_ht_train" },
+      { kind: "block", type: "nxt_ht_rcx", inputs: {
+          MSG: { shadow: { type: "math_number", fields: { NUM: 1 } } } } } ] },
+    MINDSENSORS.category,
     { name: "Operators", colour: C_OPS, contents: [
       { kind: "block", type: "math_number" }, { kind: "block", type: "rcx_random" }, SEP,
       { kind: "block", type: "rcx_arith" }, SEP,
@@ -1770,7 +2209,7 @@
   // the middle, then the programming blocks. Any category not named here keeps
   // its place at the end, so adding one later cannot silently drop it.
   var ORDER = ["Motors", "Movement", "Display", "Light", "Sound", "IR Messages", "Bluetooth", "Events", "Control",
-               "Sensors", "Operators", "Variables", "My Blocks"];
+               "Sensors", "HiTechnic", "mindsensors", "Operators", "Variables", "My Blocks"];
   function inOrder(cats) {
     var out = [], i, j;
     for (i = 0; i < ORDER.length; i++)
@@ -1789,6 +2228,7 @@
       var cat = { kind: "category", name: c.name, colour: c.colour };
       if (c.custom) cat.custom = c.custom;      // Blockly fills these itself
       else cat.contents = c.contents;
+      if (c.cssconfig) cat.cssconfig = c.cssconfig;
       return cat;
     }) };
   }

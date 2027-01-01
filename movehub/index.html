@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move Hub Blocks (beta)</title>
+<style>
+/*__PAGE_CSS__*/
+  .side { flex-basis: 340px; }
+  #sim { display: block; width: 100%; background: #202329; border-bottom: 1px solid var(--border); }
+  .note { font-size: 12px; }
+  #model { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 16px; background: var(--field);
+           color: var(--fg); border: 1px solid var(--border); }
+  #hubOut { font-size: 11px; }
+  .wmid { width: auto; align-items: center; gap: 40px; }
+  #wLeft, #wRight { align-self: flex-start; justify-content: flex-start; }
+  .watch .wart { width: 140px; }
+</style>
+<link rel="stylesheet" href="../pybricks/watch/panel.css">
+<link rel="stylesheet" href="../blocks/skin.css">
+</head>
+<body data-theme="dark">
+
+<header>
+  <div class="brand"><!--__APPICON__--><span class="brandname">BrickCode Studio</span></div>
+  <div class="title">Move Hub Blocks · beta</div>
+  <div class="spacer"></div>
+  <select id="model" title="What the hub is built into: the Porsche protects the steering motor">
+    <option value="porsche">Porsche 42176</option>
+    <option value="own">My own build</option>
+  </select>
+  <button id="btnExample">Example</button>
+  <button id="btnPad" title="Example: drive with an Xbox controller">Xbox</button>
+  <button id="btnClear">Clear</button>
+  <button id="btnOpen" title="Open a saved project (Ctrl/Cmd+O)">Open</button>
+  <button id="btnSave" title="Save the blocks (Ctrl/Cmd+S)">Save as…</button>
+  <button id="btnTheme">Light</button>
+  <button id="btnBle">Connect hub</button>
+  <button id="btnStop" title="Stop the program and the car">&#9632; Stop</button>
+  <button id="btnRun" class="go" title="Run the program (F5)">&#9654; Run</button>
+</header>
+
+<main>
+  <div id="blocklyDiv"></div>
+  <div class="side">
+    <div class="sidehead"><span class="dot" id="hubDot"></span><span id="hubName">Simulator</span>
+      <span class="count" id="hubState">no hub</span>
+      <button id="btnWatch" title="Motors and sensors, live">Watch</button></div>
+    <canvas id="sim" width="340" height="250"></canvas>
+    <pre id="hubOut"></pre>
+    <div class="note">Without a hub, <b>Run</b> drives the simulator and shows the bytes it would send.
+      <br><b>Not yet tried on a real hub.</b> First run with the wheels off the ground: the steering
+      moves end to end to calibrate.</div>
+  </div>
+</main>
+
+<div class="watch" id="watch" hidden>
+  <div class="wbox">
+    <div class="whead"><b>Watch · Technic Move hub</b><span class="wstate" id="wState"></span><button id="wClose">Close</button></div>
+    <div class="wbody wsides" id="wBody">
+      <svg id="wLines"></svg>
+      <div class="wcol" id="wLeft"></div>
+      <div class="wcol wmid">
+        <img class="wart" id="wArt" alt="Technic Move hub" src="__WATCH_ART__">
+        <div class="wrow" id="wBottom"></div>
+      </div>
+      <div class="wcol" id="wRight"></div>
+    </div>
+    <div class="wfoot" id="wFoot"></div>
+  </div>
+</div>
+
+<footer>
+  <span>Blockly 13.5.1 (Apache 2.0)</span><span>·</span>
+  <span>Protocol: Daniele Benedettelli's TechnicMoveHub and khymerao's technic-move-hub-web (MIT)</span><span>·</span>
+  <span>Not affiliated with the LEGO Group</span>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="openFile" accept=".movehub,.xml" hidden>
+
+<script src="../blocks/blockly.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function log(text, cls) {
+  const line = document.createElement("div");
+  line.className = cls || "sys";
+  line.textContent = text;
+  $("hubOut").appendChild(line);
+  while ($("hubOut").childElementCount > 200) $("hubOut").firstChild.remove();
+  $("hubOut").scrollTop = $("hubOut").scrollHeight;
+}
+
+/* ---------------------------------------------------------------- the hub
+   LEGO Wireless Protocol 3 over Web Bluetooth. */
+const SERVICE = "00001623-1212-efde-1623-785feabcd123";
+const CHARACTERISTIC = "00001624-1212-efde-1623-785feabcd123";
+const LIGHTS_OFF = 4, GO = 0x10, CALIBRATE = 0x08;
+const GAP = 60, HEARTBEAT = 500;       // ms between writes; refresh of a held command
+
+/* ports of the 42176; replaced by what the hub reports */
+const ports = { drive: 0x36, lamps: 0x35, led: 0x3F };
+/* the three motors: two drive motors and the steering one. A is mounted mirrored,
+   so its speed is negated to make a positive number mean forward on both */
+const A = 0x32, B = 0x33, C_PORT = 0x34;
+/* internal sensors: port, then the change that triggers a new report */
+const SENSORS = { tilt: [0x3A, 5], accel: [0x38, 50], temp: [0x37, 5] };
+const TYPES = { 0x59: "drive", 0x58: "lamps", 0x17: "led" };
+
+/* what the car is doing, as last commanded: the simulator draws this */
+const car = { speed: 0, steer: 0, control: LIGHTS_OFF, lamps: [0, 0, 0, 0, 0, 0], led: 0,
+              motor: { [A]: 0, [B]: 0, [C_PORT]: 0 } };
+const hub = { device: null, char: null, battery: null, armed: false, queue: Promise.resolve(), busy: 0, sent: 0, sensors: {}, last: null };
+
+/* One write at a time, at least GAP ms apart. Without a hub only the car changes. */
+function send(bytes, quiet) {
+  hub.busy++;
+  hub.queue = hub.queue.then(async () => {
+    if (hub.char) await hub.char.writeValueWithoutResponse(new Uint8Array(bytes));
+    follow(bytes);
+    hub.sent = performance.now();
+    if (!quiet) log((hub.char ? "→ " : "sim ") + bytes.map(b => b.toString(16).padStart(2, "0")).join(" "));
+    await wait(GAP);
+  }).catch(e => log("Could not send: " + e.message, "bad")).finally(() => hub.busy--);
+  return hub.queue;
+}
+const signed = b => (b << 24) >> 24;
+function follow(b) {
+  if (b[2] !== 0x81) return;
+  integrate();
+  const mirror = b[3] === A ? -1 : 1;
+  if (b[0] === 13) {
+    car.speed = signed(b[9]); car.steer = signed(b[10]); car.control = b[11];
+    car.motor = { [A]: 0, [B]: 0, [C_PORT]: 0 };
+  }
+  else if (b[3] in car.motor) {
+    car.motor[b[3]] = b[5] === 0x07 ? mirror * signed(b[6]) : 0;
+    car.speed = Math.round((car.motor[A] + car.motor[B]) / 2);
+  }
+  else if (b[3] === ports.lamps && b[0] === 9) car.lamps = car.lamps.map((v, i) => b[7] & 1 << i ? b[8] : v);
+  else if (b[3] === ports.led) car.led = b[7];
+}
+
+/* In the Porsche, motor C is the steering: it runs into end stops */
+const porsche = () => $("model").value === "porsche";
+
+/* every motor has a position sensor (A and B optical, C magnetic).
+   Mode 2 of the motor port reports degrees; the hub's own "go to position"
+   commands are avoided because they are reported to crash it. */
+const zero = { [A]: 0, [B]: 0, [C_PORT]: 0 };
+const pretend = { [A]: 0, [B]: 0, [C_PORT]: 0, at: performance.now() };     // simulator
+/* speed of one motor, whether it runs alone or through the drive command */
+const power = port => car.motor[A] || car.motor[B] || car.motor[C_PORT] ? car.motor[port]
+  : port === C_PORT ? 0 : car.speed;
+function integrate() {
+  const now = performance.now();
+  for (const port of [A, B, C_PORT]) pretend[port] += power(port) * 10 * (now - pretend.at) / 1000;
+  pretend.at = now;
+}
+async function degrees(port) {
+  if (!hub.char) { integrate(); return pretend[port]; }
+  if (!(port in hub.sensors)) {
+    await send([10, 0, 0x41, port, 2, 2, 0, 0, 0, 1]);
+    for (let i = 0; i < 20 && !hub.sensors[port]; i++) await wait(50);
+  }
+  if (!hub.sensors[port]) { delete hub.sensors[port]; throw new Error("the motor reports no position"); }
+  return angle(port);
+}
+/* the last reported position, without asking the hub for anything */
+function angle(port) {
+  if (!hub.char) { integrate(); return pretend[port]; }
+  const w = hub.sensors[port];
+  if (!w) return null;
+  const raw = (w[0] & 0xffff) | (w[1] << 16);
+  return port === A ? -raw : raw;
+}
+const position = async port => Math.round(await degrees(port) - zero[port]);
+
+/* run until the sensor says the angle is reached, slowing down near it */
+async function turn(port, angle, pct, signal) {
+  const way = Math.sign(angle), top = Math.max(15, Math.abs(clamp(pct, 100)));
+  if (!way) return;
+  const start = await degrees(port);
+  let last = start, since = performance.now(), speed = 0;
+  while (!signal.aborted) {
+    const now = await degrees(port), done = (now - start) * way, left = Math.abs(angle) - done;
+    if (left <= 4) break;
+    if (Math.abs(now - last) >= 3) { last = now; since = performance.now(); }
+    else if (performance.now() - since > 1000) { log("The motor is blocked: stopped.", "bad"); break; }
+    if (done < -90) { log("The motor turns the wrong way: stopped.", "bad"); break; }
+    const next = way * Math.round(Math.max(15, Math.min(top, left * 0.3)) / 5) * 5;
+    if (next !== speed) await motor(port, speed = next);
+    await wait(20);
+  }
+  if (motors[port]) await motor(port, 0);
+}
+
+/* speed, steering and car lights travel together in one frame */
+const state = { speed: 0, steer: 0, lights: LIGHTS_OFF };
+const frame = (speed, steer, control) =>
+  [13, 0, 0x81, ports.drive, 0x11, 0x51, 0, 3, 0, speed & 0xff, steer & 0xff, control, 0];
+const clamp = (v, max) => Math.max(-max, Math.min(max, Math.round(Number(v) || 0)));
+
+/* the hub ignores drive frames until the port is armed; this moves the steering */
+async function arm(signal) {
+  log("Calibrating the steering…");
+  if (!porsche()) log("Drive and steer blocks expect motor C to have end stops.", "bad");
+  hub.last = null;
+  await send(frame(0, 0, GO));
+  await wait(300);
+  if (signal && signal.aborted) return;
+  await send(frame(0, 0, CALIBRATE));
+  await wait(2500);
+  hub.armed = true;
+}
+async function drive(speed, steer, signal) {
+  await freeMotors();
+  if (!hub.armed) await arm(signal);
+  if (signal && signal.aborted) return;
+  state.speed = clamp(speed, 100);
+  state.steer = clamp(steer, 97);
+  const next = frame(state.speed, state.steer, state.lights);
+  if (String(next) === hub.last) return;
+  hub.last = String(next);
+  await send(next);
+}
+async function halt() {
+  state.speed = state.steer = 0;
+  hub.last = null;
+  await send(frame(0, 0, state.lights));
+  await freeMotors();
+}
+
+/* one motor on its own; speed 0 lets it spin free */
+const motors = { [A]: 0, [B]: 0, [C_PORT]: 0 };
+const spin = (port, speed) => speed
+  ? [9, 0, 0x81, port, 0x11, 7, (port === A ? -speed : speed) & 0xff, 100, 3]
+  : [8, 0, 0x81, port, 0x11, 0x51, 0, 0];
+async function motor(port, speed) {
+  if (state.speed || state.steer) await halt();
+  motors[port] = clamp(speed, port === C_PORT && porsche() ? 40 : 100);
+  await send(spin(port, motors[port]));
+}
+async function freeMotors() {
+  for (const port of [A, B, C_PORT])
+    if (motors[port]) { motors[port] = 0; await send(spin(port, 0)); }
+}
+/* the hub stops the motors unless a moving command is repeated */
+setInterval(() => {
+  if (!hub.char || hub.busy || performance.now() - hub.sent < HEARTBEAT) return;
+  if (state.speed || state.steer) send(frame(state.speed, state.steer, state.lights), true);
+  for (const port of [A, B, C_PORT]) if (motors[port]) send(spin(port, motors[port]), true);
+}, 100);
+
+const lamps = (mask, pct) =>
+  send([9, 0, 0x81, ports.lamps, 0x11, 0x51, 0, mask, Math.max(0, clamp(pct, 100))]);
+const led = colour => send([8, 0, 0x81, ports.led, 0x11, 0x51, 0, colour]);
+
+/* what the simulator reads: flat, still, room temperature */
+const RESTING = { tilt: [0, 0, 0], accel: [0, 0, 1000], temp: [250] };
+/* subscribes on first use and waits up to 1 s for the first report */
+async function sensor(name, axis) {
+  if (!hub.char) return RESTING[name][axis];
+  const [port, delta] = SENSORS[name];
+  if (!(port in hub.sensors)) {
+    hub.sensors[port] = null;
+    await send([10, 0, 0x41, port, 0, delta, 0, 0, 0, 1]);
+    for (let i = 0; i < 20 && !hub.sensors[port]; i++) await wait(50);
+  }
+  return (hub.sensors[port] || [])[axis] ?? 0;
+}
+
+function onData(d) {
+  if (d[2] === 0x04 && d[4] === 1 && TYPES[d[5] | d[6] << 8]) ports[TYPES[d[5] | d[6] << 8]] = d[3];
+  if (d[2] === 0x01 && d[3] === 0x06) hub.battery = d[5];
+  if (d[2] === 0x45) {                        // sensor report: signed 16-bit words
+    const words = [];
+    for (let i = 4; i + 1 < d.length; i += 2) words.push((d[i] | d[i + 1] << 8) << 16 >> 16);
+    hub.sensors[d[3]] = words;
+  }
+  if (d[2] === 0x05) log("The hub reports error " + d[4] + " for command " + d[3], "bad");
+}
+
+function showLink() {
+  const on = !!hub.char;
+  $("hubDot").className = "dot" + (current ? " busy" : on ? " on" : "");
+  $("hubName").textContent = on ? hub.device.name : "Simulator";
+  $("hubState").textContent = current ? "running" : on ? "ready" : "no hub";
+  $("btnBle").textContent = on ? "Disconnect" : "Connect hub";
+}
+
+function disconnected() {
+  Object.assign(hub, { char: null, armed: false, battery: null, sensors: {} });
+  stopProgram();
+  motors[A] = motors[B] = motors[C_PORT] = 0;
+  zero[A] = zero[B] = zero[C_PORT] = 0;
+  car.motor = { [A]: 0, [B]: 0, [C_PORT]: 0 };
+  state.speed = state.steer = car.speed = car.steer = 0;
+  log("Disconnected.");
+  showLink();
+}
+
+async function connect() {
+  if (!navigator.bluetooth) return log("This browser has no Web Bluetooth. Use Chrome, Chromium or Edge.", "bad");
+  let device;
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+    log("Connecting to " + device.name + "…");
+    device.addEventListener("gattserverdisconnected", disconnected, { once: true });
+    const server = await device.gatt.connect();
+    const char = await (await server.getPrimaryService(SERVICE)).getCharacteristic(CHARACTERISTIC);
+    char.addEventListener("characteristicvaluechanged", e => {
+      const v = e.target.value;
+      onData(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+    });
+    await char.startNotifications();
+    stopProgram();
+    Object.assign(hub, { device, char, armed: false, sensors: {}, last: null });
+    log("Connected to " + device.name + ".");
+    await send([5, 0, 1, 6, 2], true);        // battery level, with updates
+  } catch (e) {
+    log("Could not connect: " + e.message, "bad");
+    if (device && device.gatt.connected) device.gatt.disconnect();
+  }
+  showLink();
+}
+
+async function disconnect() {
+  stopProgram();
+  await halt();
+  await send([4, 0, 2, 2]);                   // tells the hub the session is over
+  hub.device.gatt.disconnect();
+}
+
+/* ---------------------------------------------------------------- sound
+   The hub has no speaker: sounds play on this computer. */
+let audio = null, engine = null;
+const playing = new Map();                     // name -> oscillator
+const SOUNDS = { horn: ["square", 420, 420, 0.4], beep: ["sine", 880, 880, 0.15] };
+/* sec 0 plays until silenced; a sound that is still playing is not restarted */
+function tone(name, type, from, to, sec, volume = 0.12) {
+  if (playing.has(name)) return playing.get(name);
+  audio = audio || new AudioContext();
+  audio.resume();
+  const osc = audio.createOscillator(), vol = audio.createGain(), now = audio.currentTime;
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, now);
+  if (to !== from) osc.frequency.linearRampToValueAtTime(to, now + sec);
+  vol.gain.value = volume;
+  osc.connect(vol).connect(audio.destination);
+  osc.start();
+  if (sec) osc.stop(now + sec);
+  osc.onended = () => { if (playing.get(name) === osc) playing.delete(name); };
+  playing.set(name, osc);
+  return osc;
+}
+function quiet(name) {
+  if (playing.has(name)) playing.get(name).stop();
+  playing.delete(name);
+  if (name === "engine") engine = null;
+}
+const silence = () => [...playing.keys()].forEach(quiet);
+
+/* An engine is a train of exhaust pops, not a tone. One second of a six
+   cylinder idle, made once and looped: playing it faster revs the engine. */
+function engineLoop(ctx) {
+  const rate = ctx.sampleRate, pops = 30, buffer = ctx.createBuffer(1, rate, rate);
+  const data = buffer.getChannelData(0), strength = [1, 0.7, 0.9, 0.65, 0.95, 0.75];
+  let seed = 1, noise = 0;
+  const random = () => (seed = seed * 48271 % 2147483647) / 1073741823 - 1;
+  for (let pop = 0; pop < pops; pop++) {
+    const start = Math.round(pop * rate / pops), force = strength[pop % 6];
+    for (let i = 0; i < rate / 12; i++) {              // tails overlap and wrap round
+      const t = i / rate;
+      noise += (random() - noise) * 0.12;              // soft, breathy noise
+      data[(start + i) % rate] += force * Math.min(1, t / 0.002) * Math.exp(-t / 0.014) *
+        (Math.sin(2 * Math.PI * 62 * t) + 0.45 * Math.sin(2 * Math.PI * 124 * t) + 0.9 * noise);
+    }
+  }
+  const peak = data.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+  data.forEach((v, i) => data[i] = 0.9 * v / peak);
+  return buffer;
+}
+/* playback rate and filter for a speed of -100..100 */
+const revs = speed => ({ rate: 1 + Math.abs(speed) * 0.032, cutoff: 320 + Math.abs(speed) * 14 });
+function engineSource(ctx, volume) {
+  const source = ctx.createBufferSource(), low = ctx.createBiquadFilter(), gain = ctx.createGain();
+  source.buffer = engineLoop(ctx);
+  source.loop = true;
+  low.type = "lowpass";
+  low.frequency.value = revs(0).cutoff;
+  gain.gain.value = volume;
+  source.connect(low).connect(gain).connect(ctx.destination);
+  return Object.assign(source, { low, gain });
+}
+/* glide to a speed, like a flywheel */
+function throttle(source, speed, at, glide = 0.12) {
+  source.playbackRate.setTargetAtTime(revs(speed).rate, at, glide);
+  source.low.frequency.setTargetAtTime(revs(speed).cutoff, at, glide);
+}
+/* sec 0 runs until silenced; otherwise one blip of the throttle */
+function motorSound(name, sec) {
+  if (playing.has(name)) return playing.get(name);
+  audio = audio || new AudioContext();
+  audio.resume();
+  const source = engineSource(audio, 0.7), now = audio.currentTime;
+  source.start();
+  if (sec) {
+    throttle(source, 100, now, sec / 5);
+    throttle(source, 0, now + sec * 0.55, sec / 6);
+    source.gain.gain.setTargetAtTime(0, now + sec * 0.8, sec / 12);
+    source.stop(now + sec * 1.2);
+  }
+  source.onended = () => { if (playing.get(name) === source) playing.delete(name); };
+  playing.set(name, source);
+  return source;
+}
+
+/* ----------------------------------------------------------- controller
+   An Xbox controller on this computer (the browser's "standard" layout). */
+const STICKS = { LX: [0, 1], LY: [1, -1], RX: [2, 1], RY: [3, -1] };   // axis, sign: up is positive
+const gamepad = () => (!document.hidden && [...navigator.getGamepads()].find(p => p && p.connected)) || null;
+function stick(name) {
+  const p = gamepad();
+  if (!p) return 0;
+  const v = name === "LT" ? p.buttons[6].value : name === "RT" ? p.buttons[7].value
+          : p.axes[STICKS[name][0]] * STICKS[name][1];
+  return Math.abs(v) < 0.08 ? 0 : Math.round(v * 100);
+}
+window.addEventListener("gamepadconnected", e => log("Controller: " + e.gamepad.id));
+window.addEventListener("gamepaddisconnected", () => log("Controller disconnected."));
+
+/* --------------------------------------------------------------- watch
+   Motors and sensors, live. It only subscribes to readings: nothing moves. */
+const DIAL = '<svg viewBox="-12 -12 24 24"><circle r="10"/><path d="M0 0V-8"/></svg>';
+const BAR = '<span class="wbar"><i></i></span>';
+function card(parent, id, port, kind, icon) {
+  $(parent).insertAdjacentHTML("beforeend", `<div class="wcard" id="c${id}">` +
+    (port ? `<b class="wport">${port}</b>` : "") + `<div class="wicon">${icon}</div><div class="wtext">` +
+    `<small>${kind}</small><strong id="w${id}"></strong><div class="wmore" id="w${id}More"></div></div></div>`);
+}
+card("wLeft", "A", "A", "Drive motor", DIAL);
+card("wRight", "B", "B", "Drive motor", DIAL);
+card("wBottom", "C", "C", "Steering motor", DIAL);
+card("wLeft", "Tilt", "", "Tilt", DIAL);
+card("wLeft", "Accel", "", "Acceleration", "");
+card("wRight", "Temp", "", "Hub temperature", BAR);
+card("wRight", "Battery", "", "Battery", BAR);
+
+/* every card: value, small line under it, needle angle or bar level */
+function show(id, value, more, turn, level) {
+  $("w" + id).textContent = value;
+  $("w" + id + "More").textContent = more;
+  const icon = $("c" + id).querySelector(".wicon");
+  if (turn !== undefined) icon.querySelector("path").setAttribute("transform", `rotate(${turn})`);
+  if (level !== undefined) icon.querySelector("i").style.height = Math.max(0, Math.min(100, level)) + "%";
+}
+
+let subscribed = null;           // the connection already asked for readings
+async function subscribe() {
+  if (!hub.char || subscribed === hub.char) return;
+  subscribed = hub.char;
+  for (const port of [A, B, C_PORT]) await degrees(port).catch(e => log("Watch: " + e.message, "bad"));
+  for (const name in SENSORS) await sensor(name, 0);
+}
+
+function drawWatch() {
+  subscribe();
+  const sim = !hub.char, read = name => sim ? RESTING[name] : hub.sensors[SENSORS[name][0]];
+  $("wState").textContent = sim ? "simulator" : "live";
+  $("wState").className = "wstate" + (sim ? "" : " live");
+  for (const [id, port] of [["A", A], ["B", B], ["C", C_PORT]]) {
+    const now = angle(port);
+    show(id, now === null ? "—" : Math.round(now - zero[port]) + "°",
+         "speed " + power(port) + " %", now === null ? 0 : (now - zero[port]) % 360);
+  }
+  const tilt = read("tilt"), accel = read("accel"), temp = read("temp");
+  show("Tilt", tilt ? `x ${tilt[0]}°  y ${tilt[1]}°` : "—", tilt ? `z ${tilt[2]}°` : "", tilt ? tilt[0] : 0);
+  show("Accel", accel ? accel.slice(0, 3).join(" ") : "—", "x y z, thousandths of g");
+  show("Temp", temp ? (temp[0] / 10).toFixed(1) + " °C" : "—", "inside the hub", undefined, temp ? temp[0] / 6 : 0);
+  show("Battery", hub.battery === null ? "—" : hub.battery + " %", sim ? "no hub" : "of the hub",
+       undefined, hub.battery || 0);
+  $("wFoot").textContent = `Speed ${car.speed} · Steering ${car.steer}`;
+  for (const [id, name] of [["A", "Drive motor"], ["B", "Drive motor"], ["C", "Steering motor"]])
+    $("c" + id).querySelector("small").textContent = porsche() ? name : "Motor";
+}
+
+/* dashed lines from each motor card to its end of the drawing */
+function drawLines() {
+  if ($("watch").hidden) return;
+  $("watch").style.top = document.querySelector("header").getBoundingClientRect().bottom + "px";
+  const body = $("wBody"), svg = $("wLines"), at = body.getBoundingClientRect();
+  const art = $("wArt").getBoundingClientRect();
+  svg.setAttribute("width", body.scrollWidth);
+  svg.setAttribute("height", body.scrollHeight);
+  /* where each output is on the drawing, 0 to 1 */
+  svg.innerHTML = [["cA", .05, .13], ["cB", .95, .13], ["cC", .5, .99]].map(([id, x, y]) => {
+    const r = $(id).getBoundingClientRect(), px = art.left - at.left + x * art.width;
+    const py = art.top - at.top + y * art.height, cy = r.top - at.top + r.height / 2;
+    let d = `M${r.left - at.left + r.width / 2} ${r.top - at.top}V${py}`;      // C: straight up
+    if (x !== .5) {
+      const side = (x < .5 ? r.right : r.left) - at.left;
+      d = `M${side} ${cy}H${(side + px) / 2}V${py}H${px}`;
+    }
+    return `<path d="${d}"/>`;
+  }).join("");
+}
+
+let watching = null;
+function openWatch() {
+  $("watch").hidden = false;
+  drawWatch();
+  drawLines();
+  clearInterval(watching);
+  watching = setInterval(drawWatch, 100);
+}
+function closeWatch() {
+  $("watch").hidden = true;
+  clearInterval(watching);
+}
+$("btnWatch").onclick = openWatch;
+$("wClose").onclick = closeWatch;
+$("wArt").onload = drawLines;
+window.addEventListener("resize", drawLines);
+
+/* --------------------------------------------------------------- blocks */
+const C = { sound: "#8B7CF6", pad: "#FD4B52", event: "#F3BC00", drive: "#0085F3", motor: "#FA4FC7", light: "#B765E3", ctrl: "#FFAC15",
+            sense: "#1BC5EE", ops: "#00B044", var: "#FF8D2F" };
+const drop = (name, options) => ({ type: "field_dropdown", name, options });
+const input = (name, check) => ({ type: "input_value", name, check });
+const body = name => ({ type: "input_statement", name });
+function def(type, colour, message0, args0, extra) {
+  return Object.assign({ type, colour, message0, args0, previousStatement: null, nextStatement: null }, extra);
+}
+const LAMPS = ["1", "2", "3", "4", "5", "6"].map(n => [n, n]);
+const ONE_MOTOR = [["A", "A"], ["B", "B"], ["C", "C"]];
+const ALL_MOTORS = ONE_MOTOR.concat([["A+B", "AB"]]);
+const AXES = ["x", "y", "z"].map((name, i) => [name, String(i)]);
+const STICK_NAMES = [["left stick ←→", "LX"], ["left stick ↑↓", "LY"], ["right stick ←→", "RX"],
+                     ["right stick ↑↓", "RY"], ["left trigger", "LT"], ["right trigger", "RT"]];
+const BUTTONS = [["A", "0"], ["B", "1"], ["X", "2"], ["Y", "3"], ["LB", "4"], ["RB", "5"],
+                 ["up", "12"], ["down", "13"], ["left", "14"], ["right", "15"]];
+const HUB_COLOURS = ["off", "pink", "purple", "blue", "light blue", "cyan", "green", "yellow",
+                     "orange", "red", "white"].map((name, i) => [name, String(i)]);
+
+Blockly.defineBlocksWithJsonArray([
+  { type: "mh_start", colour: C.event, message0: "when program starts", nextStatement: null,
+    style: { hat: "cap" } },
+  def("mh_drive_for", C.drive, "drive speed %1 steering %2 for %3 seconds",
+      [input("SPEED", "Number"), input("STEER", "Number"), input("SEC", "Number")], { inputsInline: true }),
+  def("mh_drive", C.drive, "start driving speed %1 steering %2",
+      [input("SPEED", "Number"), input("STEER", "Number")], { inputsInline: true }),
+  def("mh_steer", C.drive, "steer %1", [input("STEER", "Number")]),
+  def("mh_stop", C.drive, "stop driving", []),
+  def("mh_calibrate", C.drive, "calibrate steering", []),
+  def("mh_motor_for", C.motor, "run motor %1 for %2 seconds at %3 %%",
+      [drop("MOTOR", ALL_MOTORS), input("SEC", "Number"), input("PCT", "Number")],
+      { inputsInline: true, tooltip: "On the Porsche, motor C is limited to 40 % and 1 second." }),
+  def("mh_motor_on", C.motor, "start motor %1 at %2 %%", [drop("MOTOR", ALL_MOTORS), input("PCT", "Number")]),
+  def("mh_turn", C.motor, "turn motor %1 by %2 degrees at %3 %%",
+      [drop("MOTOR", ALL_MOTORS), input("DEG", "Number"), input("PCT", "Number")],
+      { inputsInline: true, tooltip: "Negative degrees turn the other way. Stops if the motor is blocked." }),
+  def("mh_zero", C.motor, "reset motor %1 position", [drop("MOTOR", ALL_MOTORS)]),
+  { type: "mh_position", colour: C.motor, message0: "motor %1 position", args0: [drop("MOTOR", ONE_MOTOR)],
+    output: "Number", tooltip: "Degrees since the reset (or since the hub was switched on)." },
+  def("mh_motor_stop", C.motor, "stop motor %1", [drop("MOTOR", ALL_MOTORS)]),
+  def("mh_car_lights", C.light, "car lights %1", [drop("MODE",
+      [["on", "0"], ["on, with brake lights", "1"], ["off", "4"], ["only brake lights", "5"]])]),
+  def("mh_lamp", C.light, "lamp %1 to %2 %%", [drop("LAMP", LAMPS), input("PCT", "Number")]),
+  def("mh_lamps", C.light, "all lamps to %1 %%", [input("PCT", "Number")]),
+  def("mh_led", C.light, "hub light %1", [drop("COLOR", HUB_COLOURS)]),
+  def("mh_sound", C.sound, "play %1", [drop("SOUND", [["horn", "horn"], ["beep", "beep"], ["engine rev", "rev"]])]),
+  def("mh_beep", C.sound, "beep %1 Hz for %2 seconds", [input("FREQ", "Number"), input("SEC", "Number")],
+      { inputsInline: true }),
+  def("mh_engine", C.sound, "engine sound %1", [drop("ON", [["on", "1"], ["off", "0"]])],
+      { tooltip: "Its pitch follows the speed of the car." }),
+  { type: "mh_stick", colour: C.pad, message0: "Xbox %1", args0: [drop("AXIS", STICK_NAMES)],
+    output: "Number", tooltip: "Sticks -100..100, triggers 0..100. 0 without a controller." },
+  { type: "mh_button", colour: C.pad, message0: "Xbox button %1 pressed?",
+    args0: [drop("BUTTON", BUTTONS)], output: "Boolean" },
+  def("mh_wait", C.ctrl, "wait %1 seconds", [input("SEC", "Number")]),
+  def("mh_repeat", C.ctrl, "repeat %1", [input("TIMES", "Number")], { message1: "%1", args1: [body("DO")] }),
+  def("mh_forever", C.ctrl, "forever", [], { message1: "%1", args1: [body("DO")], nextStatement: undefined }),
+  def("mh_if", C.ctrl, "if %1 then", [input("COND", "Boolean")], { message1: "%1", args1: [body("DO")] }),
+  def("mh_until", C.ctrl, "repeat until %1", [input("COND", "Boolean")], { message1: "%1", args1: [body("DO")] }),
+  def("mh_exit", C.ctrl, "stop program", [], { nextStatement: undefined }),
+  { type: "mh_battery", colour: C.sense, message0: "battery %%", output: "Number" },
+  { type: "mh_tilt", colour: C.sense, message0: "tilt %1", args0: [drop("AXIS", AXES)], output: "Number",
+    tooltip: "Degrees from the hub's tilt sensor." },
+  { type: "mh_accel", colour: C.sense, message0: "acceleration %1", args0: [drop("AXIS", AXES)],
+    output: "Number", tooltip: "Thousandths of g." },
+  { type: "mh_temp", colour: C.sense, message0: "hub temperature °C", output: "Number" },
+  def("mh_print", C.ops, "print %1", [input("WHAT")]),
+]);
+
+/* ------------------------------------------------------------ the runner
+   The blocks are run directly, one after another: no code is generated. */
+class Stopped extends Error {}
+let current = null;              // the run in progress
+
+function sleep(run, ms) {
+  return new Promise((resolve, reject) => {
+    if (run.signal.aborted) return reject(new Stopped());
+    const stop = () => { clearTimeout(timer); reject(new Stopped()); };
+    const timer = setTimeout(() => { run.signal.removeEventListener("abort", stop); resolve(); },
+                             Math.max(0, ms) || 0);
+    run.signal.addEventListener("abort", stop, { once: true });
+  });
+}
+async function value(run, block, name, fallback) {
+  const b = block.getInputTargetBlock(name);
+  return b && b.isEnabled() ? VALUE[b.type](b, run) : fallback;
+}
+const number = async (run, b, name, fallback) => Number(await value(run, b, name, fallback)) || 0;
+const truth = async (run, b, name) => !!(await value(run, b, name, false));
+
+async function exec(run, block) {
+  for (; block; block = block.getNextBlock()) {
+    if (run.signal.aborted) throw new Stopped();
+    if (block.isEnabled()) await DO[block.type](block, run);
+  }
+}
+/* the short pause in every loop keeps the page and Stop responsive */
+async function inside(run, b) {
+  await exec(run, b.getInputTargetBlock("DO"));
+  await sleep(run, 10);
+}
+
+const portsOf = b => [...b.getFieldValue("MOTOR")].map(m => ({ A, B, C: C_PORT })[m]);
+
+const DO = {
+  mh_start: async () => {},
+  mh_drive_for: async (b, run) => {
+    const ms = 1000 * await number(run, b, "SEC", 1);
+    await drive(await number(run, b, "SPEED", 50), await number(run, b, "STEER", 0), run.signal);
+    await sleep(run, ms);
+    await halt();
+  },
+  mh_drive: async (b, run) => drive(await number(run, b, "SPEED", 50), await number(run, b, "STEER", 0), run.signal),
+  mh_steer: async (b, run) => drive(state.speed, await number(run, b, "STEER", 0), run.signal),
+  mh_stop: async () => halt(),
+  mh_calibrate: async (b, run) => { state.speed = state.steer = 0; await arm(run.signal); },
+  mh_motor_for: async (b, run) => {
+    let ms = 1000 * await number(run, b, "SEC", 1);
+    const speed = await number(run, b, "PCT", 50), list = portsOf(b);
+    if (list.includes(C_PORT) && porsche()) ms = Math.min(ms, 1000);
+    for (const p of list) await motor(p, speed);
+    await sleep(run, ms);
+    for (const p of list) await motor(p, 0);
+  },
+  mh_motor_on: async (b, run) => {
+    const speed = await number(run, b, "PCT", 50);
+    for (const p of portsOf(b))
+      if (p === C_PORT && porsche()) log('On the Porsche, motor C has end stops: use "run motor" or "turn".', "bad");
+      else await motor(p, speed);
+  },
+  mh_turn: async (b, run) => {
+    const angle = await number(run, b, "DEG", 90), pct = await number(run, b, "PCT", 50);
+    await Promise.all(portsOf(b).map(p => turn(p, angle, pct, run.signal)));
+  },
+  mh_zero: async b => { for (const p of portsOf(b)) zero[p] = await degrees(p); },
+  mh_motor_stop: async b => { for (const p of portsOf(b)) await motor(p, 0); },
+  mh_car_lights: async (b, run) => {
+    state.lights = Number(b.getFieldValue("MODE"));
+    await drive(state.speed, state.steer, run.signal);
+  },
+  mh_lamp: async (b, run) => lamps(1 << b.getFieldValue("LAMP") - 1, await number(run, b, "PCT", 100)),
+  mh_lamps: async (b, run) => lamps(63, await number(run, b, "PCT", 100)),
+  mh_led: async b => led(Number(b.getFieldValue("COLOR"))),
+  mh_sound: async b => { const n = b.getFieldValue("SOUND"); if (n === "rev") motorSound(n, 1); else tone(n, ...SOUNDS[n]); },
+  mh_beep: async (b, run) => {
+    const hz = Math.max(50, Math.min(4000, await number(run, b, "FREQ", 440)));
+    const sec = Math.max(0.05, Math.min(10, await number(run, b, "SEC", 0.5)));
+    quiet("note");
+    tone("note", "square", hz, hz, sec);
+    await sleep(run, 1000 * sec);
+  },
+  mh_engine: async b => {
+    if (b.getFieldValue("ON") === "1") engine = motorSound("engine", 0);
+    else quiet("engine");
+  },
+  mh_wait: async (b, run) => sleep(run, 1000 * await number(run, b, "SEC", 1)),
+  mh_repeat: async (b, run) => {
+    const n = Math.round(await number(run, b, "TIMES", 1));
+    for (let i = 0; i < n; i++) await inside(run, b);
+  },
+  mh_forever: async (b, run) => { for (;;) await inside(run, b); },
+  mh_if: async (b, run) => { if (await truth(run, b, "COND")) await inside(run, b); },
+  mh_until: async (b, run) => { while (!await truth(run, b, "COND")) await inside(run, b); },
+  mh_exit: async () => { stopProgram(); throw new Stopped(); },
+  mh_print: async (b, run) => log(String(await value(run, b, "WHAT", "")), "out"),
+  variables_set: async (b, run) => run.vars.set(b.getFieldValue("VAR"), await value(run, b, "VALUE", 0)),
+  math_change: async (b, run) => {
+    const id = b.getFieldValue("VAR");
+    run.vars.set(id, (Number(run.vars.get(id)) || 0) + await number(run, b, "DELTA", 1));
+  },
+};
+
+const VALUE = {
+  math_number: b => Number(b.getFieldValue("NUM")),
+  text: b => b.getFieldValue("TEXT"),
+  logic_boolean: b => b.getFieldValue("BOOL") === "TRUE",
+  math_arithmetic: async (b, run) => {
+    const x = await number(run, b, "A", 0), y = await number(run, b, "B", 0);
+    return { ADD: x + y, MINUS: x - y, MULTIPLY: x * y, DIVIDE: x / y, POWER: x ** y }[b.getFieldValue("OP")];
+  },
+  math_random_int: async (b, run) => {
+    let x = await number(run, b, "FROM", 1), y = await number(run, b, "TO", 10);
+    if (x > y) [x, y] = [y, x];
+    return Math.floor(Math.random() * (y - x + 1)) + x;
+  },
+  logic_compare: async (b, run) => {
+    const x = await value(run, b, "A", 0), y = await value(run, b, "B", 0);
+    return { EQ: x == y, NEQ: x != y, LT: x < y, LTE: x <= y, GT: x > y, GTE: x >= y }[b.getFieldValue("OP")];
+  },
+  logic_operation: async (b, run) => b.getFieldValue("OP") === "AND"
+    ? await truth(run, b, "A") && await truth(run, b, "B")
+    : await truth(run, b, "A") || await truth(run, b, "B"),
+  logic_negate: async (b, run) => !await truth(run, b, "BOOL"),
+  variables_get: (b, run) => run.vars.get(b.getFieldValue("VAR")) ?? 0,
+  mh_battery: () => hub.battery ?? 100,        // the simulator has a full one
+  mh_tilt: b => sensor("tilt", Number(b.getFieldValue("AXIS"))),
+  mh_accel: b => sensor("accel", Number(b.getFieldValue("AXIS"))),
+  mh_position: b => position(portsOf(b)[0]),
+  mh_stick: b => stick(b.getFieldValue("AXIS")),
+  mh_button: b => !!gamepad()?.buttons[Number(b.getFieldValue("BUTTON"))]?.pressed,
+  mh_temp: async () => await sensor("temp", 0) / 10,
+};
+
+function stopProgram() {
+  if (current) current.abort();
+  silence();
+}
+
+async function runProgram() {
+  stopProgram();
+  const hats = ws.getTopBlocks(true).filter(b => b.type === "mh_start" && b.isEnabled());
+  if (!hats.length) return log('Add a "when program starts" block.', "bad");
+  const run = current = new AbortController();
+  run.vars = new Map();
+  Object.assign(state, { speed: 0, steer: 0, lights: LIGHTS_OFF });
+  showLink();
+  log("— run" + (hub.char ? "" : " (simulator)"));
+  try {
+    await Promise.all(hats.map(b => exec(run, b).catch(e => { run.abort(); throw e; })));
+  } catch (e) {
+    if (!(e instanceof Stopped)) log("Stopped: " + e.message, "bad");
+  }
+  if (current !== run) return;             // another Run took over
+  /* the car never keeps driving after its program */
+  if (state.speed || state.steer) await halt();
+  else await freeMotors();
+  await hub.queue;
+  if (current !== run) return;
+  quiet("engine");
+  current = null;
+  log(run.signal.aborted ? "— stopped" : "— the program ended");
+  showLink();
+}
+
+/* ------------------------------------------------------------ simulator */
+const pen = $("sim").getContext("2d");
+const pose = { x: 170, y: 105, heading: -Math.PI / 2, last: 0 };
+const RGB = ["#333", "#ff7eb6", "#a855f7", "#2563eb", "#7dd3fc", "#22d3ee", "#22c55e", "#facc15",
+             "#fb923c", "#ef4444", "#fff"];
+function box(x, y, w, h, colour) { pen.fillStyle = colour; pen.fillRect(x, y, w, h); }
+function paintCar(now) {
+  const dt = Math.min(0.05, (now - pose.last) / 1000 || 0);
+  pose.last = now;
+  if (engine) throttle(engine, car.speed, audio.currentTime);
+  car.steer = Math.max(-97, Math.min(97, car.steer + car.motor[C_PORT] * 3 * dt));
+  const angle = car.steer / 97 * 0.5, v = car.speed * 1.2;    // rad, px/s
+  pose.heading += v * Math.tan(angle) / 40 * dt;
+  pose.x = (pose.x + v * Math.cos(pose.heading) * dt + 340) % 340;
+  pose.y = (pose.y + v * Math.sin(pose.heading) * dt + 210) % 210;
+  box(0, 0, 340, 250, "#202329");
+  pen.save();
+  pen.translate(pose.x, pose.y);
+  pen.rotate(pose.heading);                                    // the front is +x
+  for (const [x, y, turn] of [[-18, -18, 0], [-18, 18, 0], [18, -18, angle], [18, 18, angle]]) {
+    pen.save(); pen.translate(x, y); pen.rotate(turn); box(-8, -4, 16, 8, "#777"); pen.restore();
+  }
+  box(-28, -14, 56, 28, "#0085F3");
+  box(0, -10, 10, 20, "#0b1b2b");
+  const front = car.control === 0 || car.control === 1, rear = front || car.control === 5;
+  for (const y of [-11, 6]) {
+    box(25, y, 4, 5, front ? "#fff3a0" : "#456");
+    box(-29, y, 4, 5, rear ? "#ff3b30" : "#456");
+  }
+  pen.restore();
+  pen.font = "12px system-ui";
+  pen.fillStyle = "#cfd3da";
+  pen.fillText(car.control === GO || car.control === CALIBRATE ? "calibrating…"
+               : `speed ${car.speed}   steering ${Math.round(car.steer)}`, 10, 18);
+  pen.fillText(`motors  A ${car.motor[A]}   B ${car.motor[B]}   C ${car.motor[C_PORT]}`, 10, 34);
+  box(0, 210, 340, 40, "#181a1f");
+  car.lamps.forEach((pct, i) => {
+    pen.fillStyle = `rgba(255, 220, 80, ${0.12 + 0.88 * pct / 100})`;
+    pen.beginPath(); pen.arc(22 + i * 34, 230, 9, 0, 7); pen.fill();
+    pen.fillStyle = "#111"; pen.fillText(i + 1, 19 + i * 34, 234);
+  });
+  pen.fillStyle = RGB[car.led] || "#333";
+  pen.beginPath(); pen.arc(270, 230, 9, 0, 7); pen.fill();
+  pen.fillStyle = "#cfd3da"; pen.fillText("hub", 286, 234);
+  requestAnimationFrame(paintCar);
+}
+
+/* -------------------------------------------------------------- the page */
+const styles = {};
+for (const [name, colour] of [["math_blocks", C.ops], ["logic_blocks", C.ops], ["text_blocks", C.ops],
+                              ["variable_blocks", C.var]])
+  styles[name] = { colourPrimary: colour };
+function theme(name, s) {
+  return Blockly.Theme.defineTheme(name, {
+    base: Blockly.Themes.Zelos || Blockly.Themes.Classic, startHats: true, componentStyles: s,
+    blockStyles: styles,
+    fontStyle: { family: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
+                 weight: "600", size: 12 },
+  });
+}
+const themeDark = theme("mhDark", {
+  workspaceBackgroundColour: "#131313", toolboxBackgroundColour: "#1B1B1B",
+  toolboxForegroundColour: "#E8E8E8", flyoutBackgroundColour: "#202020",
+  flyoutForegroundColour: "#E8E8E8", flyoutOpacity: 1, scrollbarColour: "#3A3A3A",
+});
+const themeLight = theme("mhLight", {
+  workspaceBackgroundColour: "#F5F5F7", toolboxBackgroundColour: "#FFFFFF",
+  toolboxForegroundColour: "#1D1D1F", flyoutBackgroundColour: "#ECECF0",
+  flyoutForegroundColour: "#1D1D1F", flyoutOpacity: 1, scrollbarColour: "#C9C9CE",
+});
+
+const n = v => ({ shadow: { type: "math_number", fields: { NUM: v } } });
+const item = (type, inputs) => ({ kind: "block", type, inputs });
+const category = (name, colour, contents) => ({ kind: "category", name, colour, contents });
+const toolbox = { kind: "categoryToolbox", contents: [
+  category("Drive", C.drive, [{ kind: "label", text: "speed -100..100, steering -97..97" },
+    item("mh_drive_for", { SPEED: n(40), STEER: n(0), SEC: n(1) }),
+    item("mh_drive", { SPEED: n(40), STEER: n(0) }), item("mh_steer", { STEER: n(50) }),
+    item("mh_stop"), item("mh_calibrate")]),
+  category("Motors", C.motor, [{ kind: "label", text: "on the Porsche: A and B drive, C steers" },
+    item("mh_motor_for", { SEC: n(1), PCT: n(50) }), item("mh_motor_on", { PCT: n(50) }),
+    item("mh_motor_stop"), item("mh_turn", { DEG: n(360), PCT: n(50) }), item("mh_zero"),
+    item("mh_position")]),
+  category("Lights", C.light, [item("mh_car_lights"), item("mh_lamp", { PCT: n(100) }),
+    item("mh_lamps", { PCT: n(100) }), item("mh_led")]),
+  category("Sound", C.sound, [{ kind: "label", text: "plays on this computer: the hub has no speaker" },
+    item("mh_sound"), item("mh_beep", { FREQ: n(440), SEC: n(0.5) }), item("mh_engine")]),
+  category("Xbox", C.pad, [{ kind: "label", text: "press a button on the controller to wake it" },
+    item("mh_stick"), item("mh_button")]),
+  category("Events", C.event, [item("mh_start")]),
+  category("Control", C.ctrl, [item("mh_wait", { SEC: n(1) }), item("mh_repeat", { TIMES: n(4) }),
+    item("mh_forever"), item("mh_if"), item("mh_until"), item("mh_exit")]),
+  category("Sensors", C.sense, [{ kind: "label", text: "all inside the hub" }, item("mh_tilt"),
+    item("mh_accel"), item("mh_temp"), item("mh_battery")]),
+  category("Operators", C.ops, [item("math_number"), item("math_arithmetic", { A: n(1), B: n(1) }),
+    item("logic_compare", { A: n(0), B: n(0) }), item("logic_operation"), item("logic_negate"),
+    item("logic_boolean"), item("math_random_int", { FROM: n(1), TO: n(10) }), item("text"),
+    item("mh_print", { WHAT: { shadow: { type: "text", fields: { TEXT: "hello" } } } })]),
+  { kind: "category", name: "Variables", colour: C.var, custom: "VARIABLE" },
+] };
+
+/* Blockly draws the zoom buttons and the bin from ./sprites.svg, which is
+   not next to the page: build.py puts it here as a data URI. */
+const SPRITES = "__SPRITES_DATA_URI__";
+const ws = Blockly.inject("blocklyDiv", {
+  toolbox, theme: themeDark, renderer: "zelos",
+  zoom: { controls: true, wheel: true, startScale: 0.75, minScale: 0.3, maxScale: 2 },
+  trashcan: true, sounds: false, media: "./",
+});
+function paintPage() {
+  for (const img of document.querySelectorAll("image")) {
+    const href = img.getAttribute("xlink:href") || img.getAttribute("href") || "";
+    if (href.includes("sprites.svg")) { img.setAttribute("xlink:href", SPRITES); img.setAttribute("href", SPRITES); }
+  }
+  document.querySelectorAll(".blocklyToolboxCategory").forEach((row, i) => {
+    const icon = row.querySelector(".blocklyToolboxCategoryIcon"), cat = toolbox.contents[i];
+    if (icon && cat) icon.style.backgroundColor = cat.colour;
+  });
+  Blockly.svgResize(ws);
+}
+
+const num = (name, v) => `<value name="${name}"><shadow type="math_number"><field name="NUM">${v}</field></shadow></value>`;
+const move = (speed, steer, sec, next) => '<block type="mh_drive_for">' + num("SPEED", speed) +
+  num("STEER", steer) + num("SEC", sec) + (next ? "<next>" + next + "</next>" : "") + "</block>";
+const EXAMPLE =
+  '<xml xmlns="https://developers.google.com/blockly/xml"><block type="mh_start" x="30" y="30"><next>' +
+  '<block type="mh_led"><field name="COLOR">6</field><next>' +
+  '<block type="mh_car_lights"><field name="MODE">0</field><next>' +
+  move(40, 0, 2, move(35, 60, 2, move(-40, -60, 2,
+    '<block type="mh_lamps">' + num("PCT", 100) + '<next><block type="mh_wait">' + num("SEC", 1) +
+    '<next><block type="mh_lamps">' + num("PCT", 0) + '</block></next></block></next></block>'))) +
+  '</block></next></block></next></block></xml>';
+
+const reporter = (type, field, v) => `<block type="${type}"><field name="${field}">${v}</field></block>`;
+const slot = (name, block) => `<value name="${name}">${block}</value>`;
+const PAD_EXAMPLE =
+  '<xml xmlns="https://developers.google.com/blockly/xml"><block type="mh_start" x="30" y="30"><next>' +
+  '<block type="mh_engine"><field name="ON">1</field><next><block type="mh_forever"><statement name="DO">' +
+  '<block type="mh_drive">' +
+  slot("SPEED", '<block type="math_arithmetic"><field name="OP">MINUS</field>' +
+    slot("A", reporter("mh_stick", "AXIS", "RT")) + slot("B", reporter("mh_stick", "AXIS", "LT")) + "</block>") +
+  slot("STEER", reporter("mh_stick", "AXIS", "LX")) +
+  '<next><block type="mh_if">' + slot("COND", reporter("mh_button", "BUTTON", "0")) +
+  '<statement name="DO"><block type="mh_sound"><field name="SOUND">horn</field></block></statement>' +
+  '</block></next></block></statement></block></next></block></next></block></xml>';
+
+function loadXml(text) {
+  const dom = Blockly.utils.xml.textToDom(text);
+  ws.clear();
+  Blockly.Xml.domToWorkspace(dom, ws);
+}
+function projectText() {
+  const dom = Blockly.Xml.workspaceToDom(ws);
+  dom.setAttribute("data-hub", "movehub");
+  return Blockly.Xml.domToText(dom);
+}
+function toast(msg) {
+  $("toast").textContent = msg;
+  $("toast").hidden = false;
+  setTimeout(() => { $("toast").hidden = true; }, 1800);
+}
+function save() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([projectText()], { type: "application/xml" }));
+  a.download = "my-program.movehub";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$("openFile").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const text = await file.text();
+    if (Blockly.utils.xml.textToDom(text).getAttribute("data-hub") !== "movehub") throw new Error();
+    loadXml(text);
+    toast("Opened " + file.name);
+  } catch (err) { toast("That file is not a Move Hub Blocks project."); }
+};
+
+$("btnBle").onclick = () => hub.char ? disconnect() : connect();
+$("btnRun").onclick = runProgram;
+$("btnStop").onclick = () => { if (current) stopProgram(); else halt(); };
+$("btnExample").onclick = () => loadXml(EXAMPLE);
+$("btnPad").onclick = () => loadXml(PAD_EXAMPLE);
+$("btnClear").onclick = () => ws.clear();
+$("btnOpen").onclick = () => $("openFile").click();
+$("btnSave").onclick = save;
+let lightMode = false;
+$("btnTheme").onclick = function () {
+  lightMode = !lightMode;
+  document.body.setAttribute("data-theme", lightMode ? "light" : "dark");
+  this.textContent = lightMode ? "Dark" : "Light";
+  ws.setTheme(lightMode ? themeLight : themeDark);
+  setTimeout(paintPage, 0);
+};
+document.addEventListener("keydown", e => {
+  if (e.key === "F5") { e.preventDefault(); runProgram(); return; }
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "s") { e.preventDefault(); save(); }
+  else if (k === "o") { e.preventDefault(); $("openFile").click(); }
+});
+window.addEventListener("pagehide", () => { if (hub.char) halt(); });
+window.addEventListener("resize", () => Blockly.svgResize(ws));
+
+loadXml(EXAMPLE);
+showLink();
+paintPage();
+setTimeout(paintPage, 400);
+requestAnimationFrame(paintCar);
+log(navigator.bluetooth ? "Press Run to try it in the simulator, or Connect hub first."
+                        : "This browser has no Web Bluetooth: only the simulator works.");
+</script>
+</body>
+</html>

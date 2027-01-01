@@ -113,6 +113,17 @@ Devices are declared in a **set up** block and picked by name. Two things to kno
 - A block counts itself among `getAllBlocks()` once its fields exist, so anything
   that picks a free name or port in `init` has to leave itself out.
 
+## Beta: Move Hub and DUPLO
+
+`movehub/index.html` is the source of `movehub/movehub-blocks.html`
+(`python3 movehub/build.py`); `duplo/duplo-control.html` is written by hand.
+Both are beta, tried only against pretend hardware:
+
+```
+python3 movehub/test/test_movehub.py
+python3 duplo/test/test_duplo.py
+```
+
 ## Traps that have already cost time
 
 - **`[hidden]` loses to `display: flex`.** An element styled with a class and

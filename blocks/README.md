@@ -81,6 +81,17 @@ Time units differ too: NQC counts in hundredths of a second, NXC in
 milliseconds. Motor power is 0–7 on the RCX, so a percentage is scaled onto
 those eight steps; on the NXT the percentage is passed through.
 
+## HiTechnic blocks (NXT)
+
+Each `nxt_ht_*` block calls a small `__ht…` function, written into the program
+only when a block needs it, that sets the port up on first use. Where nbc
+1.2.1.r4 has no function for a sensor (force, barometer, PIR, prototype board,
+SuperPro) the helper reads the sensor itself. The helpers are `safecall`, so
+parallel tasks can use them.
+
+**Not tried with the real sensors yet.** The sensor multiplexer (SMUX) is not
+covered.
+
 ## The Spybot mode
 
 The Spybot is NQC too, but not an RCX: its blocks (`spy_*`) are only what it
@@ -89,6 +100,30 @@ touch sensor in front and `SENSOR_2` the light sensor at the back; front
 lights with `SetLED` and `SetAnimation`, the rear one with `SetLight`, and it
 has no `Message()`. The test compiles every block and every dropdown value
 with `nqc -TSpy`.
+
+## mindsensors (NXT only)
+
+**Not tried with the real devices yet.** `mindsensors_nxt.js` holds the blocks
+and the NXC helpers behind them; `build.py` inlines it. Each block has its own
+port, and a helper is written into the program only when a block needs it.
+
+- Addresses and registers come from mindsensors' user guides and libraries and
+  from the ROBOTC driver suite. The Grove temperature uses Seeed's thermistor
+  curve.
+- The Grove digital light sensor is read from register `0x8C`, where the
+  TSL2561 keeps the light; the adapter's guide says `0x80`.
+- SumoEyes uses NXC's own `SetSensorNXTSumoEyes`: long range is the sensor
+  with its light off, as in mindsensors' NXT-G block.
+- LED matrix: letters, numbers, words, 15 symbols, single lights, rows,
+  columns and mirror. Line Leader: also position, eyes on the line, snapshot
+  and sleep. Camera: also the NXTCam5 modes. PlayStation control: also button
+  pressure.
+- Not covered: the flow and humidity sensors (no published registers, or EV3
+  only), the Grove barometer and the TFT screens of the NXT and the EV3.
+
+`test/nxt_mindsensors.py` compiles each block with `nbc` and then runs the
+same program, turned into C++ by `test/nxc_sim.py`, against a pretend bus.
+It also needs `g++`.
 
 ## Building it
 

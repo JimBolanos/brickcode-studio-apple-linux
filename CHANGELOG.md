@@ -2,6 +2,51 @@
 
 All notable changes to BrickCode Studio. Dates are release dates.
 
+## Unreleased (branch `beta`)
+
+### Added, in beta: not tried on real hardware yet
+
+- Step by step guides (PDF, English and Spanish) for the mindsensors blocks
+  on the EV3, the NXT and SPIKE / Robot Inventor, in `docs/guides`.
+- A **MOVE** card: blocks for the LEGO Technic Move Hub (42176, 42214, 42239)
+  with a **Watch**. Protocol from Daniele Benedettelli's TechnicMoveHub and
+  khymerao's technic-move-hub-web.
+- A **DUPLO** card: a control panel for the DUPLO train 10874, with commands as
+  documented by node-poweredup.
+- **HiTechnic** and **mindsensors** blocks on the EV3 page (Pybricks firmware):
+  12 HiTechnic sensors; mindsensors sensors, sensor and touch multiplexers, the
+  8-channel servo controller, PFMate, the Grove adapter, NumericPad and the
+  port splitter. Tested with simulated devices only.
+- The rest of mindsensors' catalogue on the EV3 page: voltmeter, current meter,
+  SumoEyes, camera, LED matrix, RGB lights, RFID reader, PlayStation control,
+  motor multiplexer (NXTMMX) and fingerprint reader.
+- A **mindsensors** category in the **NXT** editor (NXC, LEGO firmware) with the
+  same devices. nbc compiles every block; the bytes they send are checked
+  against a pretend bus.
+- More for mindsensors on the EV3 and the NXT: symbols, numbers and words on
+  the LED matrix (also rows, columns and mirror), the NXTCam5 modes, PlayStation
+  button pressure, and the Line Leader's position, snapshot and sleep.
+- **Grove** sensors picked from a list, on the EV3 and the NXT: one block reads
+  the sensor (light, temperature, joystick...) and one asks yes or no (button,
+  touch...).
+- A **HiTechnic** category in the **NXT** editor: compass, gyro, accelerometer,
+  colour, IR seekers, EOPD, force, magnetic, angle, barometer, PIR, touch
+  multiplexer, IR receiver, prototype board, SuperPro and the IRLink (Power
+  Functions, IR train, messages to an RCX). nbc compiles every block. The
+  sensor multiplexer (SMUX) is not included.
+
+- **mindsensors** blocks on the SPIKE Prime and Robot Inventor pages:
+  IrTracker, SumoEyes, laser distance, relay board, 3 servo board, NumericPad,
+  soil moisture, temperature, pump and TFT screen (the screen needs Pybricks 4). Tested with simulated devices only.
+
+### Fixed
+
+- EV3 page: the HiTechnic barometer gave temperature as pressure and the other
+  way round.
+- EV3 page: the AbsoluteIMU tilt read as if 128 were level; 0 is level.
+- The servo controller's battery voltage read 0 with older controller firmware.
+- The skin test expected 10 editor pages; there are 11.
+
 ## 2.12.0 — 2026-12-30
 
 ### Added

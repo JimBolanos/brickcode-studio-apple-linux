@@ -57,6 +57,8 @@
 #define ESSENTIAL_HTML "essential-blocks.html"
 #define CITY_HTML "city-blocks.html"
 #define WEDO_HTML "wedo-blocks.html"
+#define MOVEHUB_HTML "movehub-blocks.html"
+#define DUPLO_HTML "duplo-control.html"
 #define APP_FONT_FILE "Orbitron-ExtraBold.ttf"
 /* fontconfig exposes the typographic family, not the file name: the
  * ExtraBold face reports family "Orbitron" with style "ExtraBold",
@@ -832,6 +834,8 @@ static char *blocks_html_path(const char *file) {
      * and WeDo ones live in their own folders beside it. */
     if (!p) p = find_data_file("pybricks", file, NULL);
     if (!p) p = find_data_file("wedo", file, NULL);
+    if (!p) p = find_data_file("movehub", file, NULL);
+    if (!p) p = find_data_file("duplo", file, NULL);
     return p;
 }
 
@@ -1104,6 +1108,23 @@ static void open_wedo_cb(GtkButton *btn, gpointer user_data) {
     open_editor_in(st, WEDO_HTML, NULL,
                    "WeDo 2.0 block editor opened. Build the program, then "
                    "Connect hub and Run. Opened in", TRUE);
+}
+
+/* Beta: the Technic Move hub and the DUPLO train. Like the WeDo page, theirs
+ * run on the computer and drive the hardware over Bluetooth. */
+static void open_movehub_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    open_editor_in(st, MOVEHUB_HTML, NULL,
+                   "Move Hub blocks (beta) opened. Build the program, then "
+                   "Connect hub and Run. Opened in", TRUE);
+}
+static void open_duplo_cb(GtkButton *btn, gpointer user_data) {
+    AppState *st = user_data;
+    (void) btn;
+    open_editor_in(st, DUPLO_HTML, NULL,
+                   "DUPLO train control (beta) opened. Turn the train on, then "
+                   "Connect train. Opened in", TRUE);
 }
 
 /* The SPIKE Essential hub: ports A and B, no screen or speaker of its own,
@@ -2958,6 +2979,8 @@ static void apply_omarchy_style(AppState *st) {
         ".bcard-wedo { background-image: radial-gradient(circle at 100%% 0%%, rgba(120, 190, 255, 0.30), rgba(120, 190, 255, 0) 55%%), linear-gradient(160deg, #3A6FD8 0%%, #2F55B0 24%%, #2A3D7E 52%%, #222C58 78%%, #1A1E3C 100%%); }"
         ".bcard-boost { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 140, 50, 0.30), rgba(255, 140, 50, 0) 55%%), linear-gradient(160deg, #D9682A 0%%, #A04E3A 24%%, #5A3E5E 52%%, #2F2C5C 78%%, #1E1D40 100%%); }"
         ".bcard-city { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 110, 110, 0.30), rgba(255, 110, 110, 0) 55%%), linear-gradient(160deg, #C8343C 0%%, #9C2E47 24%%, #5E2F52 52%%, #352752 78%%, #1F1C3C 100%%); }"
+        ".bcard-move { background-image: linear-gradient(160deg, #7B8794 0%%, #4C5A6E 30%%, #343A5A 68%%, #1E1D40 100%%); }"
+        ".bcard-duplo { background-image: linear-gradient(160deg, #66C7D9 0%%, #3D93AE 30%%, #325A84 66%%, #1E1D40 100%%); }"
         ".bcard-spike { background-image: radial-gradient(circle at 100%% 0%%, rgba(255, 200, 20, 0.35), rgba(255, 200, 20, 0) 55%%), linear-gradient(160deg, #D9A400 0%%, #A86E10 22%%, #5E3F4E 52%%, #3A2A5C 78%%, #221D40 100%%); }"
         ".bcard-inventor { background-image: radial-gradient(circle at 100%% 0%%, rgba(20, 200, 180, 0.35), rgba(20, 200, 180, 0) 55%%), linear-gradient(160deg, #0E9C8E 0%%, #176F80 24%%, #243F6E 52%%, #2B2A5C 78%%, #1E1D40 100%%); }"
         ".bcard-ev3   { background-image: radial-gradient(circle at 0%% 100%%, rgba(40, 18, 48, 0.9), rgba(40, 18, 48, 0) 60%%), linear-gradient(135deg, #1A8C90 0%%, #2C4F78 20%%, #46397A 42%%, #5A34A0 68%%, #7243BE 100%%); }"
@@ -4549,6 +4572,8 @@ typedef struct { AppState *st; int mode; int target; } BrickPick;
 #define BRICK_ESSENTIAL 94
 #define BRICK_CITY 93
 #define BRICK_WEDO 92
+#define BRICK_MOVE 91
+#define BRICK_DUPLO 90
 
 static void brick_picked_cb(GtkButton *b, gpointer data) {
     BrickPick *p = data;
@@ -4560,6 +4585,8 @@ static void brick_picked_cb(GtkButton *b, gpointer data) {
     if (p->mode == BRICK_ESSENTIAL) { open_essential_cb(b, p->st); return; }
     if (p->mode == BRICK_CITY) { open_city_cb(b, p->st); return; }
     if (p->mode == BRICK_WEDO) { open_wedo_cb(b, p->st); return; }
+    if (p->mode == BRICK_MOVE) { open_movehub_cb(b, p->st); return; }
+    if (p->mode == BRICK_DUPLO) { open_duplo_cb(b, p->st); return; }
     /* One click answers what the toolbar switch and the Target dropdown
      * used to ask separately. */
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(p->st->seg_btn[p->mode]), TRUE);
@@ -4709,6 +4736,9 @@ static GtkWidget *home_screen(AppState *st) {
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-wedo", "BLOCKS", "WEDO 2.0",
         "Hub  ·  runs over Bluetooth", bk_draw_wedo,
         BRICK_WEDO, -1));
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-duplo", "CONTROL  ·  BETA", "DUPLO",
+        "Train 10874  ·  runs over Bluetooth", bk_draw_duplo,
+        BRICK_DUPLO, -1));
     gtk_box_append(GTK_BOX(page), row);
 
     row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14);
@@ -4727,6 +4757,9 @@ static GtkWidget *home_screen(AppState *st) {
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-technic", "PYBRICKS", "TECHNIC",
         "Hub  ·  runs over Bluetooth", bk_draw_technic,
         BRICK_TECHNIC, -1));
+    gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-move", "BLOCKS  ·  BETA", "MOVE",
+        "Technic Move  ·  runs over Bluetooth", bk_draw_move,
+        BRICK_MOVE, -1));
     gtk_box_append(GTK_BOX(row), brick_card(st, "bcard-spike", "PYBRICKS", "SPIKE",
         "Prime  ·  runs over Bluetooth", bk_draw_spike,
         BRICK_SPIKE, -1));
@@ -5093,6 +5126,13 @@ static GtkWidget *about_screen(AppState *st) {
     gtk_widget_add_css_class(cred, "ab-k");
     gtk_label_set_xalign(GTK_LABEL(cred), 0.0);
     gtk_box_append(GTK_BOX(legal), cred);
+    GtkWidget *beta = gtk_label_new(
+        "Move Hub (beta): thanks to Daniele Benedettelli\n"
+        "(TechnicMoveHub) and khymerao.\n"
+        "DUPLO (beta): node-poweredup, Nathan Kellenicki.");
+    gtk_widget_add_css_class(beta, "ab-k");
+    gtk_label_set_xalign(GTK_LABEL(beta), 0.0);
+    gtk_box_append(GTK_BOX(legal), beta);
     GtkWidget *tm = gtk_label_new(
         "Not affiliated with or endorsed by the LEGO Group\n"
         "or by Pybricks. LEGO, MINDSTORMS, RCX, Scout, NXT\n"
@@ -5148,6 +5188,10 @@ static GtkWidget *bottom_nav(AppState *st) {
                                                     G_CALLBACK(open_city_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("WeDo 2.0  \u00b7  blocks, run over Bluetooth",
                                                     G_CALLBACK(open_wedo_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("Technic Move Hub  \u00b7  blocks (beta), run over Bluetooth",
+                                                    G_CALLBACK(open_movehub_cb), st, pop));
+            gtk_box_append(GTK_BOX(list), menu_item("DUPLO train  \u00b7  control (beta), over Bluetooth",
+                                                    G_CALLBACK(open_duplo_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("SPIKE Essential  \u00b7  Pybricks blocks, run over Bluetooth",
                                                     G_CALLBACK(open_essential_cb), st, pop));
             gtk_box_append(GTK_BOX(list), menu_item("Technic Hub  \u00b7  Pybricks blocks, run over Bluetooth",
@@ -5247,6 +5291,10 @@ static void activate(GtkApplication *app, gpointer user_data) {
                                                  G_CALLBACK(open_city_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("WeDo 2.0 block editor…",
                                                  G_CALLBACK(open_wedo_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), menu_item("Move Hub block editor (beta)…",
+                                                 G_CALLBACK(open_movehub_cb), st, file_pop));
+    gtk_box_append(GTK_BOX(file_list), menu_item("DUPLO train control (beta)…",
+                                                 G_CALLBACK(open_duplo_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (SPIKE Essential)…",
                                                  G_CALLBACK(open_essential_cb), st, file_pop));
     gtk_box_append(GTK_BOX(file_list), menu_item("Pybricks block editor (Technic Hub)…",

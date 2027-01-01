@@ -28,6 +28,8 @@ install: brickcode-studio
 	install -Dm644 ../pybricks/essential-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/essential-blocks.html
 	install -Dm644 ../pybricks/city-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/city-blocks.html
 	install -Dm644 ../wedo/wedo-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/wedo-blocks.html
+	install -Dm644 ../movehub/movehub-blocks.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/movehub-blocks.html
+	install -Dm644 ../duplo/duplo-control.html $(DESTDIR)$(PREFIX)/share/brickcode-studio/blocks/duplo-control.html
 	install -Dm644 Orbitron-ExtraBold.ttf $(DESTDIR)$(PREFIX)/share/brickcode-studio/fonts/Orbitron-ExtraBold.ttf
 	install -Dm644 Orbitron-OFL.txt $(DESTDIR)$(PREFIX)/share/brickcode-studio/fonts/Orbitron-OFL.txt
 	for f in ../docs/USER_GUIDE.*.md; do install -Dm644 $$f $(DESTDIR)$(PREFIX)/share/brickcode-studio/docs/$$(basename $$f); done
