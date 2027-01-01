@@ -8,6 +8,7 @@ to the hub are compared. No real hub is involved.
 """
 
 import os
+import struct
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -108,6 +109,10 @@ def power(port, byte):
     return [port, 1, 1, byte]
 
 
+def f32(v):
+    return list(struct.pack("<f", v))
+
+
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
@@ -160,9 +165,15 @@ def main():
             "DO", blk("wd_motor_on", {"PORT": "1"}, num("PCT", 100))))))
         check("repeat", got, [power(1, 100)] * 3)
 
-        # sensors: a tilt sensor on 1, a motion sensor on 2
-        page.evaluate("notify('1527', [1, 1, 0, 34]); notify('1527', [2, 1, 0, 35]);"
-                      "notify('1560', [0, 1, 20, 0]); notify('1560', [1, 2, 7, 0]);")
+        # sensors: a tilt sensor on 1, a motion sensor on 2. The motion sensor
+        # is read in SI units (a Float32, 0 to 10), as the SDK does; raw units
+        # send nothing on a real hub.
+        page.evaluate("window.written = []; notify('1527', [1, 1, 0, 34]); notify('1527', [2, 1, 0, 35]);")
+        page.wait_for_timeout(50)
+        check("sensors subscribed", [b for n, b in page.evaluate("window.written") if n == "1563"],
+              [[1, 2, 1, 34, 0, 1, 0, 0, 0, 0, 1], [1, 2, 2, 35, 0, 1, 0, 0, 0, 2, 1]])
+        page.evaluate("notify('1560', [0, 1, 20, 0]); notify('1560', [4, 2, %s]);"
+                      % ", ".join(map(str, f32(7.0))))
         check("sensor values shown", page.evaluate(
             "[1, 2].map(p => document.getElementById('value' + p).textContent)"),
             ["x 20  y 0", "distance 7"])
@@ -301,7 +312,8 @@ def main():
         check("Watch opens", [page.is_visible("#watch"), page.is_visible("#wMsg")], [True, False])
         check("Watch: empty ports", cards(), [["", "empty", ""], ["", "empty", ""]])
         page.evaluate("notify('1527', [1, 1, 0, 34]); notify('1527', [2, 1, 0, 35]);"
-                      "notify('1560', [0, 1, 12, 253]); notify('1560', [0, 2, 7, 0]);")
+                      "notify('1560', [0, 1, 12, 253]); notify('1560', [4, 2, %s]);"
+                      % ", ".join(map(str, f32(7.0))))
         refresh()
         check("Watch: tilt and distance", cards(), [["Tilt sensor", "x 12  y -3", "tilt"],
                                                     ["Motion sensor", "7", "distance"]])
