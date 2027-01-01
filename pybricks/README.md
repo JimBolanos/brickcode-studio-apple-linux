@@ -99,7 +99,7 @@ gyro takes `positive_direction`, and the API source says `direction`.
 `pybricks-blocks.html` is one self-contained file: Blockly and every style
 are inlined, so it works from `file://` with no network and no account.
 
-## HiTechnic and mindsensors (EV3 page only)
+## HiTechnic and mindsensors (EV3 page)
 
 **In beta: not tried with the real devices yet.** Their blocks are in two
 categories, and each device is declared in **set up** like any other. They use
@@ -110,12 +110,48 @@ categories, and each device is declared in **set up** like any other. They use
 - **mindsensors:** AbsoluteIMU, angle, IR thermometer, Line Leader, light
   sensor array, laser distance, pressure, TouchMux, EV3 sensor multiplexer
   (LEGO EV3 sensors only), 8-channel servo controller (needs its own battery),
-  PFMate (Power Functions motors), Grove adapter, NumericPad and port splitter.
+  PFMate (Power Functions motors), Grove adapter, NumericPad, port splitter,
+  voltmeter, current meter, SumoEyes, camera, LED matrix, RGB lights, RFID
+  reader, PlayStation control, motor multiplexer and fingerprint reader.
+- **Grove sensors:** pick yours in **Grove adapter read** or in the yes/no
+  block. The barometer is not in the list (it needs calibration math); use the
+  I2C blocks for it.
+- **SumoEyes** gives its reading in mV: mindsensors' sources do not agree on
+  the voltage of each side, so note the values of your own sensor. Long range
+  is the passive mode, as in mindsensors' own EV3 block.
+- **LED matrix:** a letter, a number, a word one letter at a time, 15 symbols,
+  one light, a whole row or column, and mirror.
+- **Line Leader:** steering, each eye, position of the line, the eyes that see
+  it, calibration, snapshot, white or black line, sleep and wake up.
+- **Camera:** tracking objects or lines; with an NXTCam5 also faces, eyes,
+  pictures and video.
+- **PlayStation control:** buttons, how hard they are pressed, and the sticks.
 
 One device goes on a port. With the **port splitter** block on a port, several
 I2C devices can share it if their addresses differ; analog and LEGO sensors
 cannot go on it. The Grove digital and I2C modes follow mindsensors' guide and
 are the least certain.
+
+## mindsensors on SPIKE Prime and Robot Inventor
+
+**In beta: not tried with the real devices yet.** A **mindsensors** category on
+those two pages, with each device declared in **set up**. The bytes are the
+ones in mindsensors' own Pybricks libraries (by Nitin Patil, mindsensors.com).
+
+- **IrTracker:** direction of an IR ball or flame, 30 to 360 like a clock; 0
+  when it sees nothing.
+- **SumoEyes:** the code of the side where it sees an object, long or short
+  range. The user guide says what each number means.
+- **Laser distance:** mm, cm or inches.
+- **Relay board:** switch relay 1 or 2 and read its state.
+- **3 servo board:** move servo 1, 2 or 3 to a position and read it back.
+- **NumericPad:** the keys it has detected, one by one.
+- **Soil moisture:** moisture %, and calibration (dry, wet, save).
+- **Temperature:** °C or °F.
+- **Pump:** on and off. It is driven like a motor at full power.
+- **TFT screen:** text, colours, shapes, stored pictures and touch position.
+  It is a serial device and needs **Pybricks 4** on the hub. If it does not
+  answer in 2 seconds the program stops with an error.
 
 ## Seven pages: the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub, the Robot Inventor hub, the City Hub
 

@@ -42,6 +42,19 @@ other block picks one by name:
 
 ![Pybricks block editor for the EV3](docs/screenshot-blocks-pybricks-en.png)
 
+**Third-party sensors and controllers (in beta, not tried with the real
+devices yet):** HiTechnic and mindsensors on the
+[NXT](blocks/README.md#hitechnic-blocks-nxt) and the
+[EV3](pybricks/README.md#hitechnic-and-mindsensors-ev3-page), and mindsensors'
+[SPIKE devices](pybricks/README.md#mindsensors-on-spike-prime-and-robot-inventor)
+on the SPIKE Prime and Robot Inventor hubs.
+
+<p>
+<img src="docs/screenshot-sensors-nxt-en.png" width="32%" alt="mindsensors blocks for the NXT">
+<img src="docs/screenshot-sensors-ev3-en.png" width="32%" alt="mindsensors blocks for the EV3">
+<img src="docs/screenshot-sensors-spike-en.png" width="32%" alt="mindsensors blocks for the SPIKE Prime hub">
+</p>
+
 <p>
 <img src="docs/screenshot-blocks-inventor-en.png" width="49%" alt="Pybricks block editor for the Robot Inventor hub">
 <img src="docs/screenshot-blocks-spike-en.png" width="49%" alt="Pybricks block editor for the SPIKE Prime hub">

@@ -76,3 +76,47 @@ class AnalogSensor:
 
     def passive(self):
         LOG.append(("passive", self.port))
+
+
+# ---- LPF2 sensors and serial devices on a hub port ----
+PUP = {}      # (port name, mode) -> tuple of values
+SCREEN = {}   # port name -> (touch x, touch y): a serial screen that answers
+
+
+class PUPDevice:
+    def __init__(self, port):
+        self.port = port._value
+
+    def info(self):
+        return {"id": 61}
+
+    def read(self, mode):
+        LOG.append(("pup_read", self.port, mode))
+        return PUP.get((self.port, mode), (0, 0, 0, 0))
+
+    def write(self, mode, data):
+        LOG.append(("pup_write", self.port, mode, list(data)))
+
+
+class UARTDevice:
+    def __init__(self, port, baudrate=115200, timeout=None, power_pin=0):
+        if power_pin not in (0, 1, 2):
+            raise ValueError("power_pin is 0, 1 or 2")
+        self.port, self.timeout, self.waiting = port._value, timeout, b""
+        LOG.append(("UARTDevice", self.port, baudrate, power_pin))
+
+    def write(self, data):
+        if not isinstance(data, bytes):
+            raise TypeError("UARTDevice.write() takes bytes, got %r" % (data,))
+        LOG.append(("uart_write", self.port, list(data)))
+        if self.port in SCREEN:
+            x, y = SCREEN[self.port]
+            self.waiting += b"\x06" + x.to_bytes(2, "little") + y.to_bytes(2, "little")
+
+    def read(self, length=1):
+        if len(self.waiting) < length:
+            if self.timeout is None:
+                raise RuntimeError("this read would wait for ever")
+            raise OSError("ETIMEDOUT")
+        out, self.waiting = self.waiting[:length], self.waiting[length:]
+        return out

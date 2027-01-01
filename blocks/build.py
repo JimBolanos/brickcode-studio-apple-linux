@@ -38,6 +38,7 @@ html = html.replace(SKIN_TAG, "<style>\n" + skin + "</style>")
 for tag, name in (
     ('<script src="blockly.min.js"></script>', "blockly.min.js"),
     ('<script src="es.js"></script>', "es.js"),
+    ('<script src="mindsensors_nxt.js"></script>', "mindsensors_nxt.js"),
 ):
     if tag not in html:
         continue
