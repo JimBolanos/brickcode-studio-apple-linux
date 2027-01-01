@@ -3340,7 +3340,7 @@ function motor(port, speed) {
   const s = Math.max(-100, Math.min(100, Number(speed) || 0));
   const power = s ? Math.sign(s) * Math.round(30 + 0.7 * Math.abs(s)) : 0;
   if (hub.ports[port]) hub.ports[port].power = power;
-  return write(OUTPUT, [port, 1, 2, power & 0xff]);
+  return write(OUTPUT, [port, 1, 1, power & 0xff]);
 }
 function light(r, g, b) {
   write(INPUT, [1, 2, LIGHT, 23, 1, 1, 0, 0, 0, 2, 0]);     // RGB mode
@@ -3373,9 +3373,11 @@ function onAttached(data) {
   hub.ports[port] = attached ? { type, value: type === COLOUR ? 255 : 0, x: 0, y: 0 } : null;
   $("port" + port).textContent = attached ? TYPES[type] || "device " + type : "empty";
   $("value" + port).textContent = "";
-  /* mode 0 (tilt angles, distance, colour, force), every change, raw units, notify */
+  /* mode 0 (tilt angles, distance, colour, force), every change, notify.
+     The motion sensor sends nothing in raw units on a real hub; SI is the
+     SDK's default for it and reports the distance as a Float32, 0 to 10. */
   if (attached && SENSORS.includes(type))
-    write(INPUT, [1, 2, port, type, 0, 1, 0, 0, 0, 0, 1]);
+    write(INPUT, [1, 2, port, type, 0, 1, 0, 0, 0, type === MOTION ? 2 : 0, 1]);
 }
 function onValue(data) {
   const port = data[1], dev = hub.ports[port];
@@ -3385,8 +3387,9 @@ function onValue(data) {
     dev.y = (data[3] << 24) >> 24;
     $("value" + port).textContent = `x ${dev.x}  y ${dev.y}`;
   }
-  if (dev.type === MOTION) {
-    dev.value = data[2] + (data[3] === 1 ? 255 : 0);
+  if (dev.type === MOTION && data.length >= 6) {
+    const d = new DataView(data.slice(2, 6).buffer).getFloat32(0, true);
+    dev.value = Math.round(d * 10) / 10;
     $("value" + port).textContent = "distance " + dev.value;
   }
   if (dev.type === COLOUR) {
@@ -3710,7 +3713,7 @@ const DO = {
   wd_light: async b => { await light(...b.getFieldValue("COLOR").split(",").map(Number)); },
   wd_ext_light: async (b, ctx) => {
     const pct = Math.round(Math.max(0, Math.min(100, await number(ctx, b, "PCT", 100))));
-    await write(OUTPUT, [Number(b.getFieldValue("PORT")), 1, 2, pct]);
+    await write(OUTPUT, [Number(b.getFieldValue("PORT")), 1, 1, pct]);
   },
   wd_note: async (b, ctx) => {
     const ms = 1000 * await number(ctx, b, "SEC", 0.5);
