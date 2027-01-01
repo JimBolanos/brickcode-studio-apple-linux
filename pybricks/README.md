@@ -99,6 +99,24 @@ gyro takes `positive_direction`, and the API source says `direction`.
 `pybricks-blocks.html` is one self-contained file: Blockly and every style
 are inlined, so it works from `file://` with no network and no account.
 
+## HiTechnic and mindsensors (EV3 page only)
+
+**In beta: not tried with the real devices yet.** Their blocks are in two
+categories, and each device is declared in **set up** like any other. They use
+`I2CDevice` and `AnalogSensor` from the Pybricks firmware.
+
+- **HiTechnic:** colour, compass, accelerometer, angle, IR Seeker, barometer,
+  PIR, IR receiver, gyro, EOPD, force and magnetic sensors.
+- **mindsensors:** AbsoluteIMU, angle, IR thermometer, Line Leader, light
+  sensor array, laser distance, pressure, TouchMux, EV3 sensor multiplexer
+  (LEGO EV3 sensors only), 8-channel servo controller (needs its own battery),
+  PFMate (Power Functions motors), Grove adapter, NumericPad and port splitter.
+
+One device goes on a port. With the **port splitter** block on a port, several
+I2C devices can share it if their addresses differ; analog and LEGO sensors
+cannot go on it. The Grove digital and I2C modes follow mindsensors' guide and
+are the least certain.
+
 ## Seven pages: the EV3, the BOOST Move Hub, the SPIKE Essential hub, the Technic Hub, the SPIKE Prime hub, the Robot Inventor hub, the City Hub
 
 `index.html` is one source for seven editors. `build.py` writes

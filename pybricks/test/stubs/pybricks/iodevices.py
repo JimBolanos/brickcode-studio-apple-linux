@@ -38,3 +38,41 @@ class XboxController:
     def rumble(self, power=100, duration=200, count=1, delay=100):
         _num("power", power, 0, 100); _num("duration", duration, 0, 2500)
         LOG.append(("rumble", power, duration))
+
+
+# ---- I2C and analog sensors, as Pybricks 4 offers them on the EV3 ----
+MEMORY = {}   # (port name, 7-bit address) -> {register: byte}
+MV = {}       # port name -> millivolts
+
+
+class I2CDevice:
+    def __init__(self, port, address):
+        if not 0 <= address <= 127:
+            raise ValueError("an I2C address has 7 bits: %r" % (address,))
+        self.port, self.address = port._value, address
+
+    def read(self, reg=None, length=1):
+        table = MEMORY.get((self.port, self.address), {})
+        LOG.append(("i2c_read", self.port, self.address, reg, length))
+        return bytes(table.get(reg + i, 0) for i in range(length))
+
+    def write(self, reg=None, data=None):
+        if not isinstance(data, bytes):
+            raise TypeError("I2CDevice.write() takes bytes, got %r" % (data,))
+        LOG.append(("i2c_write", self.port, self.address, reg, list(data)))
+
+
+class AnalogSensor:
+    def __init__(self, port, custom=False):
+        if not custom:
+            raise OSError("no LEGO analog sensor on that port")
+        self.port = port._value
+
+    def voltage(self):
+        return MV.get(self.port, 0)
+
+    def active(self):
+        LOG.append(("active", self.port))
+
+    def passive(self):
+        LOG.append(("passive", self.port))

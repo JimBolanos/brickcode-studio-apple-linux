@@ -11,6 +11,10 @@ All notable changes to BrickCode Studio. Dates are release dates.
   khymerao's technic-move-hub-web.
 - A **DUPLO** card: a control panel for the DUPLO train 10874, with commands as
   documented by node-poweredup.
+- **HiTechnic** and **mindsensors** blocks on the EV3 page (Pybricks firmware):
+  12 HiTechnic sensors; mindsensors sensors, sensor and touch multiplexers, the
+  8-channel servo controller, PFMate, the Grove adapter, NumericPad and the
+  port splitter. Tested with simulated devices only.
 
 ## 2.12.0 — 2026-12-30
 
